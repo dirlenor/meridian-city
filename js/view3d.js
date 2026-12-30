@@ -264,7 +264,7 @@ function fly(t,dt){const now=performance.now();if(calm||mode==='off'){zap.a=0;cr
 /* ---------- บอสบุกเมือง ----------
    ลอยหลังมุมไกลของเกาะเสมอ (ตามมุมกล้อง) จึงไม่บังกระดาน ประกอบจากชิ้นส่วน: ตัว ขากรรไกร หมัดสองข้าง และลูกพลังที่ยิงใส่
    st: in โผล่, idle, atk ทุบเมืองแล้วบินหนี, die ระเบิด, off   แทนด้วยโมเดล Meshy ได้ที่ bossMove() */
-const boss={st:'off',t0:0,hit:-1e9,m:[],p:[0,0,0]},BD=9.4,BT={in:1500,atk:2300,die:2100},bolt={t0:-1e9},bossOn=()=>boss.st!=='off'&&mode==='game';
+const boss={st:'off',t0:0,hit:-1e9,m:[],p:[0,0,0]},BD=9.4,BT={in:1500,act:1300,atk:2300,die:2100},bolt={t0:-1e9},bossOn=()=>boss.st!=='off'&&mode==='game';
 function buildBoss(){const B=new Mesh(),J=new Mesh(),F=[new Mesh(),new Mesh()],O=new Mesh(),S3=sph(28,18),vio='#6b39d6',dk='#2c1a5c',red='#ff3148',bone='#ffe9b8';
  B.add(S3,vio,[0,0,0],[3.5,3.1,2.9],undefined,-4).add(S3,dk,[0,-.55,.1],[3.1,2.5,2.75],undefined,-4).rb(dk,[0,.62,1.02],[2.5,.42,.7],.16,[-.25,0,0],-4);
  for(const e of[-1,1]){B.add(S3,red,[e*.66,.2,1.24],[.82,.5,.34],[.05,e*.32,e*.42],GLOW).add(SPH,'#fff3c4',[e*.6,.18,1.42],[.2,.3,.12],[0,0,e*.2],GLOW).rb(dk,[e*.68,.5,1.36],[1.05,.24,.34],.1,[0,e*.35,e*.42],-4)
@@ -278,12 +278,13 @@ function buildBoss(){const B=new Mesh(),J=new Mesh(),F=[new Mesh(),new Mesh()],O
 /* สั่งจาก game.js: set (เปิดปิดทันที), in, hit(แต้ม, สีฮีโร่), atk, die */
 function bossDo(k,v,c){const now=performance.now();if(k==='set'){boss.st=v?'idle':'off';return 0}
  if(k==='hit'){const wait=calm?0:420;if(!calm){bolt.t0=now;bolt.c=hex(c);bolt.m.tint=bolt.c}setTimeout(()=>{boss.hit=performance.now();SFX.play('bosshit');pop('−'+v,()=>[boss.p[0],boss.p[1]+2.6,boss.p[2]],'num sum dmg',1100)},wait);cut('boss');look('home',wait+800);return wait+(calm?500:850)}
- boss.st=k;boss.t0=now;boss.boom=0;SFX.play(k==='in'?'bossin':k==='atk'?'bossatk':'bossdie');cut('boss');look('home',BT[k]+250);if(calm){boss.st=k==='in'?'idle':'off';return 900}return BT[k]+250}
-function bossMove(t){const now=performance.now(),e=(now-boss.t0)/(BT[boss.st]||1);if(e>=1&&BT[boss.st])boss.st=boss.st==='in'?'idle':'off';const on=boss.st!=='off'&&mode==='game';boss.m.forEach(m=>m.on=on);bolt.m.on=false;if(!on)return;
+ boss.st=k;boss.t0=now;boss.boom=0;SFX.play(k==='in'?'bossin':k==='act'?'bossact':k==='atk'?'bossatk':'bossdie');cut('boss');look('home',BT[k]+250);if(calm){boss.st=k==='in'||k==='act'?'idle':'off';return k==='act'?300:900}return BT[k]+250}
+function bossMove(t){const now=performance.now(),e=(now-boss.t0)/(BT[boss.st]||1);if(e>=1&&BT[boss.st])boss.st=boss.st==='in'||boss.st==='act'?'idle':'off';const on=boss.st!=='off'&&mode==='game';boss.m.forEach(m=>m.on=on);bolt.m.on=false;if(!on)return;
  const s=Math.sin(yaw),c=Math.cos(yaw),h=calm?1e9:(now-boss.hit)/1000,hk=h<.55?Math.exp(-h*7)*(1-h/.55):0,tk=calm?0:t/1000;let r=BD,y=1.5+Math.sin(tk*1.7)*.16,k=1,ry=Math.sin(tk*.9)*.08,rx=-.1,fy=Math.sin(tk*2.1)*.14,fz=.7,fx=2.5,jaw=.06+Math.sin(tk*1.7)*.04,heat=hk;
  if(boss.st==='in'){const u=Math.min(1,e/.62),q=1-Math.pow(1-u,3);y=-9+(y+9)*q+Math.sin(u*Math.PI)*1.1;k=.55+.45*q;const g=ramp(e,.6,.75)*(1-ramp(e,.9,1));jaw+=g*.62;rx-=g*.18;fy+=g*1.1;fx+=g*.5;ry+=g*Math.sin(now/22)*.03}
  if(boss.st==='atk'){const up=ramp(e,0,.3)*(1-ramp(e,.36,.44)),dn=ramp(e,.36,.44)*(1-ramp(e,.6,.72)),out=ramp(e,.68,1);fy+=up*2.3-dn*1.5;fz+=dn*3.4;r-=dn*2.2;y+=up*.6-dn*.3+out*out*15;jaw+=(up+dn)*.5;rx+=dn*.28-up*.15;
   if(e>.43&&!boss.boom){boss.boom=1;SFX.play('boom');for(let i=0;i<5;i++)setTimeout(()=>{const q=C[(boss.boom+12+i*3+(i&1)*7)%N];shine(q.bx,q.bz,.7,Y,2.4,[1,.24,.2])},i*90)}}
+ /* ท่าประจำเทิร์น: ง้างแล้วทุบขอบเกาะ กระแทกที่ครึ่งทาง */if(boss.st==='act'){const up=ramp(e,0,.38)*(1-ramp(e,.42,.52)),dn=ramp(e,.42,.52)*(1-ramp(e,.72,1));fy+=up*2-dn*1.2;fz+=dn*2.6;r-=dn*1.5;y+=up*.5-dn*.2;jaw+=(up+dn)*.55;rx+=dn*.22-up*.15;if(e>.5&&!boss.boom){boss.boom=1;SFX.play('boom')}}
  if(boss.st==='die'){const sh=1-ramp(e,.5,.62);ry+=Math.sin(now/26)*.12*sh;heat=Math.max(heat,ramp(e,.1,.6));k=(1+ramp(e,.3,.62)*.16)*(1-ramp(e,.62,.8));y-=ramp(e,.1,.6)*.5;jaw+=.5;if(e>.62&&!boss.boom){boss.boom=1;SFX.play('boom');for(const[a,b,l]of[[1.6,7,0],[2.6,5,90],[.7,9,40]])setTimeout(()=>shine(boss.p[0],boss.p[2],a,-1,b,[1,.72,.2]),l)}}
  r+=hk*1.5;rx-=hk*.3;const jx=hk*Math.sin(now/17)*.28,bx=-s*r+c*jx,bz=-c*r-s*jx;boss.p=[bx,y,bz];k*=1.15;const root=mat([bx,y,bz],[rx,yaw+ry,hk*Math.sin(now/30)*.12],[k,k,k]);
  boss.m[0].m=root;boss.m[1].m=mul(root,mat([0,-.78-jaw*.3,0],[jaw,0,0]));[-1,1].forEach((d,i)=>boss.m[2+i].m=mul(root,mat([d*fx,-.75+fy*(d<0?1:boss.st==='idle'?-1:1),fz],[0,d*-.12,d*.12])));for(const m of boss.m){m.heat=heat;m.tint=[1,.5,.35]}

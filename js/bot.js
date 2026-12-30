@@ -41,8 +41,8 @@ function plan(p){/* ท่าและการ์ดก่อนทอย: ส�
  for(const id of p.hand)if(cardOk(p,id)){const k=CARDS[id].k;if(k==='portal'&&[-5,-4,-3,-2,-1,1,2,3,4,5].some(n=>val((p.pos+n+N)%N)>hope(p.pos)+5000))return['use',id];
   if(k==='blackout'&&risk(p.pos)>8000)return['use',id];if(k==='hack'&&rivals().some(j=>S.P[j].en>=30))return['use',id];if(k==='warp'&&rivals().some(j=>hope(S.P[j].pos)>hope(p.pos)+2000))return['use',id]}
  return['roll']}
-/* ตีบอสเสริมเมื่อยังมีหวังล้มได้ และไม่ได้กำลังจะครบพลังไม้ตาย */
-const blow=p=>strikeOk(p)&&p.en<85&&S.ev.hp<=S.ev.q.length*14;
+/* ตีบอสเสริมเมื่อยังมีหวังล้มได้หรือขัดจังหวะท่าของมันได้ และไม่ได้กำลังจะครบพลังไม้ตาย */
+const blow=p=>strikeOk(p)&&p.en<85&&(S.ev.hp<=S.ev.q.length*14||!S.ev.stun);
 function choose(p){const c=p.cash,i=p.pos,a=S.ask;switch(S.phase){
  case'roll':return blow(p)?['strike']:plan(p);
  case'ask':if(MOVE[a.k]){const x=MOVE[a.k](p)[1],l=a.tiles||a.players;return['pick',l.includes(x)?x:l[0]]}switch(a.k){case'team':case'fix':return['pick',top(a.tiles,gain)];case'fate2':return['pick',top(a.nums,n=>doom(a.o,n))];

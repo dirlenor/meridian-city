@@ -53,19 +53,34 @@ function advance(ms){if(!S||S.phase==='over')return false;const a=S.t;S.t+=Math.
 /* อีกกี่มิลลิวินาทีจะมีอะไรเปลี่ยน */
 const nextBeat=()=>{const l=S.mins?[limit()*CFG.phases.at(-1).at,limit()].filter(x=>x>S.t):[];return l.length?Math.min(...l)-S.t:Infinity};
 /* เหตุการณ์นับเป็นเทิร์น ไม่นับเวลา: S.ev.q คือคนที่ยังไม่ได้เล่นในเหตุการณ์นี้ จบเมื่อทุกคนได้เล่นเท่ากัน จะรอหรือลากเวลาก็ไม่ได้เปรียบ */
-function evPass(){if(!S.ev)return;const q=[...S.ev.q||[]],k=q.indexOf(S.turn);if(k>=0)q.splice(k,1);S.ev.q=q.filter(i=>!S.P[i].out);if(!S.ev.q.length){if(S.ev.k==='boss')return bossLose();say(`${EVENTS.find(x=>x.k===S.ev.k).n} จบแล้ว`);S.ev=null}}
+function evPass(){if(!S.ev)return;const q=[...S.ev.q||[]],k=q.indexOf(S.turn);if(k>=0)q.splice(k,1);S.ev.q=q.filter(i=>!S.P[i].out);if(S.ev.k==='boss'){bossAct();if(S.ev.q.length)return bossPlan();return bossLose()}if(!S.ev.q.length){say(`${EVENTS.find(x=>x.k===S.ev.k).n} จบแล้ว`);S.ev=null}}
 /* ---------- บอส: S.ev = {hp, max, dmg ดาเมจรายคน, st เทิร์นล่าสุดที่โจมตีเสริม} S.strike = การโจมตีเสริมล่าสุด S.bossEnd = ผลล่าสุด ให้หน้าจอเล่นฉากจบ ---------- */
 const strikeOk=p=>!!ev('boss')&&S.ev.st!==S.tn&&!p.out&&p.en>=BOSS.cost&&['roll','lost','end'].includes(S.phase);
-function bossHit(p,v){const e=ev('boss');if(!e)return;const x=Math.min(v,e.hp);e.hp-=x;e.dmg[S.turn]+=x;fx('bosshit',{v,hp:e.hp,max:e.max});news(`${p.name} ตีบอส ${v}${e.hp?` เหลือ ${e.hp}`:' บอสล้มแล้ว!'}`);if(e.hp)return;
+function bossHit(p,v){const e=ev('boss');if(!e)return;const x=Math.min(v,e.hp);e.hp-=x;e.dmg[S.turn]+=x;e.hit+=v;const st=e.hit>=BOSS.stun&&!e.stun;if(st)e.stun=1;fx('bosshit',{v,hp:e.hp,max:e.max,st:st&&e.hp?1:0});news(`${p.name} ตีบอส ${v}${e.hp?` เหลือ ${e.hp}`:' บอสล้มแล้ว!'}`);if(e.hp)return;
  const l=[],pool=BOSS.reward*S.P.filter(q=>!q.out).length;S.P.forEach((q,i)=>{if(q.out)return;const m=Math.round(pool*e.dmg[i]/e.max/100)*100+(i===S.turn?BOSS.last:0);q.cash+=m;l.push([i,m])});
  S.bossEnd={id:(S.bossEnd?.id||0)+1,win:true,by:S.turn,l};S.ev=null}
+/* ท่าถัดไปของบอส: S.ev.next = {k, t ตึก, o คน, s ด้าน 0–3} เลือกไว้ก่อนให้ทุกคนเห็น hit/stun = ดาเมจและการเสียจังหวะในเทิร์นนี้ ไม่ใช้ท่าเดิมติดกัน */
+const sideOf=t=>t>>3,bossTiles=x=>x.k==='smash'?S.own[x.t]?[x.t]:[]:x.k==='laser'?Object.keys(S.own).map(Number).filter(t=>sideOf(t)===x.s):[];
+function bossPlan(){const e=S.ev,own=Object.keys(S.own).map(Number),low=own.filter(t=>S.own[t].l<TOP),in1=S.P.map((_,i)=>i).filter(i=>!S.P[i].out),free=in1.filter(i=>!S.P[i].lost),any=l=>l[R(l.length)],
+  o={roar:()=>({}),rob:()=>({o:in1.reduce((a,b)=>S.P[b].cash>S.P[a].cash?b:a)})};if(low.length)o.smash=()=>({t:any(low)});if(own.length>1)o.laser=()=>({s:sideOf(any(own))});if(free.length)o.toss=()=>({o:any(free)});
+  const k=any(Object.keys(o).filter(k=>k!==e.next?.k));e.next={k,...o[k]()};e.hit=0;e.stun=0}
+/* ข้อความบอกล่วงหน้า */
+const SIDE=['ฝั่งซ้ายล่าง','ฝั่งซ้ายบน','ฝั่งขวาบน','ฝั่งขวาล่าง'],bossSay=x=>({smash:()=>`ทุบ${T[x.t].n}${S.own[x.t]?`ของ ${S.P[S.own[x.t].o].name}`:''}`,laser:()=>`ยิงเลเซอร์ปิดตึก ${bossTiles(x).length} หลัง ${SIDE[x.s]}`,rob:()=>`ปล้น ${S.P[x.o].name} ${f(BOSS.moves.rob.v)}`,roar:()=>`คำราม ทุกคนเสียพลัง ${BOSS.moves.roar.v}`,toss:()=>`จับ ${S.P[x.o].name} เหวี่ยง`})[x.k]();
+function bossAct(){const e=S.ev,x=e.next,m=BOSS.moves[x.k];if(e.stun){fx('bossact',{a:x.k,no:1});return say('บอสเสียจังหวะ โจมตีไม่ออก')}
+ const q=S.P[x.o],shut=t=>S.own[t].off=Math.max(S.own[t].off||0,S.tn+1+m.rounds*roundsOn()),l=bossTiles(x);let msg='พลาดเป้า';
+ if(x.k==='smash'&&l.length&&S.own[x.t].l<TOP){const w=S.own[x.t];if(w.l){w.l--;msg=`ทุบ${T[x.t].n}ของ ${S.P[w.o].name} เหลือ ${LV[w.l]}`}else{shut(x.t);msg=`ทุบ${T[x.t].n}ของ ${S.P[w.o].name} เก็บค่าเช่าไม่ได้ ${m.rounds} รอบ`}}
+ if(x.k==='laser'&&l.length){l.forEach(shut);msg=`ยิงเลเซอร์ ตึก ${l.length} หลังเก็บค่าเช่าไม่ได้ ${m.rounds} รอบ`}
+ if(x.k==='rob'&&!q.out){const v=Math.min(q.cash,m.v);q.cash-=v;toPot(v);msg=`ปล้น ${q.name} ${f(v)} ลงกองกลาง`}
+ if(x.k==='roar'){S.P.forEach(p=>p.out||charge(p,-m.v));msg=`คำราม ทุกคนเสียพลัง ${m.v}`}
+ if(x.k==='toss'&&!q.out&&!q.lost){const to=T.map((_,i)=>i).filter(i=>i!==LOST&&i!==q.pos);q.pos=to[R(to.length)];S.mv=null;msg=`จับ ${q.name} เหวี่ยงไป${T[q.pos].n}`}
+ fx('bossact',{a:x.k,l,o:x.o,m:msg});say('บอส'+msg)}
 function bossLose(){const l=[];S.P.forEach((q,i)=>{if(q.out)return;const m=Math.min(q.cash,BOSS.fine);q.cash-=m;toPot(m);l.push([i,-m])});say('บอสถล่มเมือง ทุกคนจ่ายค่าซ่อมเข้ากองกลาง');S.bossEnd={id:(S.bossEnd?.id||0)+1,win:false,by:-1,l};S.ev=null}
 function strike(p){const d=[1+R(6),1+R(6)];charge(p,-BOSS.cost);S.ev.st=S.tn;S.strike={id:(S.strike?.id||0)+1,p:S.turn,d};bossHit(p,d[0]+d[1])}
 const evLeft=()=>CFG.events.every-S.tn%CFG.events.every;/* อีกกี่เทิร์นจะมีเหตุการณ์ */
 /* สุ่มตามน้ำหนัก ไม่ซ้ำกับเหตุการณ์ก่อนหน้า */
 function pickEvent(){const l=EVENTS.filter(x=>x.k!==S.evk);let r=R(l.reduce((a,x)=>a+(x.w||1),0));const x=l.find(x=>(r-=x.w||1)<0);S.evk=x.k;return x}
 function evStart(){const n=Math.floor(S.tn/CFG.events.every);if(S.ev||n<=S.evn)return;S.evn=n;const x=pickEvent(),g=x.k==='villain'?Object.keys(GN)[R(7)]:null,q=[];
- const alv=S.P.filter(p=>!p.out).length,rs=x.k==='boss'?BOSS.turns[alv]:CFG.events.turns;for(let r=0;r<rs;r++)for(let i=0;i<S.P.length;i++){const k=(S.turn+i)%S.P.length;if(!S.P[k].out)q.push(k)}S.ev={k:x.k,g,q};if(x.k==='boss'){S.ev.max=S.ev.hp=BOSS.hp*q.length;S.ev.dmg=S.P.map(()=>0)}news(`${x.n}! ${g?GN[g]:''}${x.d}`);fx('event',{e:x.k,g})}
+ const alv=S.P.filter(p=>!p.out).length,rs=x.k==='boss'?BOSS.turns[alv]:CFG.events.turns;for(let r=0;r<rs;r++)for(let i=0;i<S.P.length;i++){const k=(S.turn+i)%S.P.length;if(!S.P[k].out)q.push(k)}S.ev={k:x.k,g,q};if(x.k==='boss'){S.ev.max=S.ev.hp=BOSS.hp*q.length;S.ev.dmg=S.P.map(()=>0);bossPlan()}news(`${x.n}! ${g?GN[g]:''}${x.d}`);fx('event',{e:x.k,g})}
 
 /* ---------- เดินและหยุดช่อง ---------- */
 const salary=p=>{const h=HP(p).p;return CFG.money.salary+(h.interest?Math.min(h.max,Math.round(p.cash*h.interest)):0)};
