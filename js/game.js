@@ -14,7 +14,7 @@ async function sync(){clearTimeout(timer);clearTimeout(helpT);help=0;if(busy){ag
   if(S)S.P.forEach((p,i)=>shown[i]=p.pos)
  }while(again&&S);
  busy=false;V.look('home',420);if(!S)return;paint();
- if(S.phase==='over'){if(!seen.over){seen.over=1;result()}return}
+ if(S.phase==='over'){if(!seen.over){seen.over=1;(S.win||[]).forEach(i=>V.act(i,'cheer'));result()}return}
  if(cur().bot&&runsBots())timer=setTimeout(()=>{if(S&&!$('game').hidden&&cur().bot&&!busy)bot()},({end:1000,card:1600,rent:1100,ask:1000}[S.phase]||850)+V.morphing());
  else if(mode==='online'&&cur().id!==me)helpT=setTimeout(()=>{help=1;paint()},25000)}
 /* ช่องที่แตะเลือกได้ตอนนี้ */
@@ -43,7 +43,7 @@ let banT=0;function ban(h,d,c){const e=$('ban');clearTimeout(banT);e.innerHTML=`
 function banner(){if(S.ev&&seen.evn!==S.evn){const e=EVENTS.find(x=>x.k===S.ev.k);ban(e.n,(S.ev.g?GN[S.ev.g]+' ':'')+e.d,S.ev.g?G[S.ev.g]:'#7a4fd0');SFX.play('event');if(S.ev.g)T.forEach((t,i)=>t.g===S.ev.g&&V.flash({t:i,c:'#c4162e'}))}seen.evn=S.ev?S.evn:-1;
  if(isUp()&&!seen.up&&S.phase!=='over'){ban('หมดเวลา','เล่นเทิร์นนี้ให้จบ แล้วนับทรัพย์สิน','#c4162e');SFX.play('rush')}else if(isRush()&&!seen.rush){ban('โค้งสุดท้าย','ค่าเช่าทุกที่ +'+pc(CFG.rush.rent),'#e08a00');SFX.play('rush')}seen.rush=isRush();seen.up=isUp()}
 /* แสงและข้อความตาม S.fx เรียกจาก hear() */
-function effect(x){const h=CH[S.P[x.p].ch];
+function effect(x){const h=CH[S.P[x.p].ch];if(x.k==='take')V.act(x.p,'hit',0,true);else if(x.k==='shield'||x.k==='skill')V.act(x.p,'cheer',1.4);
  if(x.k==='skill')V.flash({i:x.p,c:h.c,m:h.a[0]&&(x.n===2?h.u:h.a)[0]});else if(x.k==='abil')V.flash({t:x.t,c:T[x.t].g?G[T[x.t].g]:'#f5a800'});else if(x.k==='shield')V.flash({i:x.p,c:'#5cdcff',m:'กันค่าเช่า!'});
  else if(x.k==='take')V.flash({t:x.t,c:h.c,m:'ซื้อกิจการ!'});else if(x.k==='off')V.flash({t:x.t,c:'#c4162e',m:'ไฟดับ!'});else if(x.k==='mute')V.flash({i:x.o,c:'#c4162e',m:'โดนแฮก!'});else if(x.k==='swap'){V.flash({i:x.p,c:h.c});V.flash({i:x.o,c:h.c,m:'สลับที่!'})}
  if(S.P[x.p].vold)V.flash({i:x.p,c:h.c,m:'The Ziger Vold!'})}

@@ -1,7 +1,7 @@
 """เพิ่มหรือแทนโมเดลจาก Meshy ใน js/models.js ทีละตัว ตัวอื่นคงเดิม (ต้องมี numpy, Pillow และ scipy ถ้ามีกระดูก)
    python3 tools/convert.py island=island.glb              โมเดลนิ่ง (texture 1024)
    python3 tools/convert.py island=island.glb@2048         กำหนดขนาด texture
-   python3 tools/convert.py zig=hero.glb                   มีกระดูก ต้องมีท่า Walking, Running
+   python3 tools/convert.py zig=hero.glb                   มีกระดูก ต้องมีท่า Walking, Running ท่าอื่นดูชื่อและช่วงที่ใช้ใน ROLE
    python3 tools/convert.py shop=shop.fbx,shop.png         FBX พร้อมภาพ
    ของชิ้นเล็กที่วางซ้ำเยอะ ลดสามเหลี่ยมด้วย tools/slim.mjs ก่อน
    python3 tools/convert.py -shop                          ลบออก"""
@@ -41,6 +41,8 @@ def glbm(glb,tx):
   if j.get('skins'):return hero(j,acc,A,I,img,tx)
   use,I=np.unique(I,return_inverse=True);I=I.reshape(-1,3);A={k:v[use] for k,v in A.items()}
   print('verts',len(A['POSITION']),'tris',len(I),'min',A['POSITION'].min(0),'max',A['POSITION'].max(0));return pack(A['POSITION'],A['NORMAL'],A['TEXCOORD_0'],I,dict(tex=webp(img,tx)))
+# ท่าพิเศษจาก Meshy: ชื่อในไฟล์ -> (ชื่อในเกม, ใช้ถึงวินาทีที่) ท่าที่ไม่อยู่ในตารางใช้ชื่อเดิม
+ROLE={'run_fast_7':('sprint',9),'Happy_jump_f':('cheer',4.59),'Skip_Forward':('skip',9),'Jump_Run':('dash',9),'Jumping_Head_Scissor_Takedown':('hit',9)}
 def hero(j,acc,A,I,img,tx):
   from scipy.spatial.transform import Rotation as Ro, Slerp
   sk=j['skins'][0];J=sk['joints'];IB=acc(sk['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1);nd=j['nodes'];par={c:i for i,x in enumerate(nd) for c in x.get('children',[])}
@@ -59,10 +61,10 @@ def hero(j,acc,A,I,img,tx):
     return L
   name={x.get('name'):i for i,x in enumerate(nd)};hip=name['mixamorig:Hips'];out=[];clips={}
   for an in j['animations']:
-    d=max(j['accessors'][s['input']]['max'][0] for s in an['samplers']);n=round(d*24);F=[]
+    d=max(j['accessors'][s['input']]['max'][0] for s in an['samplers']);nm,cut=ROLE.get(an['name'],(an['name'],99));d=min(d,cut);n=round(d*(24 if d<1.2 else 16));F=[]
     for k in range(n):
       L=sample(an,d*k/n);t,r,s=L[hip];L[hip]=(np.array([bind[hip][0][0],t[1],bind[hip][0][2]]),r,s);F.append(L)
-    clips[an['name']]=(d,F)
+    clips[nm]=(d,F)
   # ท่ายืน: ขาตรงจากท่าตั้งต้น แขนจากท่าเดินเฉลี่ย หายใจเบา ๆ
   wk=clips['Walking'][1];F=[]
   for k in range(24):
@@ -74,13 +76,16 @@ def hero(j,acc,A,I,img,tx):
     F.append(L)
   clips['Idle']=(2.4,F);meta={};fr=[]
   for k,(d,F) in clips.items():meta[k.lower()]=[len(fr),len(F),d];fr+=[skin(L) for L in F]
-  M=np.array(fr).astype('<f4')
+  M=np.array(fr)
   # หาพื้นจริงของแต่ละท่า
   P=np.c_[A['POSITION'],np.ones(len(A['POSITION']))];W=A['WEIGHTS_0'];W=W/W.sum(1,keepdims=True);JJ=A['JOINTS_0'].astype(int)
   for k,(o,n,d) in meta.items():
-    y=[sum(W[:,c]*np.einsum('ij,ij->i',M[f][JJ[:,c],1],P) for c in range(4)) for f in range(o,o+n)];print(k,n,d,'y',np.min(y),np.max(y));M[o:o+n,:,1,3]-=np.min(y)
-  w=np.round(W*255);w[:,0]+=255-w.sum(1);print('hero verts',len(P),'tris',len(I),'frames',len(M))
-  return pack(A['POSITION'],A['NORMAL'],A['TEXCOORD_0'],I,dict(j=b64(JJ.astype('u1')),w=b64(w.astype('u1')),nj=len(J),clips=meta,m=b64(M),tex=webp(img,tx)))
+    y=[sum(W[:,c]*np.einsum('ij,ij->i',M[f][JJ[:,c],1],P) for c in range(4)) for f in range(o,o+n)];print(k,n,d,'y',np.min(y),np.max(y));
+    if k=='hit':# ท่าล้มตัว: ยืนตามเฟรมแรก แล้วยกเฉพาะเฟรมที่ตัวจมพื้น (ผ้าคลุมกับหางจมได้นิดหน่อย)
+      f0=np.min(y[0]);lo=np.array([np.percentile(v,4) for v in y])-f0;M[o:o+n,:,1,3]-=(f0+np.minimum(0,lo))[:,None]
+    else:M[o:o+n,:,1,3]-=np.min(y)
+  assert abs(M).max()<3.99;w=np.round(W*255);w[:,0]+=255-w.sum(1);print('hero verts',len(P),'tris',len(I),'frames',len(M))
+  return pack(A['POSITION'],A['NORMAL'],A['TEXCOORD_0'],I,dict(j=b64(JJ.astype('u1')),w=b64(w.astype('u1')),nj=len(J),clips=meta,m=b64(np.round(M*8192).astype('<i2')),mq=8192,tex=webp(img,tx)))
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../js/models.js');HEAD='/* สร้างจาก tools/convert.py อย่าแก้มือ */\nV.model('
 D=json.loads(open(OUT,encoding='utf8').read()[len(HEAD):].rstrip()[:-2]) if os.path.exists(OUT) else {}
 if len(sys.argv)<2:sys.exit(__doc__)
