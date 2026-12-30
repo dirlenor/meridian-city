@@ -20,7 +20,7 @@
 | `js/sound.js` | เสียงสังเคราะห์ด้วย Web Audio (`SFX`) |
 | `js/money.js` | เหรียญลอยเข้าการ์ด และเลือกเสียงตามเหตุการณ์ |
 | `js/view3d.js` | ฉาก 3D (`V`) เขียนด้วย WebGL2 ตรง ๆ รวมกล้อง เงา เส้นขอบ โมเดล และท่าทางฮีโร่ |
-| `js/models.js` | โมเดลจาก Meshy ที่ย่อแล้ว (เกาะ และ Zig) สร้างด้วย `tools/convert.py` ห้ามแก้มือ |
+| `js/models.js` | โมเดลจาก Meshy ที่ย่อแล้ว (เกาะ ลูกเต๋า และ Zig) สร้างด้วย `tools/convert.py` ห้ามแก้มือ |
 | `js/game.js` | วนแสดงผล `sync()` วาด HUD `paint()` แผงคำสั่ง `panel()` และหน้าต่างข้อมูล |
 
 ## หลักการที่ต้องรักษา
@@ -48,6 +48,7 @@
 
 - เพิ่มหรือแทนทีละตัว: `python3 tools/convert.py island=island.glb@2048` ลบ: `python3 tools/convert.py -island` ตัวอื่นใน `models.js` คงเดิม (ต้องมี numpy, Pillow และ scipy ถ้ามีกระดูก) จำกัด 65,535 จุดต่อโมเดล
 - `V.model()` รับโมเดล, `zigHero()` ผสมท่า idle, walking, running, `boneMix()` คำนวณกระดูก
+- ลูกเต๋า `die` เป็นหน้าเปล่า จุดแต้มวาดใน `mkDie()` ให้ตรงกับ `dieSet()` ห้ามใช้จุดจาก texture
 - พลัง Zig: `p.rsv = {t, left}` คือช่องที่จอง, `p.vold` คือกำลังแปลงร่าง
 
 ## ข้อจำกัดตอนนี้
