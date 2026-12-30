@@ -1,5 +1,5 @@
 /* ---------- โหมดเล่น / ออนไลน์ ---------- */
-const SAVE='mc-save2';
+const SAVE='mc-save3';
 let mode='local',me=mem.get('fair-me')||('p'+Date.now().toString(36)+R(1e6).toString(36)),db=null,room=null,unsub=[],rdoc=null,rp=[],pend=null,writing=false,netErr='';
 mem.set('fair-me',me);
 const canAct=()=>S&&S.phase!=='over'&&!cur().bot&&(mode==='local'||cur().id===me);

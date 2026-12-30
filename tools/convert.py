@@ -40,12 +40,24 @@ def glbm(glb,tx,key=''):
   assert len(A['POSITION'])<65536,'จุดเกิน 65535 ลด polygon ใน Meshy ก่อน'
   if j.get('skins'):return hero(j,acc,A,I,img,tx,LOOK.get(key,0))
   use,I=np.unique(I,return_inverse=True);I=I.reshape(-1,3);A={k:v[use] for k,v in A.items()}
-  print('verts',len(A['POSITION']),'tris',len(I),'min',A['POSITION'].min(0),'max',A['POSITION'].max(0));return pack(A['POSITION'],A['NORMAL'],A['TEXCOORD_0'],I,dict(tex=webp(img,tx)))
+  ex={}
+  if key in STAGE:I,ex['parts']=split(A['POSITION'],I,STAGE[key])
+  print('verts',len(A['POSITION']),'tris',len(I),'min',A['POSITION'].min(0),'max',A['POSITION'].max(0),ex);return pack(A['POSITION'],A['NORMAL'],A['TEXCOORD_0'],I,dict(tex=webp(img,tx),**ex))
+# โมเดลที่โผล่ทีละขั้น: เลขชิ้น (ก้อนสามเหลี่ยมที่ต่อกัน เรียงตามลำดับจุดในไฟล์) ของแต่ละขั้น ชิ้นที่ไม่อยู่ในตารางคือขั้น 0
+STAGE={'arena':[[11,29,16,18,31,32,15,33,8,41,12,30,0,1,3,25,42,45],[4,7,14,35,40,43,23,26,27],[13,34,10,37,39],[6,9,19,20,22,36,38,44]]}
+def split(P,I,groups):
+  from scipy.sparse import coo_matrix
+  from scipy.sparse.csgraph import connected_components
+  _,w=np.unique(np.round(P,4),axis=0,return_inverse=True);E=w.ravel()[I];n,l=connected_components(coo_matrix((np.ones(len(E)*2),(np.r_[E[:,0],E[:,1]],np.r_[E[:,1],E[:,2]])),shape=(E.max()+1,)*2),False)
+  of=np.zeros(n,int)
+  for k,g in enumerate(groups):of[g]=k+1
+  s=of[l[E[:,0]]];o=np.argsort(s,kind='stable');c=np.bincount(s,minlength=len(groups)+1);return I[o],[[int(a*3),int(b*3)] for a,b in zip(np.cumsum(c)-c,c)]
 # ท่าพิเศษจาก Meshy: ชื่อในไฟล์ -> (ชื่อในเกม, ใช้ถึงวินาทีที่) ท่าที่ไม่อยู่ในตารางใช้ชื่อเดิม
 ROLE={'run_fast_7':('sprint',9),'Happy_jump_f':('cheer',4.59),'Skip_Forward':('skip',9),'Jump_Run':('dash',9),'Jumping_Head_Scissor_Takedown':('hit',9),
-  'Stylish_Walk':('strut',9),'penguin_walk':('waddle',9),'Quick_Step_and_Spin_Dodge':('spin',9),'Roll_Dodge':('dash',9),'Backflip_inplace':('flip',9)}
+  'Stylish_Walk':('strut',9),'penguin_walk':('waddle',9),'Quick_Step_and_Spin_Dodge':('spin',9),'Roll_Dodge':('dash',9),'Backflip_inplace':('flip',9),
+  'Left_Uppercut_from_Guard':('hit',9),'Triple_Combo_Attack':('cheer',9)}
 LOOK={'hex':.4}  # เงยหน้าขึ้นกี่เรเดียน เพราะกล้องมองจากด้านบน ฮู้ดจึงบังหน้า
-SKIP={'Running_Reload_inplace'}  # ท่าที่ไม่ใช้ ไม่ต้องเก็บ
+SKIP={'Running_Reload_inplace','Hand_on_Hip_Gesture','Leap_of_Faith'}  # ท่าที่ไม่ใช้ ไม่ต้องเก็บ
 def hero(j,acc,A,I,img,tx,look=0):
   from scipy.spatial.transform import Rotation as Ro, Slerp
   sk=j['skins'][0];J=sk['joints'];IB=acc(sk['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1);nd=j['nodes'];par={c:i for i,x in enumerate(nd) for c in x.get('children',[])}

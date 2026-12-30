@@ -134,3 +134,39 @@ dialog button{background:var(--soft)}dialog .char{background:none;padding:6px 0}
 .mus{display:grid;place-items:center}#mMus{display:none;position:absolute;top:92px;right:12px;z-index:3;width:48px;height:48px;padding:0;background:var(--deep);color:#fff}
 #menu:not([hidden])~#mMus{display:grid}
 @media(max-width:430px){.top{gap:5px}.top b{font-size:15px}.top button{padding:4px 9px}}
+/* ---------- ฉากเปิดตัวท่า (js/cutin.js) ---------- */
+#cut{--c:#7a3fe0;position:fixed;inset:0;z-index:30;overflow:hidden;pointer-events:auto;cursor:pointer;container-type:size}
+#cut .bg{position:absolute;overflow:hidden}#cut .rays{position:absolute}
+#cut .tx{position:absolute;color:#fff;font-family:Kanit,Mitr,sans-serif;text-shadow:0 3px 0 #0009}
+#cut .tx small{display:inline-block;font:600 17px/1.3 Mitr,sans-serif;background:#14152a;border-radius:6px;padding:1px 10px;transform:skewX(-10deg);text-shadow:none}
+#cut .tx b{display:block;font-style:italic;font-weight:800;line-height:1.3;-webkit-text-stroke:9px #14152a;paint-order:stroke fill;color:#fff}
+#cut .tx b span{display:inline-block;animation:slam .3s calc(var(--sl,.25s) + var(--i)*.028s) both cubic-bezier(.2,1.5,.4,1)}
+#cut .tx em{display:inline-block;font:500 16px/1.4 Mitr,sans-serif;margin-top:4px;background:#14152acc;border-radius:6px;padding:0 10px}
+@keyframes slam{from{transform:scale(3.2) translateY(-20px);opacity:0}}
+#cut.skl{background:#0b0c1a59;animation:cfade var(--d) both}
+#cut.skl .bg{left:-12%;right:-12%;top:50%;height:clamp(190px,34cqh,300px);transform:translateY(-50%) rotate(-7deg);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 55%,#0b0c1a),var(--c) 55%,color-mix(in srgb,var(--c) 60%,#fff));border-block:7px solid #fff;box-shadow:0 0 0 7px #14152a,0 0 60px var(--c);animation:band var(--d) both}
+#cut.skl .rays{inset:0;background:repeating-linear-gradient(0deg,#ffffff00 0 13px,#ffffff30 13px 16px,#ffffff00 16px 31px,#14152a30 31px 36px);-webkit-mask:repeating-linear-gradient(90deg,#000 0 90px,#0000 190px 260px);mask:repeating-linear-gradient(90deg,#000 0 90px,#0000 190px 260px);width:220%;animation:dashx .5s linear infinite}
+@keyframes dashx{from{transform:translateX(-260px)}to{transform:none}}
+@keyframes band{0%{clip-path:inset(-20px 100% -20px 0)}13%,84%{clip-path:inset(-20px 0 -20px 0)}100%{clip-path:inset(-20px 0 -20px 100%)}}@keyframes cfade{0%{opacity:0}8%,88%{opacity:1}100%{opacity:0}}
+/* ภาพตัวละครโผล่พ้นแถบด้านบน แต่ตัดด้านล่างตามแนวแถบ */
+#cut.skl .who{position:absolute;left:0;right:0;top:0;bottom:50%;margin-bottom:calc(clamp(190px,34cqh,300px)/-2 + 7px);transform:rotate(-7deg);overflow:hidden;transform-origin:50% 100%}
+#cut.skl .who i{position:absolute;bottom:-14px;left:max(0px,calc(50% - 430px));width:clamp(240px,46cqh,400px);aspect-ratio:1;max-width:66cqw;background:center/contain no-repeat;filter:drop-shadow(0 0 18px #fff8);animation:whoin var(--d) both}
+@keyframes whoin{0%{transform:translateX(-110%) scale(1.2)}18%{transform:translateX(14px) scale(1.04)}24%{transform:none}84%{transform:translateX(16px)}100%{transform:translateX(130cqw)}}
+#cut.skl .tx{left:min(46cqw,calc(50% + 0px));right:10px;top:50%;transform:translateY(-32%) rotate(-7deg);animation:cfade var(--d) both}#cut.skl .tx b{font-size:clamp(28px,8.6cqw,64px)}
+#cut.ult{--sl:.95s;background:#05060f;animation:ultbg var(--d) both}@keyframes ultbg{0%{opacity:0}5%,92%{opacity:1}100%{opacity:0}}
+#cut.ult .bg{inset:0;background:radial-gradient(circle at 50% 44%,#fff 0,color-mix(in srgb,var(--c) 70%,#fff) 9%,var(--c) 30%,color-mix(in srgb,var(--c) 30%,#05060f) 74%)}
+#cut.ult .rays{left:50%;top:44%;width:240cqmax;height:240cqmax;margin:-120cqmax;background:repeating-conic-gradient(#0000 0 5deg,#05060f8c 5deg 7.5deg,#0000 7.5deg 11deg,#ffffff38 11deg 12deg);-webkit-mask:radial-gradient(circle,#0000 9%,#000 24%);mask:radial-gradient(circle,#0000 9%,#000 24%);animation:spin2 9s linear infinite}@keyframes spin2{to{transform:rotate(1turn)}}
+#cut canvas{position:absolute;inset:0;width:100%;height:100%}
+#cut.ult .who{position:absolute;left:50%;top:42%;height:min(74cqh,120cqw);aspect-ratio:420/480;translate:-50% -50%;animation:ultwho var(--d) both cubic-bezier(.2,.9,.3,1)}
+#cut.ult .who i{position:absolute;inset:0;background-size:400% 200%;filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 26px var(--c));animation:ultx .92s .12s steps(1) both}#cut.ult.zig .who i{animation-duration:.62s;animation-iteration-count:infinite;animation-delay:0s}
+@keyframes ultx{0%{background-position:0 0}12.5%{background-position:33.333% 0}25%{background-position:66.667% 0}37.5%{background-position:100% 0}50%{background-position:0 100%}62.5%{background-position:33.333% 100%}75%{background-position:66.667% 100%}87.5%,100%{background-position:100% 100%}}
+@keyframes ultwho{0%{transform:translateX(-90cqw) scale(1.7) rotate(-14deg);opacity:1}14%{transform:scale(.86)}32%{transform:scale(.96)}35%{transform:scale(1.32) rotate(3deg)}39%{transform:scale(1.14)}88%{transform:scale(1.22);opacity:1}100%{transform:scale(2.6);opacity:0}}
+#cut.ult .tx{left:0;right:0;bottom:max(7cqh,24px);text-align:center;padding:14px 10px 16px;background:linear-gradient(90deg,#14152a00,#14152ae0 18% 82%,#14152a00)}
+#cut.ult .tx b{font-size:clamp(40px,12.5cqw,104px);line-height:1.22;color:var(--sun);-webkit-text-stroke-width:12px;transform:rotate(-3deg)}#cut.ult .tx q{display:block;quotes:none;font:600 clamp(18px,4.8cqw,28px)/1.4 Mitr,sans-serif;animation:pop .3s 1.5s both}
+#cut .fl{position:absolute;inset:0;background:#fff;animation:fl var(--d) both;pointer-events:none}@keyframes fl{0%{opacity:.9}7%,32%{opacity:0}34.5%{opacity:.95}42%,100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){#cut.ult .who i{background-position:100% 100%}}
+/* ป้ายผลที่ติดตัวผู้เล่น เห็นทุกขนาดจอ */
+.p .st{display:flex;flex-wrap:wrap;gap:2px 3px;margin-top:3px;white-space:normal}.p .st i{font:500 11px/15px Mitr,sans-serif;border-radius:5px;padding:0 5px;background:#c4162e;color:#fff;white-space:nowrap}.p .st i.good{background:#0b7a55}
+#act .sk .ult{grid-column:1/-1}
+@media(max-width:859px){#info .ph{display:none}}#info .ph{background:none;padding:0}
+#ban.hi{top:19%}@media(min-width:860px){#ban.hi{top:5%}}

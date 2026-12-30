@@ -11,26 +11,48 @@ const gain=t=>(T[t].r[S.own[t].l+1]-T[t].r[S.own[t].l])*(full(T[t].g,S.own[t].o)
 const hope=pos=>{let s=0;for(let a=1;a<7;a++)for(let b=1;b<7;b++)s+=val((pos+a+b)%N);return s/36};
 const risk=pos=>{let m=0;for(let n=2;n<13;n++){const t=(pos+n)%N,w=S.own[t];if(w&&w.o!==S.turn)m=Math.max(m,rentOf(t,cur()))}return m};
 const rich=l=>top(l,j=>net(j)+S.P[j].en*200);
-function plan(p){/* สกิลและการ์ดก่อนทอย คืนเป้าหมายไว้ให้ ask */
- const k1=HP(p).a.k,k2=HP(p).u.k,c=p.cash;
- if(skillOk(p,2)){if(k2==='free'||k2==='recv'&&mine(S.turn).length||k2==='guard')return['skill',2];if(k2==='farTake'){const t=top(Object.keys(S.own).map(Number).filter(t=>mayTake(p,t)&&c-takeCost(p,t)>=15000),t=>rentOf(t));if(t!=null)return['skill',2]}
-  if(k2==='total'&&[2,3,4,5,6,7,8,9,10,11,12].some(n=>val((p.pos+n)%N)>9000))return['skill',2];if(k2==='swap'&&rivals().some(j=>hope(S.P[j].pos)>hope(p.pos)+2000))return['skill',2]}
- if(skillOk(p,1)){if(k1==='drone'&&(c>45000))return['skill',1];if(k1==='cut'&&!alive(p.buff.cut,p)&&risk(p.pos)>9000)return['skill',1];if(k1==='cash'&&c<45000)return['skill',1];if(k1==='mute'&&rivals().some(j=>S.P[j].en>=80&&!S.P[j].mute&&net(j)>net(S.turn)))return['skill',1]}
+/* ---- เลือกใช้ท่า: คืน [คะแนน, เป้าหมาย] ของแต่ละท่า คิดเป็นเงินโดยประมาณ ---- */
+const lead=j=>1+.5*Math.max(0,Math.min(1,(net(j)-net(S.turn))/60000)),own1=t=>S.own[t].o,bestOf=(l,fn)=>{const x=top(l,fn);return x==null?[0]:[fn(x),x]};
+/* โอกาสคร่าว ๆ ที่คู่แข่งของเจ้าของตึกจะมาหยุดในหนึ่งรอบ */
+const hits=t=>{let s=0;S.P.forEach((q,j)=>{if(q.out||j===own1(t))return;const d=(t-q.pos+N)%N;s+=d>=2&&d<=12?(6-Math.abs(d-7))/36:.06});return s};
+const fee=(p,j)=>S.P[j].buff.mirror?-9000:0;
+const MOVE={
+ drone:p=>p.cash>45000?bestOf(AIM.drone(p).tiles,t=>gain(t)*.7):[0],
+ shut:p=>bestOf(AIM.shut(p).tiles,t=>rentOf(t)*hits(t)*2*lead(own1(t))+fee(p,own1(t))),
+ smash:p=>bestOf(AIM.smash(p).tiles,t=>{const w=S.own[t];return(w.l?up(t)+(T[t].r[w.l]-T[t].r[w.l-1])*1.5:0)+9000*lead(w.o)+fee(p,w.o)}),
+ mirror:p=>p.buff.mirror?[0]:[rivals().reduce((a,j)=>a+(S.P[j].en>=80?3500:S.P[j].en>=40?1500:0),0)],
+ bill:p=>[risk(p.pos)>9000?risk(p.pos)*1.2+4000:0,rich(rivals())],
+ flag:p=>bestOf(AIM.flag(p).tiles,t=>rentOf(t)*hits(t)*1.5*(isOff(t)?0:1)+fee(p,own1(t))),
+ raid:p=>bestOf(AIM.raid(p).tiles.filter(t=>p.cash-takeCost(p,t,true)>=10000),t=>worth(t)*.5+rentOf(t)*.6+fee(p,own1(t))),
+ single:p=>bestOf(AIM.single(p).players,j=>4200*lead(j)+fee(p,j)),
+ fate:p=>bestOf(AIM.fate(p).players,j=>Math.max(...FN.map(n=>doom(j,n)))+fee(p,j)),
+ box:p=>bestOf(AIM.box(p).tiles,t=>3000+rivals().reduce((a,j)=>{const d=(t-S.P[j].pos+N)%N;return a+(d>=2&&d<=12?(6-Math.abs(d-7))*500:0)},0)),
+ swap:p=>bestOf(AIM.swap(p).players,j=>(hope(S.P[j].pos)-hope(p.pos))*1.3+fee(p,j)),
+ duel:p=>bestOf(AIM.duel(p).tiles,t=>worth(t)*.56+rentOf(t)*.5-4400+fee(p,own1(t))),
+ loan:p=>p.cash<22000?[0]:bestOf(AIM.loan(p).players,j=>6000*lead(j)+fee(p,j)),
+ hype:p=>bestOf(AIM.hype(p).tiles,t=>rentOf(t)*hits(t)*1.5),
+ tax:p=>[rivals().reduce((a,j)=>{const s=rivals().length<2?HP(p).u.duo:HP(p).u;return a+(S.P[j].buff.mirror?0:Math.min(s.max,S.P[j].cash*s.v))},0)*1.2]};
+const FN=[2,3,4,5,6,7,8,9,10,11,12];
+/* ถ้าคู่แข่ง j เดิน n ช่อง เสียหายเท่าไร และเข้ากระเป๋าเราเท่าไร */
+const doom=(j,n)=>{const q=S.P[j],t=(q.pos+n)%N,w=S.own[t],x=T[t];if(S.box[t]===S.turn)return 5000;if(x.k==='lost')return 7000;if(!w)return x.k==='prop'?-2000:x.k==='stage'?-S.pot:x.k==='fix'||x.k==='bolt'?5000:0;return w.o===j?-3000:rentOf(t,q)*(w.o===S.turn?1.8:.8)};
+function plan(p){/* ท่าและการ์ดก่อนทอย: สลับช่วงใช้สกิลกับช่วงเก็บพลังไว้ให้ไม้ตาย */
+ if(skillOk(p,2)&&MOVE[HP(p).u.k](p)[0]>6500)return['skill',2];
+ if(p.en>=95||(p.tc+S.turn*5)%18<7){const l=[1,3].filter(n=>skillOk(p,n)).map(n=>[MOVE[skillOf(p,n).k]?.(p)[0]||0,n]).sort((a,b)=>b[0]-a[0]);if(l.length&&l[0][0]>3500)return['skill',l[0][1]]}
  for(const id of p.hand)if(cardOk(p,id)){const k=CARDS[id].k;if(k==='portal'&&[-5,-4,-3,-2,-1,1,2,3,4,5].some(n=>val((p.pos+n+N)%N)>hope(p.pos)+5000))return['use',id];
   if(k==='blackout'&&risk(p.pos)>8000)return['use',id];if(k==='hack'&&rivals().some(j=>S.P[j].en>=30))return['use',id];if(k==='warp'&&rivals().some(j=>hope(S.P[j].pos)>hope(p.pos)+2000))return['use',id]}
  return['roll']}
 function choose(p){const c=p.cash,i=p.pos,a=S.ask;switch(S.phase){
  case'roll':return plan(p);
- case'ask':switch(a.k){case'drone':case'free':case'team':case'fix':return['pick',top(a.tiles,gain)];case'farTake':return['pick',top(a.tiles,t=>c-takeCost(p,t)>=15000?rentOf(t):-1)];
-   case'total':return['pick',top(a.nums,n=>val((i+n)%N))];case'portal':return['pick',top(a.nums,n=>val((i+n+N)%N))];case'blackout':return['pick',top(a.tiles,t=>rentOf(t,p)*((t-i+N)%N<13&&(t-i+N)%N>1?3:1))];
-   case'swap':case'warp':return['pick',top(a.players,j=>hope(S.P[j].pos))];default:return['pick',rich(a.players)]}
+ case'ask':if(MOVE[a.k]){const x=MOVE[a.k](p)[1],l=a.tiles||a.players;return['pick',l.includes(x)?x:l[0]]}switch(a.k){case'team':case'fix':return['pick',top(a.tiles,gain)];case'fate2':return['pick',top(a.nums,n=>doom(a.o,n))];
+   case'portal':return['pick',top(a.nums,n=>val((i+n+N)%N))];case'blackout':return['pick',top(a.tiles,t=>rentOf(t,p)*((t-i+N)%N<13&&(t-i+N)%N>1?3:1))];
+   case'warp':return['pick',top(a.players,j=>hope(S.P[j].pos))];default:return['pick',rich(a.players)]}
  case'rolled':{const at=v=>val((i+stepsOf(p,v))%N),s=shifts(p),b=top(Object.keys(s).map(Number),v=>at(v)-(s[v]==='skill'?2500:0)),stay=at(0);if(b!=null&&at(b)-(s[b]==='skill'?2500:0)>stay)return['shift',b];return canReroll(p)&&stay<hope(i)-1000?['reroll']:['go']}
- case'rent':{const r=rentOf(i,p),g=guards(p);if(g.includes('shield')&&r>=6000)return['guard','shield'];if(g.includes('u')&&r>=10000)return['guard','u'];if(g.includes('a')&&!(alive(p.buff.cut,p)?.v>=.5)&&r>=5000)return['guard','a'];return['yes']}
+ case'rent':{const r=rentOf(i,p),g=guards(p);if(g.includes('shield')&&r>=6000)return['guard','shield'];if(g.includes('a')&&r>=7000)return['guard','a'];return['yes']}
  case'buy':return[c-buyCost(p,i)>=8000?'yes':'no'];
  case'own':return mayUp(p,i)&&c-upCost(p,i)>=15000?['up']:mayAbil(i)?['abil']:['no'];
- case'take':return[c-takeCost(p,i)>=20000?'yes':'no'];
+ case'take':return[c-takeCost(p,i)>=12000&&S.P[S.own[i].o].buff.mirror==null?'yes':'no'];
  case'wheel':return['tile',top(T.map((_,k)=>k).filter(k=>k!==FLY),val)];
  case'card':return['card',top(S.cards,x=>-pri(x))];case'discard':return['drop',top(p.hand,pri)];
- case'station':return mayPlus(p)&&(T[i].k==='fix'?c>=30000:c>=45000&&!p.took)?['plus']:['fee'];
+ case'station':return mayPlus(p)&&(T[i].k==='fix'?c>=30000:c>=45000)?['plus']:['fee'];
  case'lost':return[c>=50000?'bail':'stay'];default:return safe()}}
 return()=>act(...choose(cur()))})();

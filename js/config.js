@@ -2,7 +2,7 @@
    ทุกค่าเป็นค่าทดลองจาก GDD V2 ยังไม่ผ่านการเล่นทดสอบจริง (เงินเป็นบาท เวลาเป็นมิลลิวินาที) */
 const MIN=60000;
 const CFG={
- version:2,
+ version:3,
  players:{min:2,max:4},
  music:{src:'music/daydream.mp3',volume:1},
  money:{start:100000,startOptions:[80000,100000,150000],salary:20000,pot:8000,bail:8000},
@@ -15,11 +15,14 @@ const CFG={
  rent:{district:1.5},
  sell:.5,
  buffTurns:3,
- takeover:{price:1.5,perGame:1,maxLevel:2/* ดัชนีเลเวลสูงสุดที่ซื้อต่อได้ 2 = LV3 แลนด์มาร์กซื้อไม่ได้ */},
+ /* การยึดตึก (VEX, HEX): maxLevel ดัชนีเลเวลสูงสุดที่ยึดได้ 2 = LV3 แลนด์มาร์กยึดไม่ได้ hold = กี่รอบที่ห้ามยึดซ้ำ */
+ takeover:{maxLevel:2,hold:3},
  energy:{start:0,max:100,turn:10,rentPaid:10,comeback:5,comebackAt:.25,active:40,ultimate:100},
  hand:2,
  station:{fee:10000,plus:15000,charge:40},
- events:{every:3*MIN,turns:1},/* ทุกคนได้เล่นคนละ turns เทิร์นแล้วเหตุการณ์จึงจบ ลากเวลาไม่มีผล */
+ events:{every:8,turns:1},/* เกิดทุก every เทิร์น (นับรวมทุกคน) จบเมื่อทุกคนได้เล่นคนละ turns เทิร์น ลากเวลาไม่มีผล */
+ /* สนามกลางโตตามเงินที่เข้ากองกลางทั้งเกม (S.fund): ถึงค่าไหนได้ขั้นนั้น (ขั้น 0 คือลานเดิม) */
+ arena:[8000,18000,28000,38000],
  /* true = เพิ่มฮีโร่ชุดเดิม 8 ตัวกลับมาให้เลือก (มีแต่หน้าตา ไม่มีพลังใน V2) */
  legacyHeroes:false};
 
@@ -52,14 +55,16 @@ const SET_MAX=3000;
 /* ช่องพิเศษ: [ชนิด, ชื่อ] */
 const SPECIAL={0:['start','เริ่ม'],3:['card','ภารกิจ'],8:['lost','หลุดมิติ'],11:['card','ภารกิจ'],13:['fix','ศูนย์ซ่อม'],16:['stage','หอรางวัล'],18:['card','ภารกิจ'],22:['card','ภารกิจ'],24:['wheel','ฐานบิน'],27:['card','ภารกิจ'],30:['bolt','สถานีพลัง']};
 
-/* ฮีโร่: p พลังติดตัว, a สกิล (ใช้พลังงาน 40), u ท่าไม้ตาย (ใช้ 100), beats = ทางถนัด (เชิงกลยุทธ์ ไม่มีโบนัสในกติกา) */
+/* ฮีโร่: p พลังติดตัว, a สกิล 2 แบบ (ใช้พลังงาน 40 เลือกใช้ทีละแบบ), u ท่าไม้ตาย (ใช้ 100)
+   turns นับเทิร์นของคนที่โดนหรือคนที่ใช้, rounds นับรอบโต๊ะ */
 const HERO={
- zig:{p:{up:.1},a:{k:'drone'},u:{k:'free'},beats:'lux'},
- aegis:{p:{cut:.05},a:{k:'cut',v:.5},u:{k:'guard',turns:3},beats:'zig'},
- vex:{p:{take:.05},a:{k:'take'},u:{k:'farTake'},beats:'aegis'},
- nova:{p:{reroll:.15},a:{k:'pm',v:1},u:{k:'total'},beats:'vex'},
- lux:{p:{salary:21000},a:{k:'cash',v:5000},u:{k:'recv',v:.5},beats:'hex'},
- hex:{p:{cardLoss:.1},a:{k:'mute'},u:{k:'swap'},beats:'nova'}};
+ zig:{p:{fee:.3},a:[{k:'drone'},{k:'shut',rounds:2}],u:{k:'smash',turns:6}},
+ aegis:{p:{rage:20},a:[{k:'half',v:.5},{k:'mirror',turns:3,fine:8000}],u:{k:'bill',turns:3}},
+ vex:{p:{grab:true},a:[{k:'seize',v:1},{k:'flag',v:.5,turns:3}],u:{k:'raid',v:.6}},
+ nova:{p:{zap:5},a:[{k:'plus',v:1},{k:'single'}],u:{k:'fate'}},
+ /* duo = ค่าที่ใช้เมื่อเหลือคู่แข่งคนเดียว */
+ lux:{p:{interest:.05,max:5000},a:[{k:'loan',v:10000,back:16000,turns:3},{k:'hype',v:.5,turns:3}],u:{k:'tax',v:.15,max:8000,duo:{v:.3,max:16000}}},
+ hex:{p:{steal:2000},a:[{k:'box',v:10000,odds:.5,max:3},{k:'swap'}],u:{k:'duel',v:10000}}};
 
 /* การ์ดภารกิจ: c หมวด (eco ทอง, tac ฟ้า, dis แดง, cri ม่วง) tac กับ dis เก็บไว้ในมือ */
 const CARDS=[
@@ -76,7 +81,7 @@ const CARDS=[
  {k:'blast',c:'cri',v:20,n:'พลังงานระเบิด',d:'เสียพลัง {v}'},
  {k:'vortex',c:'cri',n:'ประตูมิติดูดกลืน',d:'ถูกส่งไปช่องหลุดมิติ'}];
 
-/* เหตุการณ์ทั่วเมือง สุ่มทุก 3 นาที เริ่มตอนขึ้นเทิร์นใหม่ จบเมื่อทุกคนเล่นครบ (CFG.events.turns) */
+/* เหตุการณ์ทั่วเมือง สุ่มทุก CFG.events.every เทิร์น จบเมื่อทุกคนเล่นครบ (CFG.events.turns) */
 const EVENTS=[
  {k:'villain',n:'วายร้ายบุก',d:'หยุดเก็บค่าเช่า'},
  {k:'boom',v:.15,n:'เศรษฐกิจบูม',d:'ค่าเช่าทุกที่ +{v}'},
