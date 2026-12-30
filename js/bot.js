@@ -41,8 +41,10 @@ function plan(p){/* ท่าและการ์ดก่อนทอย: ส�
  for(const id of p.hand)if(cardOk(p,id)){const k=CARDS[id].k;if(k==='portal'&&[-5,-4,-3,-2,-1,1,2,3,4,5].some(n=>val((p.pos+n+N)%N)>hope(p.pos)+5000))return['use',id];
   if(k==='blackout'&&risk(p.pos)>8000)return['use',id];if(k==='hack'&&rivals().some(j=>S.P[j].en>=30))return['use',id];if(k==='warp'&&rivals().some(j=>hope(S.P[j].pos)>hope(p.pos)+2000))return['use',id]}
  return['roll']}
+/* ตีบอสเสริมเมื่อยังมีหวังล้มได้ และไม่ได้กำลังจะครบพลังไม้ตาย */
+const blow=p=>strikeOk(p)&&p.en<85&&S.ev.hp<=S.ev.q.length*14;
 function choose(p){const c=p.cash,i=p.pos,a=S.ask;switch(S.phase){
- case'roll':return plan(p);
+ case'roll':return blow(p)?['strike']:plan(p);
  case'ask':if(MOVE[a.k]){const x=MOVE[a.k](p)[1],l=a.tiles||a.players;return['pick',l.includes(x)?x:l[0]]}switch(a.k){case'team':case'fix':return['pick',top(a.tiles,gain)];case'fate2':return['pick',top(a.nums,n=>doom(a.o,n))];
    case'portal':return['pick',top(a.nums,n=>val((i+n+N)%N))];case'blackout':return['pick',top(a.tiles,t=>rentOf(t,p)*((t-i+N)%N<13&&(t-i+N)%N>1?3:1))];
    case'warp':return['pick',top(a.players,j=>hope(S.P[j].pos))];default:return['pick',rich(a.players)]}
@@ -54,5 +56,5 @@ function choose(p){const c=p.cash,i=p.pos,a=S.ask;switch(S.phase){
  case'wheel':return['tile',top(T.map((_,k)=>k).filter(k=>k!==FLY),val)];
  case'card':return['card',top(S.cards,x=>-pri(x))];case'discard':return['drop',top(p.hand,pri)];
  case'station':return mayPlus(p)&&(T[i].k==='fix'?c>=30000:c>=45000)?['plus']:['fee'];
- case'lost':return[c>=50000?'bail':'stay'];default:return safe()}}
+ case'lost':return blow(p)?['strike']:[c>=50000?'bail':'stay'];default:return safe()}}
 return()=>act(...choose(cur()))})();

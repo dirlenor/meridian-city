@@ -11,7 +11,7 @@ const BOX=(()=>{const o=[];for(let ax=0;ax<3;ax++)for(const s of[-1,1]){const P=
 const cylC={},cyl=(t=1,g=14)=>cylC[t+'_'+g]??=(()=>{const o=[],P=(i,y)=>{const a=(i+.5)/g*Math.PI*2,r=(y>0?t:1)*.5;return[Math.cos(a)*r,y/2,Math.sin(a)*r]},Nn=i=>{const a=(i+.5)/g*Math.PI*2;return[Math.cos(a),(1-t)*.5,Math.sin(a)]},H=(i,y)=>{const n=Nn(i);return t===0&&y>0?[0,1,0]:[n[0],y,n[2]]};
  for(let i=0;i<g;i++){const j=i+1,U=[0,1,0],W=[0,-1,0];tri(o,P(i,-1),P(j,-1),P(j,1),Nn(i),Nn(j),Nn(j),H(i,-1),H(j,-1),H(j,1));if(t)tri(o,P(i,-1),P(j,1),P(i,1),Nn(i),Nn(j),Nn(i),H(i,-1),H(j,1),H(i,1));
   if(t)tri(o,[0,.5,0],P(i,1),P(j,1),U,U,U,U,H(i,1),H(j,1));tri(o,[0,-.5,0],P(i,-1),P(j,-1),W,W,W,W,H(i,-1),H(j,-1))}return o})();
-const SPH=(()=>{const o=[],g=16,k=10,P=(i,j)=>{const a=i/g*Math.PI*2,b=j/k*Math.PI;return[Math.sin(b)*Math.cos(a),Math.cos(b),Math.sin(b)*Math.sin(a)]},h=p=>p.map(v=>v/2);for(let i=0;i<g;i++)for(let j=0;j<k;j++){const a=P(i,j),b=P(i+1,j),c=P(i+1,j+1),d=P(i,j+1);if(j<k-1)tri(o,h(a),h(c),h(d),a,c,d,a,c,d);if(j)tri(o,h(a),h(b),h(c),a,b,c,a,b,c)}return o})();
+const sph=(g,k)=>{const o=[],P=(i,j)=>{const a=i/g*Math.PI*2,b=j/k*Math.PI;return[Math.sin(b)*Math.cos(a),Math.cos(b),Math.sin(b)*Math.sin(a)]},h=p=>p.map(v=>v/2);for(let i=0;i<g;i++)for(let j=0;j<k;j++){const a=P(i,j),b=P(i+1,j),c=P(i+1,j+1),d=P(i,j+1);if(j<k-1)tri(o,h(a),h(c),h(d),a,c,d,a,c,d);if(j)tri(o,h(a),h(b),h(c),a,b,c,a,b,c)}return o},SPH=sph(16,10);
 /* กล่องมุมมน รัศมีจริงไม่ยืดตามสเกล q = จำนวนชั้นของมุมโค้ง (0 = แบบหยาบ) */
 const rbC={},RB=(s,r,q=0)=>rbC[s.map(v=>v.toFixed(3))+'_'+r.toFixed(3)+'_'+q]??=(()=>{const o=[],H=s.map(v=>v/2),e1=q?Array.from({length:q+1},(_,k)=>r-r*Math.tan((1-k/q)*Math.PI/4)):[0,r*.42,r],g=h=>[...e1.map(v=>v-h),...e1.map(v=>h-v).reverse()],n1=e1.length*2-1;for(let ax=0;ax<3;ax++)for(const e of[-1,1]){const u=(ax+1)%3,v=(ax+2)%3,A1=g(H[u]),B1=g(H[v]),P=(i,j)=>{const p=[0,0,0];p[ax]=e*H[ax];p[u]=A1[i];p[v]=B1[j];const c=p.map((x,k)=>Math.max(-H[k]+r,Math.min(H[k]-r,x))),d=p.map((x,k)=>x-c[k]),l=Math.hypot(...d),n=d.map(x=>x/l);return[c.map((x,k)=>x+n[k]*r),n]};
  for(let i=0;i<n1;i++)for(let j=0;j<n1;j++){const a=P(i,j),b=P(i+1,j),c=P(i+1,j+1),d=P(i,j+1);tri(o,a[0],b[0],c[0],a[1],b[1],c[1],a[1],b[1],c[1]);tri(o,a[0],c[0],d[0],a[1],c[1],d[1],a[1],c[1],d[1])}}return o})();
@@ -261,6 +261,33 @@ function fly(t,dt){const now=performance.now();if(calm||mode==='off'){zap.a=0;cr
  if(!craft.one&&now>craft.next&&craft.m.length){const cam=camera(innerWidth,innerHeight),k=Math.random()<.5?0:1,sd=Math.random()<.5?-1:1,z=cam.dist+17,w=z/cam.a,h=z/cam.b,y0=(.3+Math.random()*.45)*h,P=(x,y)=>[0,1,2].map(i=>cam.eye[i]+cam.F[i]*z+cam.R[i]*x+cam.U[i]*y);craft.one={k,a:P(-sd*(w*1.15+3),y0),b:P(sd*(w*1.15+3),y0+(Math.random()-.35)*h*.35),t0:now,d:(k?7500:4200)*(1+Math.min(1,w/14)*.4)}}
  const o=craft.one;craft.m.forEach((m,i)=>m.on=!!o&&o.k===i);if(!o)return;const u=(now-o.t0)/o.d;if(u>=1){craft.one=null;craft.m.forEach(m=>m.on=false);craft.next=now+9000+Math.random()*14000;return}
  const q=o.a.map((v,i)=>v+(o.b[i]-v)*u),v=o.b.map((x,i)=>x-o.a[i]),yw=Math.atan2(-v[2],v[0]),pt1=Math.atan2(v[1],Math.hypot(v[0],v[2])),m=craft.m[o.k];q[1]+=o.k?Math.sin(t/420)*.35:0;m.m=o.k?mat(q,[Math.sin(t/500)*.16,t/900,0],[1.15,1.15,1.15]):mul(mat(q,[0,yw,0]),mul(mat([0,0,0],[0,0,pt1]),mat([0,0,0],[t/300,0,0],[1.1,1.1,1.1])))}
+/* ---------- บอสบุกเมือง ----------
+   ลอยหลังมุมไกลของเกาะเสมอ (ตามมุมกล้อง) จึงไม่บังกระดาน ประกอบจากชิ้นส่วน: ตัว ขากรรไกร หมัดสองข้าง และลูกพลังที่ยิงใส่
+   st: in โผล่, idle, atk ทุบเมืองแล้วบินหนี, die ระเบิด, off   แทนด้วยโมเดล Meshy ได้ที่ bossMove() */
+const boss={st:'off',t0:0,hit:-1e9,m:[],p:[0,0,0]},BD=9.4,BT={in:1500,atk:2300,die:2100},bolt={t0:-1e9},bossOn=()=>boss.st!=='off'&&mode==='game';
+function buildBoss(){const B=new Mesh(),J=new Mesh(),F=[new Mesh(),new Mesh()],O=new Mesh(),S3=sph(28,18),vio='#6b39d6',dk='#2c1a5c',red='#ff3148',bone='#ffe9b8';
+ B.add(S3,vio,[0,0,0],[3.5,3.1,2.9],undefined,-4).add(S3,dk,[0,-.55,.1],[3.1,2.5,2.75],undefined,-4).rb(dk,[0,.62,1.02],[2.5,.42,.7],.16,[-.25,0,0],-4);
+ for(const e of[-1,1]){B.add(S3,red,[e*.66,.2,1.24],[.82,.5,.34],[.05,e*.32,e*.42],GLOW).add(SPH,'#fff3c4',[e*.6,.18,1.42],[.2,.3,.12],[0,0,e*.2],GLOW).rb(dk,[e*.68,.5,1.36],[1.05,.24,.34],.1,[0,e*.35,e*.42],-4)
+  /* เขาโค้งต่อกันสามท่อน */.add(cyl(.72,16),bone,[e*1.38,1.12,-.05],[.72,.75,.72],[0,0,e*-.95],-4).add(cyl(.66,16),bone,[e*1.86,1.6,-.05],[.52,.72,.52],[0,0,e*-.45],-4).add(cyl(0,16),bone,[e*2.02,2.24,-.05],[.35,.8,.35],[0,0,e*.12],-4).add(cyl(1,18),'#ffb52e',[e*1.2,.97,-.05],[.82,.2,.82],[0,0,e*-.95],GOLD);
+  for(let k=0;k<3;k++)B.add(cyl(0,8),red,[e*(1.72-k*.1),-.05-k*.55,-.1],[.36,.6,.36],[0,0,e*-1.65],GLOW)}
+ for(let k=0;k<3;k++)B.add(cyl(0,10),'#ffb52e',[(k-1)*.52,1.62-Math.abs(k-1)*.12,.1],[.42,k===1?1:.7,.42],[0,0,(1-k)*.22],GOLD);
+ for(let k=0;k<6;k++)B.add(cyl(0,8),bone,[(k-2.5)*.33,-.42+Math.abs(k-2.5)*.05,1.42-Math.abs(k-2.5)*.07],[.25,.38,.2],[Math.PI,0,0],-4);
+ J.rb('#14092e',[0,.12,1.0],[2.1,.4,.62],.14,undefined,-4).rb(vio,[0,-.16,.98],[2.25,.42,.95],.2,undefined,-4);for(let k=0;k<5;k++)J.add(cyl(0,8),bone,[(k-2)*.4,.2,1.36-Math.abs(k-2)*.06],[.24,.36,.2],undefined,-4);
+ for(const f of F){f.rb(vio,[0,0,0],[1.15,1,1.1],.3,undefined,-4).add(cyl(1,20),'#ffb52e',[0,.55,-.1],[1,.24,1],undefined,GOLD);for(let k=0;k<4;k++)f.rb(dk,[(k-1.5)*.27,-.28,.5],[.25,.42,.4],.1,undefined,-4);for(let k=0;k<3;k++)f.add(cyl(0,8),red,[(k-1)*.34,.18,.62],[.2,.34,.2],[Math.PI/2,0,0],GLOW)}
+ O.add(SPH,'#ffffff',[0,0,0],.42,undefined,GLOW);for(const m of[B,J,...F,O]){m.up();m.on=false}boss.m=[B,J,...F];bolt.m=O}
+/* สั่งจาก game.js: set (เปิดปิดทันที), in, hit(แต้ม, สีฮีโร่), atk, die */
+function bossDo(k,v,c){const now=performance.now();if(k==='set'){boss.st=v?'idle':'off';return 0}
+ if(k==='hit'){const wait=calm?0:420;if(!calm){bolt.t0=now;bolt.c=hex(c);bolt.m.tint=bolt.c}setTimeout(()=>{boss.hit=performance.now();SFX.play('bosshit');pop('−'+v,()=>[boss.p[0],boss.p[1]+2.6,boss.p[2]],'num sum dmg',1100)},wait);cut('boss');look('home',wait+800);return wait+(calm?500:850)}
+ boss.st=k;boss.t0=now;boss.boom=0;SFX.play(k==='in'?'bossin':k==='atk'?'bossatk':'bossdie');cut('boss');look('home',BT[k]+250);if(calm){boss.st=k==='in'?'idle':'off';return 900}return BT[k]+250}
+function bossMove(t){const now=performance.now(),e=(now-boss.t0)/(BT[boss.st]||1);if(e>=1&&BT[boss.st])boss.st=boss.st==='in'?'idle':'off';const on=boss.st!=='off'&&mode==='game';boss.m.forEach(m=>m.on=on);bolt.m.on=false;if(!on)return;
+ const s=Math.sin(yaw),c=Math.cos(yaw),h=calm?1e9:(now-boss.hit)/1000,hk=h<.55?Math.exp(-h*7)*(1-h/.55):0,tk=calm?0:t/1000;let r=BD,y=1.5+Math.sin(tk*1.7)*.16,k=1,ry=Math.sin(tk*.9)*.08,rx=-.1,fy=Math.sin(tk*2.1)*.14,fz=.7,fx=2.5,jaw=.06+Math.sin(tk*1.7)*.04,heat=hk;
+ if(boss.st==='in'){const u=Math.min(1,e/.62),q=1-Math.pow(1-u,3);y=-9+(y+9)*q+Math.sin(u*Math.PI)*1.1;k=.55+.45*q;const g=ramp(e,.6,.75)*(1-ramp(e,.9,1));jaw+=g*.62;rx-=g*.18;fy+=g*1.1;fx+=g*.5;ry+=g*Math.sin(now/22)*.03}
+ if(boss.st==='atk'){const up=ramp(e,0,.3)*(1-ramp(e,.36,.44)),dn=ramp(e,.36,.44)*(1-ramp(e,.6,.72)),out=ramp(e,.68,1);fy+=up*2.3-dn*1.5;fz+=dn*3.4;r-=dn*2.2;y+=up*.6-dn*.3+out*out*15;jaw+=(up+dn)*.5;rx+=dn*.28-up*.15;
+  if(e>.43&&!boss.boom){boss.boom=1;SFX.play('boom');for(let i=0;i<5;i++)setTimeout(()=>{const q=C[(boss.boom+12+i*3+(i&1)*7)%N];shine(q.bx,q.bz,.7,Y,2.4,[1,.24,.2])},i*90)}}
+ if(boss.st==='die'){const sh=1-ramp(e,.5,.62);ry+=Math.sin(now/26)*.12*sh;heat=Math.max(heat,ramp(e,.1,.6));k=(1+ramp(e,.3,.62)*.16)*(1-ramp(e,.62,.8));y-=ramp(e,.1,.6)*.5;jaw+=.5;if(e>.62&&!boss.boom){boss.boom=1;SFX.play('boom');for(const[a,b,l]of[[1.6,7,0],[2.6,5,90],[.7,9,40]])setTimeout(()=>shine(boss.p[0],boss.p[2],a,-1,b,[1,.72,.2]),l)}}
+ r+=hk*1.5;rx-=hk*.3;const jx=hk*Math.sin(now/17)*.28,bx=-s*r+c*jx,bz=-c*r-s*jx;boss.p=[bx,y,bz];k*=1.15;const root=mat([bx,y,bz],[rx,yaw+ry,hk*Math.sin(now/30)*.12],[k,k,k]);
+ boss.m[0].m=root;boss.m[1].m=mul(root,mat([0,-.78-jaw*.3,0],[jaw,0,0]));[-1,1].forEach((d,i)=>boss.m[2+i].m=mul(root,mat([d*fx,-.75+fy*(d<0?1:boss.st==='idle'?-1:1),fz],[0,d*-.12,d*.12])));for(const m of boss.m){m.heat=heat;m.tint=[1,.5,.35]}
+ const b=(now-bolt.t0)/420;if(b<1){const u=b*b;bolt.m.on=true;bolt.m.heat=.75;bolt.m.m=mat([bx*u,PY+.5+(y-PY-.5)*u+Math.sin(b*Math.PI)*2.2,bz*u],[0,0,0],[1+b,1+b,1+b])}}
 /* วาดหลังของทึบ: ท้องฟ้าลงเฉพาะพิกเซลที่ยังว่าง แล้วตามด้วยเมฆโปร่งเรียงจากไกลมาใกล้ */
 function drawSky(cam,VPm,t,h){const T1=calm?0:t/1000;gl.disable(gl.CULL_FACE);gl.depthFunc(gl.LEQUAL);gl.depthMask(false);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,noise);
  gl.useProgram(sky.p);gl.uniform1i(sky.tx,0);gl.uniform3fv(sky.R,cam.R);gl.uniform3fv(sky.U,cam.U);gl.uniform3fv(sky.F,cam.F);gl.uniform4f(sky.pr,cam.a,cam.b,view.ox,view.oy);gl.uniform1f(sky.t,T1);gl.uniform1f(sky.px,2/(cam.b*h)*Math.max(1,h/innerHeight*.8));gl.uniform4f(sky.Z,...zap.d,zap.a);gl.uniform1f(sky.zs,zap.s);gl.bindVertexArray(quadV);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
@@ -329,15 +356,16 @@ const damp=(k,v,to,T,dt)=>{const o=2/T,x=o*dt,e=1/(1+x+.48*x*x+.235*x*x*x),c=v-t
 function look(s,ms=0){if(calm||s===shot&&!next)return;next={s,at:performance.now()+ms}}
 function cut(s){shot=s;next=null;user=null;vy=0;back=true}
 const nearYaw=()=>YAWH+Math.round((yaw-YAWH)/(2*Math.PI))*2*Math.PI;
-function aim(){const[x0,y0,x1,y1]=region(),w=innerWidth,h=innerHeight,rw=x1-x0,rh=Math.max(120,y1-y0),k=toks[curT];let all=Math.min(rw/17.6,rh/12.8);
+function aim(){const[x0,y0,x1,y1]=region(),w=innerWidth,h=innerHeight,rw=x1-x0,rh=Math.max(120,y1-y0),k=toks[curT];let all=Math.min(rw/17.6,rh/(bossOn()?17:12.8));
  /* จอกว้าง: เกาะอยู่กลางจอเสมอ ย่อลงเท่าที่จำเป็นให้ขอบซ้ายของเกาะ (ลาดเฉียง) พ้นแผงผู้เล่น */
  if(mode==='game'&&w>=860){const z=Math.min(...[$('pl'),$('pot')].map(e=>{const a=e.getBoundingClientRect();return(w/2-a.right-6+.89*Math.max(0,(y0+y1)/2-a.bottom))/9.03}));all=Math.min(all,Math.max(z,all*.7))}
  goal.ox=(x0+x1)/w-1;goal.oy=1-(y0+y1)/h;if(mode==='hero'){goal.zoom=Math.min(rw/4.3,(y1-y0)/4.35);goal.x=goal.z=0;goal.y=1.95;return'home'}const s=mode==='game'&&follow&&!hits.length?shot:'home';
  if(s==='dice'){goal.zoom=Math.min(rw/5.6,rh/4.9);goal.x=goal.z=0;goal.y=PY+.35}
+ else if(s==='boss'){goal.zoom=Math.min(rw/9,rh/9.5);goal.x=-Math.sin(YAWH)*BD*.72;goal.z=-Math.cos(YAWH)*BD*.72;goal.y=1.1}
  else if(s==='arena'){goal.zoom=Math.min(rw/7.6,rh/5.4);goal.x=goal.z=0;goal.y=.4}
  else if(s==='spot'){const c=C[spotI];goal.zoom=Math.min(all*(w<860?4.2:3.6),rh/3.2);goal.x=c.bx;goal.z=c.bz;goal.y=.8}
  else if(s==='walk'&&k){goal.zoom=Math.min(all*(w<860?2.1:1.7),rh/4);goal.x=k.a[0]+(k.b[0]-k.a[0])*k.t;goal.z=k.a[1]+(k.b[1]-k.a[1])*k.t;goal.y=.7}
- else{goal.zoom=all;goal.x=goal.z=0;goal.y=-2/* ฝั่งใกล้ดูใหญ่กว่า จึงมองต่ำลงให้กระดานอยู่กลางกรอบ */}
+ else{goal.zoom=all;goal.x=goal.z=0;goal.y=bossOn()?.9:-2/* มีบอส: ย่อและจัดให้เห็นทั้งเกาะและบอสข้างหลัง ไม่มี: ฝั่งใกล้ดูใหญ่กว่า จึงมองต่ำลงให้กระดานอยู่กลางกรอบ */}
  if(user){goal.zoom=user.z;goal.x=user.x;goal.z=user.y}return s}
 function moveCam(t,dt){if(next&&t>=next.at)cut(next.s);if(!pt.size&&Math.abs(vy)>.01){turn(vy,0);vy*=Math.exp(-dt*5)}
  const s=aim();if(calm||frame.snap||mode==='hero'){Object.assign(view,goal);for(const k in vl)vl[k]=0;if(back||mode==='hero'){yaw=YAWH;pitch=mode==='hero'?.2:PIT0;back=mode==='hero'}frame.snap=0;return}
@@ -347,7 +375,7 @@ function moveCam(t,dt){if(next&&t>=next.at)cut(next.s);if(!pt.size&&Math.abs(vy)
 let asideU=0;const aside=k=>{const c=C[spotI],m=c.dir===0?[-.95,.1]:c.dir===1?[.1,-.95]:null;if(!m||Math.abs(k.b[0]-c.lx)>.5||Math.abs(k.b[1]-c.lz)>.5)return[0,0];return[m[0]*asideU,m[1]*asideU]};
 function frame(t){requestAnimationFrame(frame);if(document.hidden||!gl||gl.isContextLost())return;if(mode==='off')return;const dt=Math.min(.1,(t-last)/1000);last=t;
  const q=Math.min(2,devicePixelRatio||1),w=Math.round(innerWidth*q),h=Math.round(innerHeight*q);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
- moveCam(t,dt);prep(t);cups(dt);drawArena(dt);fly(t,dt);
+ moveCam(t,dt);prep(t);cups(dt);drawArena(dt);fly(t,dt);bossMove(t);
  {const on=morphEnd-performance.now()>-650&&mode==='game'&&!calm?1:0;asideU+=(on-asideU)*(1-Math.exp(-dt*7));if(!on&&asideU<.002)asideU=0}
  let cp=null;toks.forEach((k,i)=>{k.t=Math.min(1,k.t+dt/k.dur);const u=k.t,sd=asideU?aside(k):[0,0],x=k.a[0]+(k.b[0]-k.a[0])*u+sd[0],z=k.a[1]+(k.b[1]-k.a[1])*u+sd[1],far=Math.hypot(k.b[0]-k.a[0],k.b[1]-k.a[1])>.3,on=i===curT&&mode==='game',mv=far&&u<1;if(mv)k.go=t;const go=!calm&&(mv||far&&t-(k.go||-999)<90&&k.m.st!=='warp');
   if(mv){let d=Math.atan2(k.b[0]-k.a[0],k.b[1]-k.a[1])-k.r;d=Math.atan2(Math.sin(d),Math.cos(d));k.r+=d*Math.min(1,dt*16)}else if(!go){let d=yaw-k.r;d=Math.atan2(Math.sin(d),Math.cos(d));k.r+=d*Math.min(1,dt*7)}
@@ -357,7 +385,7 @@ function frame(t){requestAnimationFrame(frame);if(document.hidden||!gl||gl.isCon
  dice.forEach(d=>{const r=!!models.die?.ready;d.prop.on=d.on&&r;d.prop.m=mul(d.m,mat([0,0,0],[0,0,0],[DS,DS,DS]));/* โหลดแล้วย่อ body เป็นไส้ในอุดรอยแยกของโมเดล */d.body.on=d.on;d.body.m=r?mul(d.m,mat([0,0,0],[0,0,0],[.94,.94,.94])):d.m});
  if(hits.length&&!calm){const o=.07+Math.sin(t/200)*.05;land.m[13]=0;hot.on=true;hot.m[13]=o}else hot.on=hits.length>0;
  let hullNow=0;const eachM=(PP,set)=>props.forEach(q=>{const o=models[q.o];if(!q.on||!o?.ready||!o.v||mode==='hero'&&!o.J&&q.o!=='arena')return;const P=PP[o.J?1:0];if(q.heat>.05&&P.hull&&hullNow>0)return;/* ตอนเรืองแสงไม่มีเส้นขอบ */gl.useProgram(P.p);set(P);gl.uniformMatrix4fv(P.M,false,q.m);gl.uniform4f(P.lo,...o.lo,o.sc);if(P.orb)gl.uniform1f(P.orb,q.orb||0);if(o.J)gl.uniform4fv(P['B[0]'],q.bones);if(P.glow){gl.uniform1f(P.glow,q.glow||0);gl.uniform1f(P.gloss,q.gloss||0);gl.uniform4f(P.tint,...(q.tint||[0,0,0]),q.ta??(q.tint?1:0));gl.uniform1f(P.heat,q.heat||0);gl.uniform1f(P.lift,q.lift||(o.J?1.45:q.tint?1.3:1))}if(q.tint&&P.hull)gl.uniform1f(P.hull,hullNow*.5);if(P.tx){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,o.t)}gl.bindVertexArray(o.v);const pr=q.part!=null&&o.parts[q.part];gl.drawElements(gl.TRIANGLES,pr?pr[1]:o.I.length,gl.UNSIGNED_SHORT,pr?pr[0]*2:0)});
- const each=(P,f)=>batches.forEach(b=>{if(!b.on||!b.n||mode==='hero')return;gl.uniformMatrix4fv(P.M,false,b.m);gl.bindVertexArray(b.v);gl.drawArrays(gl.TRIANGLES,0,b.n)});
+ const each=(P,f)=>batches.forEach(b=>{if(!b.on||!b.n||mode==='hero')return;gl.uniformMatrix4fv(P.M,false,b.m);if(b.tint&&P.tint){gl.uniform4f(P.tint,...b.tint,0);gl.uniform1f(P.heat,b.heat||0)}gl.bindVertexArray(b.v);gl.drawArrays(gl.TRIANGLES,0,b.n);if(b.tint&&P.tint)gl.uniform1f(P.heat,0)});
  gl.bindFramebuffer(gl.FRAMEBUFFER,sfb);gl.viewport(0,0,SM,SM);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(dep.p);gl.cullFace(gl.BACK);gl.uniformMatrix4fv(dep.LM,false,lightM);each(dep);eachM(mdep,P=>gl.uniformMatrix4fv(P.LM,false,lightM));
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);const bg=hex(SKY);gl.clearColor(...bg,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(prog.p);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,smap);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,atlas);
  const cam=camera(innerWidth,innerHeight),VPm=vp(cam);VM=VPm;drawFx(VPm,cam.dist);const hw=[0,1.1,2,3.2][line]*q*Math.min(1.25,Math.max(.6,view.zoom/48));
@@ -398,9 +426,9 @@ cv.addEventListener('pointermove',e=>{const o=pt.get(e.pointerId);if(!o)return;c
 const end=e=>{if(pt.delete(e.pointerId)&&moved<=8&&e.type==='pointerup'&&!pt.size){const[x,z]=ground(e.clientX,e.clientY),i=C.findIndex(c=>x>=c.x0&&x<c.x1&&z>=c.z0&&z<c.z1);if(i>=0)tapTile(i)}pd=0};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
 const zoom=k=>{const u=grab();u.z=Math.max(18,Math.min(170,u.z*k))};cv.addEventListener('wheel',e=>{if(mode==='game'){e.preventDefault();zoom(Math.exp(-e.deltaY*.0015))}},{passive:false});
 cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListener('webglcontextrestored',init);
-const ok=init();if(ok){decor();buildCraft();dice=[mkDie(),mkDie()];requestAnimationFrame(frame)}
+const ok=init();if(ok){decor();buildCraft();buildBoss();dice=[mkDie(),mkDie()];requestAnimationFrame(frame)}
 /* ท่าพิเศษของผู้เล่น i ถ้าสั่ง zoom กล้องตามเข้าไปดูจนจบท่า และบอทจะรอ */
 function act(i,clip,sec,zoom){const ms=toks[i]?.m.play?.(clip,sec)||0;if(ms&&zoom){curT=i;cut('walk');look('home',ms+150);actEnd=performance.now()+ms+150}return ms}
-return{ok,model,act,stage,hero,spin:d=>spin.to+=d,has:k=>!RIG[k]||!!models[k]?.ready,/* เลิกไฮไลต์ช่อง โดยยังไม่เผยผลใหม่บนกระดาน */calmBoard(){if(was&&hits.length)board(was[0],was[1],[])},morphing:()=>Math.max(0,Math.max(morphEnd,actEnd)-performance.now()),marks,flash,vold(i,on){if(toks[i])toks[i].m.vold=on},board,people,place,cash,screen,total,count,reset(){back=true;vy=0;user=null},roll,setDice,fast:b=>place.fast=b,run(i,n){if(toks[i])toks[i].m.far=n;look('walk')},look,mode(m){if(m!==mode)frame.snap=1;mode=m;cut('home');if(m!=='home')clearInterval(this.iv);fx.hidden=m==='off';setDice()},free(){user=null},
+return{ok,model,act,stage,hero,boss:bossDo,spin:d=>spin.to+=d,has:k=>!RIG[k]||!!models[k]?.ready,/* เลิกไฮไลต์ช่อง โดยยังไม่เผยผลใหม่บนกระดาน */calmBoard(){if(was&&hits.length)board(was[0],was[1],[])},morphing:()=>Math.max(0,Math.max(morphEnd,actEnd)-performance.now()),marks,flash,vold(i,on){if(toks[i])toks[i].m.vold=on},board,people,place,cash,screen,total,count,reset(){back=true;vy=0;user=null},roll,setDice,fast:b=>place.fast=b,run(i,n){if(toks[i])toks[i].m.far=n;look('walk')},look,mode(m){if(m!==mode)frame.snap=1;mode=m;cut('home');if(m!=='home')clearInterval(this.iv);fx.hidden=m==='off';setDice()},free(){user=null},
  home(){this.mode('home');stage(4,true);count();people(CK);const p=[1,30,4,28,6,9,2,10,29,12,27,14,0,20].slice(0,CK.length);place(p,-1);board({5:{o:4,l:1},10:{o:0,l:0},14:{o:1,l:3},17:{o:2,l:2},20:{o:3,l:1},23:{o:5,l:0},26:{o:1,l:2},31:{o:3,l:1}},CK.map(ch=>({ch})),[]);clearInterval(this.iv);this.iv=setInterval(()=>{if(mode!=='home'||document.hidden||calm)return;const i=R(CK.length),free=(p[i]+1)%N;p[i]=free;place(p,-1)},420)},
  clay(){clay=1-clay;return clay},line(){return line=(line+1)%4},follow(){follow=!follow;user=null;return follow}}})();

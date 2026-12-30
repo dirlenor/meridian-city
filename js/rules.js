@@ -53,10 +53,19 @@ function advance(ms){if(!S||S.phase==='over')return false;const a=S.t;S.t+=Math.
 /* อีกกี่มิลลิวินาทีจะมีอะไรเปลี่ยน */
 const nextBeat=()=>{const l=S.mins?[limit()*CFG.phases.at(-1).at,limit()].filter(x=>x>S.t):[];return l.length?Math.min(...l)-S.t:Infinity};
 /* เหตุการณ์นับเป็นเทิร์น ไม่นับเวลา: S.ev.q คือคนที่ยังไม่ได้เล่นในเหตุการณ์นี้ จบเมื่อทุกคนได้เล่นเท่ากัน จะรอหรือลากเวลาก็ไม่ได้เปรียบ */
-function evPass(){if(!S.ev)return;const q=[...S.ev.q||[]],k=q.indexOf(S.turn);if(k>=0)q.splice(k,1);S.ev.q=q.filter(i=>!S.P[i].out);if(!S.ev.q.length){say(`${EVENTS.find(x=>x.k===S.ev.k).n} จบแล้ว`);S.ev=null}}
+function evPass(){if(!S.ev)return;const q=[...S.ev.q||[]],k=q.indexOf(S.turn);if(k>=0)q.splice(k,1);S.ev.q=q.filter(i=>!S.P[i].out);if(!S.ev.q.length){if(S.ev.k==='boss')return bossLose();say(`${EVENTS.find(x=>x.k===S.ev.k).n} จบแล้ว`);S.ev=null}}
+/* ---------- บอส: S.ev = {hp, max, dmg ดาเมจรายคน, st เทิร์นล่าสุดที่โจมตีเสริม} S.strike = การโจมตีเสริมล่าสุด S.bossEnd = ผลล่าสุด ให้หน้าจอเล่นฉากจบ ---------- */
+const strikeOk=p=>!!ev('boss')&&S.ev.st!==S.tn&&!p.out&&p.en>=BOSS.cost&&['roll','lost','end'].includes(S.phase);
+function bossHit(p,v){const e=ev('boss');if(!e)return;const x=Math.min(v,e.hp);e.hp-=x;e.dmg[S.turn]+=x;fx('bosshit',{v,hp:e.hp,max:e.max});news(`${p.name} ตีบอส ${v}${e.hp?` เหลือ ${e.hp}`:' บอสล้มแล้ว!'}`);if(e.hp)return;
+ const l=[],pool=BOSS.reward*S.P.filter(q=>!q.out).length;S.P.forEach((q,i)=>{if(q.out)return;const m=Math.round(pool*e.dmg[i]/e.max/100)*100+(i===S.turn?BOSS.last:0);q.cash+=m;l.push([i,m])});
+ S.bossEnd={id:(S.bossEnd?.id||0)+1,win:true,by:S.turn,l};S.ev=null}
+function bossLose(){const l=[];S.P.forEach((q,i)=>{if(q.out)return;const m=Math.min(q.cash,BOSS.fine);q.cash-=m;toPot(m);l.push([i,-m])});say('บอสถล่มเมือง ทุกคนจ่ายค่าซ่อมเข้ากองกลาง');S.bossEnd={id:(S.bossEnd?.id||0)+1,win:false,by:-1,l};S.ev=null}
+function strike(p){const d=[1+R(6),1+R(6)];charge(p,-BOSS.cost);S.ev.st=S.tn;S.strike={id:(S.strike?.id||0)+1,p:S.turn,d};bossHit(p,d[0]+d[1])}
 const evLeft=()=>CFG.events.every-S.tn%CFG.events.every;/* อีกกี่เทิร์นจะมีเหตุการณ์ */
-function evStart(){const n=Math.floor(S.tn/CFG.events.every);if(S.ev||n<=S.evn)return;S.evn=n;const x=EVENTS[R(EVENTS.length)],g=x.k==='villain'?Object.keys(GN)[R(7)]:null,q=[];
- for(let r=0;r<CFG.events.turns;r++)for(let i=0;i<S.P.length;i++){const k=(S.turn+i)%S.P.length;if(!S.P[k].out)q.push(k)}S.ev={k:x.k,g,q};news(`${x.n}! ${g?GN[g]:''}${x.d}`);fx('event',{e:x.k,g})}
+/* สุ่มตามน้ำหนัก ไม่ซ้ำกับเหตุการณ์ก่อนหน้า */
+function pickEvent(){const l=EVENTS.filter(x=>x.k!==S.evk);let r=R(l.reduce((a,x)=>a+(x.w||1),0));const x=l.find(x=>(r-=x.w||1)<0);S.evk=x.k;return x}
+function evStart(){const n=Math.floor(S.tn/CFG.events.every);if(S.ev||n<=S.evn)return;S.evn=n;const x=pickEvent(),g=x.k==='villain'?Object.keys(GN)[R(7)]:null,q=[];
+ const alv=S.P.filter(p=>!p.out).length,rs=x.k==='boss'?BOSS.turns[alv]:CFG.events.turns;for(let r=0;r<rs;r++)for(let i=0;i<S.P.length;i++){const k=(S.turn+i)%S.P.length;if(!S.P[k].out)q.push(k)}S.ev={k:x.k,g,q};if(x.k==='boss'){S.ev.max=S.ev.hp=BOSS.hp*q.length;S.ev.dmg=S.P.map(()=>0)}news(`${x.n}! ${g?GN[g]:''}${x.d}`);fx('event',{e:x.k,g})}
 
 /* ---------- เดินและหยุดช่อง ---------- */
 const salary=p=>{const h=HP(p).p;return CFG.money.salary+(h.interest?Math.min(h.max,Math.round(p.cash*h.interest)):0)};
@@ -225,6 +234,7 @@ function throwDice(p,first){const ft=first?bv(p,'fate'):0,one=!ft&&bv(p,'single'
  /* มือไวของ HEX */const st=two&&HP(p).p.steal,j=st?rivals().sort((a,b)=>S.P[b].cash-S.P[a].cash)[0]:-1;if(j>=0&&S.P[j].cash>0){const x=Math.min(st,S.P[j].cash);S.P[j].cash-=x;p.cash+=x;fx('steal',{o:j,v:x});say(`${p.name} ได้แต้มคู่ ขโมย ${f(x)} จาก ${S.P[j].name}`)}
  if(canReroll(p)||Object.keys(shifts(p)).length){S.phase='rolled';S.note=`ทอยได้ ${d[0]+d[1]} ปรับแต้มก่อนเดินได้`}else go(p,0)}
 function go(p,v){const n=stepsOf(p,v),b=alive(p.buff.step,p);if(b&&(!b.pm||shifts(p)[v]==='buff'))delete p.buff.step;
+ bossHit(p,S.dice[0]+S.dice[1]);
  if(S.again&&S.dbl>=CFG.dice.doublesTrap)return sendLost(p,`แต้มคู่ ${S.dbl} ครั้งติด ${p.name} เร็วจนหลุดมิติ`);walk(p,n)}
 
 /* ---------- ทุกการกระทำในเกมผ่านฟังก์ชันนี้จุดเดียว คืน false ถ้าทำไม่ได้ (กันกดซ้ำ) ---------- */
@@ -233,6 +243,7 @@ function act(a,v){if(!S||S.phase==='over')return false;const p=cur(),i=p.pos,t=T
  if(a==='roll'&&ph==='roll')throwDice(p,true);
  else if(a==='reroll'&&ph==='rolled'&&canReroll(p)){useCard(p,card('reroll'));throwDice(p,false)}
  else if(a==='go'&&ph==='rolled')go(p,0);
+ else if(a==='strike'&&strikeOk(p))strike(p);
  else if(a==='shift'&&ph==='rolled'&&shifts(p)[v]){if(shifts(p)[v]==='skill')useSkill(p,1);go(p,v)}
  else if(a==='skill'&&ph==='roll'&&skillOk(p,v))skill(p,v);
  else if(a==='use'&&ph==='roll'&&cardOk(p,v)){const k=CARDS[v].k;
