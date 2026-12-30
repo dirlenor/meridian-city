@@ -114,7 +114,7 @@ function seize(p,t,far){const c=takeCost(p,t,far),o=S.P[S.own[t].o];p.cash-=c;o.
 
 /* ---------- จบเกม ---------- */
 function over(){S.phase='over';S.ask=S.cards=S.debt=null;S.rank=S.P.map((_,i)=>i).sort((a,b)=>(S.P[a].out-S.P[b].out)||net(b)-net(a)||S.P[b].cash-S.P[a].cash);
- const w=S.rank[0];S.win=S.rank.filter(i=>!S.P[i].out&&net(i)===net(w)&&S.P[i].cash===S.P[w].cash);say(`${S.win.map(i=>S.P[i].name).join(' และ ')} ครองเมือง Meridian`)}
+ const w=S.rank[0];S.win=S.rank.filter(i=>!S.P[i].out&&net(i)===net(w)&&S.P[i].cash===S.P[w].cash);say(`${S.win.map(i=>S.P[i].name).join(' และ ')} คือแชมป์ Dice Heroes`)}
 /* ผู้ตามท้ายคนเดียว (เสมอไม่นับ) */
 const isLast=i=>{const l=S.P.map((_,k)=>k).filter(k=>!S.P[k].out);return l.length>1&&l.every(k=>k===i||net(k)>net(i))};
 function next(){const q=cur();if(!q.out){const late=S.mins?part(E.comebackAt):S.t>=5*MIN;charge(q,E.turn+evv('overflow')+(late&&isLast(S.turn)?E.comeback:0))}
