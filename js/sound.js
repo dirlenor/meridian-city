@@ -28,6 +28,9 @@ const S1={tap:()=>tone(520,0,.06,.16,'triangle',700),
  lost:()=>seqn([494,466,440,370],.17,.24,.22,'triangle'),wheel:()=>seqn([523,659,784,1047,784,1047,1319],.1,.26,.17,'sine'),
  swap:()=>{tone(300,0,.25,.22,'sine',1400);tone(1400,.2,.25,.22,'sine',300)},sell:()=>{hit(0,.05,.4,3000);tone(880,.05,.14,.2,'triangle',590)},
  armor:()=>{tone(120,0,.5,.25,'sawtooth',420);for(let i=0;i<7;i++)hit(i*.06,.04,.18,900+i*220);bell(1175,.5)},vold:()=>{tone(90,0,.7,.3,'sawtooth',360);seqn([392,523,659,784,1047],.09,.3,.24,'square');bell(1568,.5,.24);hit(.45,.25,.35,2600)},
+ skill:()=>{tone(220,0,.3,.22,'sawtooth',990);seqn([784,1175,1568],.07,.3,.18,'triangle');bell(2349,.24,.18);hit(.2,.2,.25,3600)},abil:()=>{seqn([659,880,1175],.06,.22,.2,'sine');bell(1760,.2,.16)},
+ zap:()=>{for(let i=0;i<6;i++){hit(i*.045,.04,.35,1800+Math.random()*3200);tone(900-i*110,i*.045,.05,.14,'sawtooth',300)}tone(180,.28,.3,.22,'square',60)},
+ event:()=>{seqn([392,523,392,523],.16,.2,.2,'sawtooth');tone(98,0,.9,.25,'sine',147);bell(1568,.66,.2)},rush:()=>{seqn([523,523,523,784],.13,.18,.24,'square');tone(131,0,.7,.25,'sawtooth',262);hit(.4,.3,.35,2400)},tick:()=>tone(1175,0,.05,.16,'square'),
  turn:()=>{bell(880,0,.2);bell(1175,.13,.2)},bust:()=>{seqn([392,370,349],.2,.22,.26,'sawtooth');tone(330,.6,.8,.26,'sawtooth',90)},
  win:()=>{const m=[[523,0],[523,.14],[523,.28],[698,.42],[659,.66],[698,.8],[784,.94],[1047,1.16]];m.forEach(([x,t],i)=>{const d=i===7?.9:.2;tone(x,t,d,.24,'square');tone(x*1.26,t,d,.12,'triangle');tone(x/2,t,d,.22,'triangle')});for(let i=0;i<10;i++)bell(1568+Math.random()*1500,1.2+i*.09,.08)}};
 return{play(n,x){if(off||!c||c.state!=='running'||document.hidden)return;try{S1[n]?.(x)}catch(e){}},toggle(){off=!off;mem.set('fair-mute',off||null);if(!off){wake();setTimeout(()=>this.play('turn'),80)}return off},get off(){return off},names:Object.keys(S1),get state(){return c?.state}}})();

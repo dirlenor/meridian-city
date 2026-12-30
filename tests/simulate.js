@@ -1,12 +1,22 @@
-// จำลองเกมบอทล้วนเพื่อเช็กกติกาและสมดุลพลัง: node tests/simulate.js [จำนวนเกม]
-const fs=require('fs'),path=require('path'),vm=require('vm'),n=+process.argv[2]||2000;
-const read=f=>fs.readFileSync(path.join(__dirname,'../js',f),'utf8');
-const ctx={document:{getElementById:()=>null},matchMedia:()=>({matches:true}),localStorage:{getItem:()=>null,setItem(){},removeItem(){}},setTimeout,console,n};
-vm.runInNewContext(read('data.js')+read('rules.js')+`
-const win={},seen={};let endless=0,bust=0;
-for(let g=0;g<n;g++){const k=[...CK];for(let i=k.length-1;i>0;i--){const j=R(i+1);[k[i],k[j]]=[k[j],k[i]]}k.length=2+g%5;
- newGame(k.map((c,i)=>({id:'x'+i,name:CH[c].n,ch:c,bot:true})),g%4?20:0,1500);let m=0;
- while(S.phase!=='over'&&m++<20000){const ph=S.phase;if(botMove()===false)throw Error('stuck at '+ph);if(S.P.some(p=>p.cash<0||!Number.isInteger(p.cash)))throw Error('bad cash')}
- k.forEach(c=>seen[c]=(seen[c]||0)+1);bust+=S.P.filter(p=>p.out).length;if(S.phase==='over'){const c=S.P[S.rank[0]].ch;win[c]=(win[c]||0)+1}else endless++}
-console.log(n+' games, endless '+endless+', bankrupt per game '+(bust/n).toFixed(2));
-CK.map(c=>[c,(win[c]||0)/seen[c]]).sort((a,b)=>b[1]-a[1]).forEach(([c,w])=>console.log(CH[c].n.padEnd(10),(w*100).toFixed(1)+'%'));`,ctx);
+/* จำลองเกมบอทล้วนหลาย seed เพื่อดูว่าไม่ค้าง เงินไม่ผิด และดูสมดุล
+   node tests/simulate.js [จำนวนเกม] [seed แรก] [คู่: 1 = ตารางตัวต่อตัว]
+   เวลาต่อการกระทำประมาณจากจังหวะแอนิเมชันจริงรวมเวลาคิดของคน แก้ได้ที่ PACE */
+const load=require('./load'),n=+process.argv[2]||600,from=+process.argv[3]||1,duel=+process.argv[4]||0;
+load(`
+const PACE={roll:8500,end:1500,x:4000},st={games:0,endless:0,bust:0,ko:0,min:0,turns:0,rounds:0,cash:[],own:0,lm:0,come:0,comeN:0,skill:{},cards:0,rent:0,rentN:0,ev:0},H={},duo={};
+const H0=k=>H[k]??={g:0,w:0,a:0,u:0};
+function play(chs,mins){newGame(chs.map((c,i)=>({id:'x'+i,name:c,ch:c,bot:true})),mins);let k=0,half=null;
+ while(S.phase!=='over'){if(++k>30000){st.endless++;return null}advance(PACE[S.phase]||PACE.x);if(S.phase==='over')break;const p=cur(),ph=S.phase,en=p.en,u=p.used,h=p.played,c=p.cash,r=S.turn;
+  if(botMove()===false)throw Error('ค้างที่ '+ph+' '+JSON.stringify(S.ask));
+  if(!u&&p.used&&ph!=='end'){H0(p.ch)[en>=100&&en-p.en>=90?'u':'a']++}if(!h&&p.played&&ph!=='end')st.cards++;
+  for(const q of S.P)if(q.cash<0||!Number.isInteger(q.cash)||q.en<0||q.en>100||q.hand.length>3)throw Error('ค่าผิด '+JSON.stringify(q));
+  if(JSON.stringify(S)!==JSON.stringify(JSON.parse(JSON.stringify(S))))throw Error('S ไม่เป็น JSON');
+  if(!half&&S.mins&&S.t>=limit()/2)half=S.P.map((_,i)=>i).sort((a,b)=>net(b)-net(a))}
+ return{half,k}}
+for(let s=${from};s<${from}+${n};s++){setSeed(s);const all=shuffle([...V2]);
+ if(${duel}){const[a,b]=all,r=play([a,b],20);if(!r)continue;const w=S.win.length>1?null:S.P[S.win[0]].ch;const d=duo[[a,b].sort()]??={n:0};d.n++;if(w)d[w]=(d[w]||0)+1;continue}
+ const chs=all.slice(0,2+s%3),r=play(chs,20);if(!r)continue;st.games++;st.min+=S.t/MIN;st.turns+=S.tn;st.rounds+=S.round;st.bust+=S.P.filter(p=>p.out).length;if(!isUp())st.ko++;S.P.forEach((p,i)=>{H0(p.ch).g++;if(!p.out)st.cash.push(p.cash)});for(const i of S.win)H0(S.P[i].ch).w+=1/S.win.length;
+ st.own+=Object.keys(S.own).length;st.lm+=Object.values(S.own).filter(w=>w.l===TOP).length;if(r.half){st.comeN++;if(r.half[0]!==S.win[0])st.come++}}
+if(${duel}){for(const[k,d]of Object.entries(duo)){const[a,b]=k.split(',');console.log('duel',a,b,d.n,d[a]||0,d[b]||0)}}
+else{const g=st.games,q=st.cash.sort((a,b)=>a-b);console.log('RESULT '+JSON.stringify({games:g,endless:st.endless,ko:st.ko,bust:st.bust,min:st.min,turns:st.turns,rounds:st.rounds,own:st.own,lm:st.lm,come:st.come,comeN:st.comeN,cards:st.cards,med:q[q.length>>1],H}))}
+`);

@@ -1,9 +1,9 @@
 {
   "name": "meridian-city",
-  "version": "0.1.0",
+  "version": "2.0.0",
   "private": true,
   "scripts": {
     "start": "python3 -m http.server 8080",
-    "test": "node tests/simulate.js 2000 && node tests/dice.js"
+    "test": "node tests/rules.js && node tests/run.js 2000 && node tests/dice.js"
   }
 }
