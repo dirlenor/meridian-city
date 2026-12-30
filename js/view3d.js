@@ -21,21 +21,22 @@ class Mesh{constructor(){this.d=[];this.m=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];this
  add(P,c,p,s,r=[0,0,0],mt=-1){c=hex(c);if(!Array.isArray(s))s=[s,s,s];for(const[a,n,h]of P){const v=rot(a.map((x,i)=>x*s[i]),r);let q=n.map((x,i)=>x/s[i]);const l=Math.hypot(...q)||1;q=rot(q.map(x=>x/l),r);this.d.push(v[0]+p[0],v[1]+p[1],v[2]+p[2],...q,...rot(h,r),...c,mt,-1)}return this}
  rb(c,p,s,r=.06,ro=[0,0,0],mt=-1){return this.add(RB(s,Math.min(r,...s.map(v=>v/2-.001))),c,p,1,ro,mt)}
  face(o,R,Up,w,h,uv,col){const n=[R[1]*Up[2]-R[2]*Up[1],R[2]*Up[0]-R[0]*Up[2],R[0]*Up[1]-R[1]*Up[0]],c=[[-1,-1,0,1],[1,-1,1,1],[1,1,1,0],[-1,1,0,0]].map(a=>[0,1,2].map(i=>o[i]+R[i]*a[0]*w/2+Up[i]*a[1]*h/2).concat(n,[0,0,0],hex(col),uv[0]+a[2]*(uv[2]-uv[0]),uv[1]+a[3]*(uv[3]-uv[1])));[0,1,2,0,2,3].forEach(i=>this.d.push(...c[i]));return this}
- quad(x,y,z,w,cell,tint=[1,1,1],dir=0){const U=(cell%6)/6,Vv=Math.floor(cell/6)/7,e=.002,h=w/2;/* dir = หมุนตัวหนังสือกี่เสี้ยว (0 = ตามแกน x) */
-  const qa=dir*Math.PI/2,qc=Math.round(Math.cos(qa)),qs=Math.round(Math.sin(qa)),c=[[-h,-h,0,0],[-h,h,0,1],[h,h,1,1],[h,-h,1,0]].map(a=>[x+a[0]*qc+a[1]*qs,y,z-a[0]*qs+a[1]*qc,0,1,0,0,0,0,...tint,U+e+a[2]*(1/6-2*e),Vv+e+a[3]*(1/7-2*e)]);[0,1,2,0,2,3].forEach(i=>this.d.push(...c[i]));return this}
+ /* แผ่นเรียบ กว้าง w (แนวตัวหนังสือ) ลึก h ไม่มีเส้นขอบ dir = หมุนกี่เสี้ยว (0 = ตามแกน x) uv = [u0,v0,u1,v1] ไม่ใส่ = สีล้วน */
+ quad(x,y,z,w,h,tint,dir=0,uv){const qa=dir*Math.PI/2,qc=Math.round(Math.cos(qa)),qs=Math.round(Math.sin(qa)),c=[[-1,-1,0,1],[-1,1,0,3],[1,1,2,3],[1,-1,2,1]].map(a=>[x+a[0]*w/2*qc+a[1]*h/2*qs,y,z-a[0]*w/2*qs+a[1]*h/2*qc,0,1,0,0,0,0,...tint,uv?uv[a[2]]:-1,uv?uv[a[3]]:-1]);[0,1,2,0,2,3].forEach(i=>this.d.push(...c[i]));return this}
  up(){this.f=new Float32Array(this.d);this.n=this.f.length/A;this.d=[];this.load();return this}
  load(){if(!this.f)return;this.b=this.b&&gl.isBuffer(this.b)?this.b:gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.b);gl.bufferData(gl.ARRAY_BUFFER,this.f,gl.STATIC_DRAW);if(!this.v||!gl.isVertexArray(this.v)){this.v=gl.createVertexArray();gl.bindVertexArray(this.v);[3,3,3,3,2].reduce((o,n,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,A*4,o*4);return o+n},0);gl.bindVertexArray(null)}}
  set(x,y,z,ry=0,rx=0,k=1){const X=rot([k,0,0],[rx,ry,0]),U=rot([0,k,0],[rx,ry,0]),Z=rot([0,0,k],[rx,ry,0]);this.m=[...X,0,...U,0,...Z,0,x,y,z,1]}
  kill(){batches.delete(this);if(this.b)gl.deleteBuffer(this.b);if(this.v)gl.deleteVertexArray(this.v)}}
 /* ตำแหน่งช่อง */
-const ex=[0,...Array.from({length:8},(_,i)=>D+i),D*2+7].map(v=>v-D-3.5),ez=ex;
+/* ช่องข้างกว้าง 1 เริ่มที่ 3.5 จากกลาง ยาวออกไปจนชิดขอบในของเกาะ (วัดจากโมเดล: แกน x 5.34 แกน z 5.42) มุมนอกสอดใต้ขอบโค้ง */
+const EX=5.34,EZ=5.42,ax=o=>[-o,...Array.from({length:8},(_,i)=>i-3.5),o],ex=ax(EX),ez=ax(EZ);
 /* yaw/pitch = มุมกล้อง ของบนกระดานไม่ขึ้นกับมุมกล้องเลย */
 /* YAWH = มุมภาพรวมที่กล้องกลับมาเสมอ, YAW0 = แนวทแยงของกระดาน ใช้วางดาวเคราะห์ */
 const YAW0=Math.PI/4,YAWH=36.5*Math.PI/180,PIT0=Math.asin(1/Math.sqrt(3));let yaw=YAWH,pitch=PIT0,vy=0,back=false;
 /* sx, sz = ทิศออกนอกกระดานของช่องนั้น ตึกอยู่ฝั่งในและหันหน้าออก ชื่อช่องอยู่ฝั่งนอก เหมือนกันทั้งสี่ด้าน
    dir = ทิศตัวหนังสือ ฐานหันออกนอกกระดาน ช่องมุมหันตามแถวหน้า (0, 8) และแถวหลัง (16, 24) */
 const cell=i=>{const[c,r]=at(i),x0=ex[c],x1=ex[c+1],z0=ez[r],z1=ez[r+1],cor=x1-x0>1.2&&z1-z0>1.2,side=!cor&&(c===0||c===8),mx=(x0+x1)/2,mz=(z0+z1)/2,sx=mx<0?-1:1,sz=mz<0?-1:1,hx=(x1-x0)/2,hz=(z1-z0)/2;
- return{x0,x1,z0,z1,cor,side,sx,sz,dir:side?(sx>0?1:3):sz>0?0:2,lx:side?mx+sx*(hx-.45):cor?mx+sx*.17:mx,lz:cor?mz+sz*.17:side?mz:mz+sz*(hz-.45),bx:side?mx-sx*(hx-.3):cor?mx-sx*.3:mx,bz:side?mz:cor?mz-sz*.3:mz-sz*(hz-.3)}};const C=T.map((_,i)=>cell(i));
+ return{x0,x1,z0,z1,cor,side,sx,sz,dir:side?(sx>0?1:3):sz>0?0:2,lx:side?mx+sx*.22:mx,lz:side||cor?mz:mz+sz*.22,bx:side?mx-sx*(hx-.21):cor?mx-sx*.3:mx,bz:side?mz:cor?mz-sz*.3:mz-sz*(hz-.21)}};const C=T.map((_,i)=>cell(i));
 /* ตึกร้าน 4 ขั้น */
 /* ---------- โมเดลจากไฟล์ (js/models.js สร้างด้วย tools/convert.py) ---------- */
 const models={},raw=(s,T)=>new T(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer);
@@ -92,7 +93,7 @@ function person(k){if(k==='zig')return zigHero();const p={};PARTS.forEach(n=>p[n
   if(s==='cloud')put('ex',mat([0,.02,0],[0,Math.sin(T1)*.2,0]));if(s==='moon')put('ex',mat([0,.04,0],[0,0,Math.sin(T1*2)*.08]));if(s==='heli')put('ex',mat([0,1.02,0],[0,T1*(go?38:calm?0:5),0]));if(s==='warp')put('ex',mat([0,.26,-.17],[0,0,calm?0:Math.sin(T1*3.4)*.3]));if(s==='run')put('ex',mat([0,.27,-.2],[0,0,Math.sin(T1*(go?24:8))*.5]));if(s==='roll')p.ex.m=mat([x,fy+.25*k2,z],[o.sp,ry,0],[k2,k2,k2]);
   o.top=ball?.75:1.15};
  return o}
-const base=new Mesh(),land=new Mesh(),arrow=new Mesh();
+const base=new Mesh(),land=new Mesh(),ring=new Mesh(),arrow=new Mesh();
 /* ลานทอยเต๋ากลางเกาะ: DS = ขนาดเต๋า, PR = รัศมีลาน, PY = ผิวลาน DX, DZ = ที่วางก่อนทอยครั้งแรก การกลิ้งอยู่ใน js/dice.js */
 const DS=.76,PR=2.3,PY=.2,DX=i=>(i-.5)*1.12,DZ=i=>(.5-i)*1.12,pad=new Mesh();
 /* เกาะจาก Meshy: ISL = ขนาดในฉาก, FY = ความสูงผิวลาน (ในโมเดลลานอยู่ที่ y .145 และช่องมุมพอดีขอบโค้งที่ .363)
@@ -105,10 +106,27 @@ function decor(){const X=D+3.5;
  disc(PR+.28,.15,.12,'#8f88b8');disc(PR+.12,.19,.1,'#f2b632',GOLD);disc(PR+.04,.2,.1,'#23253a');disc(PR-.34,PY+.006,.1,'#5cdcff',GLOW);disc(PR-.41,PY+.012,.1,'#1c1e36');disc(1.02,PY+.016,.1,'#f2b632',GOLD);disc(.98,PY+.02,.1,'#262947');
  /* ขอบกั้นโค้งสี่ช่วง เว้นช่องตรงแนวกลางของแต่ละด้าน */
  for(let q=0;q<4;q++)for(let k=0;k<5;k++){const a=q*Math.PI/2+Math.PI/4+(k-2)*.235,p=(r,y)=>[Math.sin(a)*r,y,Math.cos(a)*r],end=k===0||k===4;pad.rb(end?'#c3bce6':'#a59dce',p(PR,.3),[end?.4:.55,end?.42:.3,.26],.05,[0,a,0]);if(!end)pad.rb('#5cdcff',p(PR-.135,.33),[.44,.05,.02],.008,[0,a,0],GLOW)}
- pad.up();arrow.add(cyl(.0,4),'#ffd43b',[0,0,0],[.3,.26,.3],[Math.PI,0,0],GLOW).up()}
-function drawAtlas(){const c=document.createElement('canvas');c.width=1536;c.height=1792;const x=c.getContext('2d');x.textAlign='center';const F1='Mitr,"Noto Sans Thai",sans-serif';
- const put=(t,px,py,z,col,mx=240)=>{let w=z;do x.font=`600 ${w--}px ${F1}`;while(x.measureText(t).width>mx);x.fillStyle=col;x.fillText(t,px,py)};
- const send=()=>{x.clearRect(0,0,1536,1792);T.forEach((t,i)=>{const X=i%6*256,Yy=(i/6|0)*256,w=['card','tax'].includes(t.k),cr=!t.g&&!w;x.fillStyle='#23253a';x.beginPath();x.roundRect(X+(cr?14:10),Yy+(cr?22:12),84,56,18);x.fill();put(i,X+(cr?56:52),Yy+(cr?64:54),42,'#fff',78);if(cr)put(t.n,X+128,Yy+176,66,'#23253a');else{put(t.n,X+128,Yy+(t.p?142:160),62,w?'#fff':'#1d1f33');if(t.p)put('฿'+t.p,X+128,Yy+218,58,'#1d1f33')}});
+ pad.up();
+ /* แผ่นฐานใต้การ์ดทั้งวง */for(const e of[-1,1])ring.add(BOX,'#cfc9e0',[0,(FY+Y)/2,e*(EZ+3.5)/2],[EX*2,Y-FY,EZ-3.5]).add(BOX,'#cfc9e0',[e*(EX+3.5)/2,(FY+Y)/2,0],[EX-3.5,Y-FY,7]);ring.up();arrow.add(cyl(.0,4),'#ffd43b',[0,0,0],[.3,.26,.3],[Math.PI,0,0],GLOW).up()}
+/* หน้าการ์ดทุกช่อง วาดบนพื้นโปร่ง (สีกระดาษมาจาก tint) ช่องข้าง 256x480 ช่องมุม 512x480 อยู่แถวล่าง
+   ด้านบนของภาพ = ฝั่งในกระดาน: แถบสีย่าน ชื่อ ที่ว่างให้ตัวละคร แล้วราคาอยู่ขอบนอก */
+const AW=2304,AH=1920,SLOT=(()=>{let a=0,b=0;return C.map(c=>c.cor?[256+512*b++,1440,512]:[a%9*256,(a++/9|0)*480,256])})(),INK='#2b2d42',LINE='#8f89a8';
+const ICON={
+ card(x){x.rotate(-.14);x.fillStyle='#7a4fd0';x.beginPath();x.roundRect(-52,-68,104,136,16);x.fill();x.fillStyle='#fff';x.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i%2?17:38;x.lineTo(Math.cos(a)*r,Math.sin(a)*r)}x.fill()},
+ bolt(x){x.fillStyle='#f5a800';x.beginPath();[[14,-76],[-46,12],[-6,12],[-16,76],[46,-16],[6,-16]].forEach(a=>x.lineTo(...a));x.fill()},
+ fix(x){x.rotate(.6);x.fillStyle='#c98a4b';x.beginPath();x.roundRect(-10,-30,20,108,9);x.fill();x.fillStyle='#e0564f';x.beginPath();x.roundRect(-50,-66,100,42,10);x.fill()},
+ start(x){x.fillStyle='#2fae66';x.beginPath();[[-96,0],[-20,-66],[-20,-28],[92,-28],[92,28],[-20,28],[-20,66]].forEach(a=>x.lineTo(...a));x.fill()},
+ lost(x){x.strokeStyle='#7a4fd0';x.lineWidth=17;x.beginPath();for(let i=0;i<=90;i++){const a=i/90*Math.PI*5.2,r=6+i*.78;x.lineTo(Math.cos(a)*r,Math.sin(a)*r)}x.stroke()},
+ stage(x){x.fillStyle=x.strokeStyle='#f0a81c';x.lineWidth=13;for(const e of[-1,1]){x.beginPath();x.arc(e*46,-36,22,0,7);x.stroke()}x.beginPath();x.moveTo(-50,-72);x.lineTo(50,-72);x.quadraticCurveTo(48,22,0,26);x.quadraticCurveTo(-48,22,-50,-72);x.fill();x.fillRect(-9,20,18,32);x.beginPath();x.roundRect(-40,48,80,24,8);x.fill()},
+ wheel(x){x.rotate(.62);x.fillStyle='#e0564f';x.beginPath();x.moveTo(-28,14);x.lineTo(-58,58);x.lineTo(58,58);x.lineTo(28,14);x.fill();x.fillStyle='#4b8fe6';x.beginPath();x.moveTo(0,-88);x.quadraticCurveTo(44,-34,30,52);x.lineTo(-30,52);x.quadraticCurveTo(-44,-34,0,-88);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(0,-16,14,0,7);x.fill();x.fillStyle='#f5a800';x.beginPath();x.moveTo(-17,58);x.lineTo(0,92);x.lineTo(17,58);x.fill()}};
+function drawAtlas(){const c=document.createElement('canvas');c.width=AW;c.height=AH;const x=c.getContext('2d');x.textAlign='center';x.lineJoin=x.lineCap='round';const F1='Mitr,"Noto Sans Thai",sans-serif';
+ const put=(t,px,py,z,mx=224,wt=500)=>{do x.font=`${wt} ${z--}px ${F1}`;while(x.measureText(t).width>mx);x.fillStyle=INK;x.fillText(t,px,py)};
+ const icon=(k,px,py,z=1)=>{x.save();x.translate(px,py);x.scale(z,z);ICON[k](x);x.restore()};
+ const send=()=>{x.clearRect(0,0,AW,AH);T.forEach((t,i)=>{const[X,Yy,w]=SLOT[i],m=X+w/2;
+   if(C[i].cor){const o=m+(i%16?18:-18);icon(t.k,o,Yy+168,1.15);put(t.n,o,Yy+338,62,400)}
+   else if(t.p){x.fillStyle=G[t.g];x.fillRect(X,Yy,w,100);x.fillStyle=LINE;x.fillRect(X,Yy+98,w,4);put(t.n,m,Yy+172,52);put('฿'+t.p,m,Yy+444,48,224,500)}
+   else{put(t.n,m,Yy+82,52);icon(t.k==='card'?'card':t.n==='ค่าไฟ'?'bolt':'fix',m,Yy+(t.k==='card'?250:236));if(t.k==='tax')put('฿'+TAX,m,Yy+444,48,224,500)}
+   x.strokeStyle=LINE;x.lineWidth=7;x.strokeRect(X,Yy,w,480)});
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.bindTexture(gl.TEXTURE_2D,atlas);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D)};
  send();document.fonts&&document.fonts.load('600 40px Mitr','กข1').then(send,()=>{})}
 /* ลูกเต๋า */
@@ -267,9 +285,11 @@ function frame(t){requestAnimationFrame(frame);if(document.hidden||!gl||gl.isCon
  const pass=hull=>{gl.useProgram(prog.p);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,atlas);set(hull)(prog);gl.uniform1f(prog.glow,0);gl.uniform1f(prog.lift,1);each(prog);eachM(mprog,set(hull*.55))};
  pass(0);if(line){gl.cullFace(gl.FRONT);pass(hw);gl.cullFace(gl.BACK)}drawSky(cam,VPm,t,h)}
 const hot=new Mesh();let key='';
-const TC={A:'#93d67f',B:'#a9c6fa',C:'#f58f86',D:'#f8c065',E:'#8fa2f5',F:'#83d8ee',G:'#c49df5',card:'#7a4fd0',tax:'#d8434a'};
-function tile(m,i,hit,own){const c=C[i],t=T[i],w=c.x1-c.x0,d=c.z1-c.z0,x=(c.x0+c.x1)/2,z=(c.z0+c.z1)/2,col=hit?'#ffe14d':TC[t.g||t.k]||'#f7b733',k=own?.17:.09;
- if(own)m.rb(own,[x,.15,z],[w-.03,.16,d-.03],.07);m.rb(col,[x,.15,z],[w-k,.2,d-k],.075,undefined,-4);m.quad(c.lx,Y+.004,c.lz,c.cor?1:.8,i,hex(col),c.dir)}
+const PAPER='#e9e5dc';
+/* หนึ่งช่อง: หน้าการ์ดเต็มพื้นที่ ช่องติดกันไม่มีร่อง own = กรอบสีเจ้าของ hit = ช่องที่แตะเลือกได้ (ยกขึ้นเป็นสีเหลือง) */
+function tile(m,i,hit,own){const c=C[i],w=c.x1-c.x0,d=c.z1-c.z0,x=(c.x0+c.x1)/2,z=(c.z0+c.z1)/2,[X,Yy,sw]=SLOT[i],q=c.dir%2;if(hit)m.add(BOX,'#f2b632',[x,Y-.05,z],[w,.1,d]);
+ m.quad(x,Y+.004,z,q?d:w,q?w:d,hex(hit?'#ffe35c':PAPER),c.dir,[X/AW,Yy/AH,(X+sw)/AW,(Yy+480)/AH]);
+ if(own){const k=.07,o=hex(own),y=Y+.008;for(const e of[-1,1])m.quad(x,y,z+e*(d-k)/2,w,k,o).quad(x+e*(w-k)/2,y,z,k,d,o)}}
 function board(own,ps,hit){const k=JSON.stringify([own,hit,ps.map(p=>p.ch)]);if(k===key)return;key=k;badges(own,ps);hits=hit;for(let i=0;i<N;i++){const h=hit.includes(i),m=h?hot:land;tile(m,i,h,own[i]&&CH[ps[own[i].o].ch].c)}land.up();hot.up()}
 function people(chs){for(const i in rv){unpop(rv[i].o);delete rv[i]}toks.forEach(t=>t.m.kill());toks=chs.map(k=>({m:person(k),k,a:[0,0],b:[0,0],t:1,dur:.16,r:Math.PI/4,out:false}))}
 function place(pos,cur,out=[]){curT=cur;const by={};pos.forEach((p,i)=>{toks[i].out=!!out[i];if(!out[i])(by[p]??=[]).push(i)});for(const p in by){const l=by[p],c=C[p],n=l.length;l.forEach((i,k)=>{const cols=n>4?3:n>1?2:1,rw=Math.ceil(n/cols),g=c.cor?.44:.4,b=[c.lx+(k%cols-(cols-1)/2)*g,c.lz+((k/cols|0)-(rw-1)/2)*g],o=toks[i];if(o.b[0]!==b[0]||o.b[1]!==b[1]){o.a=o.fresh===undefined?b:[o.a[0]+(o.b[0]-o.a[0])*o.t,o.a[1]+(o.b[1]-o.a[1])*o.t];o.b=b;o.t=0;o.dur=place.fast?.1:.26}o.fresh=0})}}
