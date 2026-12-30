@@ -27,7 +27,7 @@ def fbxm(fbx,png,tx):
     for a in range(s+1,e):T.append((inv[s],inv[a],inv[a+1]))
     s=e+1
   assert len(C)<65536;print('verts',len(C),'tris',len(T),'size',np.ptp(V,axis=0),V.min(0));return pack(C[:,:3],C[:,3:6],C[:,6:],np.array(T),dict(tex=webp(Image.open(png),tx)))
-def glbm(glb,tx):
+def glbm(glb,tx,key=''):
   b=open(glb,'rb').read();n=struct.unpack('<I',b[12:16])[0];j=json.loads(b[20:20+n]);B=b[28+n:]
   def acc(i):
     a=j['accessors'][i];v=j['bufferViews'][a['bufferView']];t={5126:'<f4',5123:'<u2',5125:'<u4',5121:'u1'}[a['componentType']];c={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4,'MAT4':16}[a['type']];o=v.get('byteOffset',0)+a.get('byteOffset',0);sz=np.dtype(t).itemsize*c;st=v.get('byteStride',sz)
@@ -38,12 +38,15 @@ def glbm(glb,tx):
   q=j['meshes'][0]['primitives'][0];A={k:acc(v) for k,v in q['attributes'].items()};I=acc(q['indices']).reshape(-1,3).astype(int)
   img=image(j['textures'][j['materials'][q['material']]['pbrMetallicRoughness']['baseColorTexture']['index']]['source'])
   assert len(A['POSITION'])<65536,'จุดเกิน 65535 ลด polygon ใน Meshy ก่อน'
-  if j.get('skins'):return hero(j,acc,A,I,img,tx)
+  if j.get('skins'):return hero(j,acc,A,I,img,tx,LOOK.get(key,0))
   use,I=np.unique(I,return_inverse=True);I=I.reshape(-1,3);A={k:v[use] for k,v in A.items()}
   print('verts',len(A['POSITION']),'tris',len(I),'min',A['POSITION'].min(0),'max',A['POSITION'].max(0));return pack(A['POSITION'],A['NORMAL'],A['TEXCOORD_0'],I,dict(tex=webp(img,tx)))
 # ท่าพิเศษจาก Meshy: ชื่อในไฟล์ -> (ชื่อในเกม, ใช้ถึงวินาทีที่) ท่าที่ไม่อยู่ในตารางใช้ชื่อเดิม
-ROLE={'run_fast_7':('sprint',9),'Happy_jump_f':('cheer',4.59),'Skip_Forward':('skip',9),'Jump_Run':('dash',9),'Jumping_Head_Scissor_Takedown':('hit',9)}
-def hero(j,acc,A,I,img,tx):
+ROLE={'run_fast_7':('sprint',9),'Happy_jump_f':('cheer',4.59),'Skip_Forward':('skip',9),'Jump_Run':('dash',9),'Jumping_Head_Scissor_Takedown':('hit',9),
+  'Stylish_Walk':('strut',9),'penguin_walk':('waddle',9),'Quick_Step_and_Spin_Dodge':('spin',9),'Roll_Dodge':('dash',9),'Backflip_inplace':('flip',9)}
+LOOK={'hex':.4}  # เงยหน้าขึ้นกี่เรเดียน เพราะกล้องมองจากด้านบน ฮู้ดจึงบังหน้า
+SKIP={'Running_Reload_inplace'}  # ท่าที่ไม่ใช้ ไม่ต้องเก็บ
+def hero(j,acc,A,I,img,tx,look=0):
   from scipy.spatial.transform import Rotation as Ro, Slerp
   sk=j['skins'][0];J=sk['joints'];IB=acc(sk['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1);nd=j['nodes'];par={c:i for i,x in enumerate(nd) for c in x.get('children',[])}
   bind=[(np.array(x.get('translation',[0,0,0.])),np.array(x.get('rotation',[0,0,0,1.])),np.array(x.get('scale',[1,1,1.]))) for x in nd]
@@ -59,8 +62,14 @@ def hero(j,acc,A,I,img,tx):
       else:l[0 if p=='translation' else 2]=np.array([np.interp(tt,X,O[:,d]) for d in range(3)])
       L[i]=tuple(l)
     return L
+  # เกิน 52 ชิ้น: ยุบปลายนิ้วเข้ากับข้อก่อนหน้า
+  if len(J)>52:
+    keep=[k for k,i in enumerate(J) if not('Hand' in nd[i].get('name','') and nd[i]['name'].endswith('3'))];new={k:n for n,k in enumerate(keep)}
+    to=np.array([new.get(k,new.get(J.index(par[i])) if k not in new else 0) for k,i in enumerate(J)]);A['JOINTS_0']=to[A['JOINTS_0'].astype(int)];J=[J[k] for k in keep];IB=IB[keep]
+  assert len(J)<=52,'กระดูกเกิน 52 ชิ้น'
   name={x.get('name'):i for i,x in enumerate(nd)};hip=name['mixamorig:Hips'];out=[];clips={}
   for an in j['animations']:
+    if an['name'] in SKIP:continue
     d=max(j['accessors'][s['input']]['max'][0] for s in an['samplers']);nm,cut=ROLE.get(an['name'],(an['name'],99));d=min(d,cut);n=round(d*(24 if d<1.2 else 16));F=[]
     for k in range(n):
       L=sample(an,d*k/n);t,r,s=L[hip];L[hip]=(np.array([bind[hip][0][0],t[1],bind[hip][0][2]]),r,s);F.append(L)
@@ -72,16 +81,21 @@ def hero(j,acc,A,I,img,tx):
     for x,i in name.items():
       if x and any(w in x for w in('Arm','Hand','Shoulder')):L[i]=(bind[i][0],Ro.from_quat([f[i][1] for f in wk]).mean().as_quat(),bind[i][2])
     for x,a in(('mixamorig:Spine1',.02),('mixamorig:Head',-.025),('mixamorig:LeftArm',.04),('mixamorig:RightArm',.04)):
+      if x not in name:continue
       i=name[x];L[i]=(L[i][0],(Ro.from_quat(L[i][1])*Ro.from_euler('x',a*b1)).as_quat(),L[i][2])
     F.append(L)
-  clips['Idle']=(2.4,F);meta={};fr=[]
+  clips['Idle']=(2.4,F);h=name['mixamorig:Head']
+  if look:
+    for k,(d,F) in clips.items():
+      for L in F:L[h]=(L[h][0],(Ro.from_quat(L[h][1])*Ro.from_euler('x',-look*(1 if k=='Idle' else .6))).as_quat(),L[h][2])
+  meta={};fr=[]
   for k,(d,F) in clips.items():meta[k.lower()]=[len(fr),len(F),d];fr+=[skin(L) for L in F]
   M=np.array(fr)
   # หาพื้นจริงของแต่ละท่า
   P=np.c_[A['POSITION'],np.ones(len(A['POSITION']))];W=A['WEIGHTS_0'];W=W/W.sum(1,keepdims=True);JJ=A['JOINTS_0'].astype(int)
   for k,(o,n,d) in meta.items():
     y=[sum(W[:,c]*np.einsum('ij,ij->i',M[f][JJ[:,c],1],P) for c in range(4)) for f in range(o,o+n)];print(k,n,d,'y',np.min(y),np.max(y));
-    if k=='hit':# ท่าล้มตัว: ยืนตามเฟรมแรก แล้วยกเฉพาะเฟรมที่ตัวจมพื้น (ผ้าคลุมกับหางจมได้นิดหน่อย)
+    if k in('hit','dash','flip'):# ท่าล้มตัว: ยืนตามเฟรมแรก แล้วยกเฉพาะเฟรมที่ตัวจมพื้น (ผ้าคลุมกับหางจมได้นิดหน่อย)
       f0=np.min(y[0]);lo=np.array([np.percentile(v,4) for v in y])-f0;M[o:o+n,:,1,3]-=(f0+np.minimum(0,lo))[:,None]
     else:M[o:o+n,:,1,3]-=np.min(y)
   assert abs(M).max()<3.99;w=np.round(W*255);w[:,0]+=255-w.sum(1);print('hero verts',len(P),'tris',len(I),'frames',len(M))
@@ -91,6 +105,6 @@ D=json.loads(open(OUT,encoding='utf8').read()[len(HEAD):].rstrip()[:-2]) if os.p
 if len(sys.argv)<2:sys.exit(__doc__)
 for a in sys.argv[1:]:
   if a[0]=='-':del D[a[1:]];continue
-  k,f=a.split('=',1);f,_,tx=f.partition('@');tx=int(tx or 1024);D[k]=fbxm(*f.split(','),tx) if ',' in f else glbm(f,tx)
+  k,f=a.split('=',1);f,_,tx=f.partition('@');tx=int(tx or 1024);D[k]=fbxm(*f.split(','),tx) if ',' in f else glbm(f,tx,k)
 o=HEAD+json.dumps(D,separators=(',',':'))+');\n'
 open(OUT,'w',encoding='utf8').write(o);print(list(D),len(o))

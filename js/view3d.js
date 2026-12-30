@@ -52,18 +52,19 @@ function boneMix(o,out,mix){out.fill(0);for(const[clip,t,w]of mix){if(w<=0)conti
 const GLOW=-2,GOLD=-3;
 /* ---------- ฮีโร่ 8 ตัว แยกชิ้นส่วนเพื่อขยับแขนขา ---------- 
    ท่าเคลื่อนที่: cloud ขี่เมฆ, stomp กระทืบ, run วิ่ง, roll กลิ้ง, moon ขี่พระจันทร์, heli ใบพัด, leap กระโดดไกล, warp หายตัว */
-const MV={nova:'run',lux:'cloud',hex:'warp',wan:'cloud',kim:'stomp',wai:'run',mit:'roll',mae:'moon',oh:'heli',sab:'leap',maya:'warp'},PARTS=['body','head','aL','aR','lL','lR','ex'];
+const MV={nova:'run',wan:'cloud',kim:'stomp',wai:'run',mit:'roll',mae:'moon',oh:'heli',sab:'leap',maya:'warp'},PARTS=['body','head','aL','aR','lL','lR','ex'];
 const mat=(t,r=[0,0,0],k=[1,1,1])=>[...rot([k[0],0,0],r),0,...rot([0,k[1],0],r),0,...rot([0,0,k[2]],r),0,...t,1];
 const mul=(a,b)=>{const o=[];for(let c=0;c<4;c++)for(let r=0;r<4;r++)o.push(a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3]);return o};
 /* ฮีโร่ที่มีโมเดลและกระดูกจาก Meshy: ท่าเดินตามระยะ [ใกล้ 1–3 ช่อง, กลาง 4–6, ไกล] และความเร็วของแต่ละท่า
-   dash เล่นครั้งเดียวตอนออกตัวแล้วต่อด้วย running ท่าพิเศษ cheer กับ hit เรียกผ่าน V.act() */
-const RIG={zig:['walking','walking','running'],aegis:['walking','running','sprint'],vex:['walking','skip','dash']},RATE={walking:1.9,running:1.9,sprint:1.5,skip:1.6,dash:1.35,cheer:1.1,hit:1.4};
+   dash กับ spin เล่นครั้งเดียวตอนออกตัวแล้วต่อด้วย running ท่าพิเศษ cheer กับ hit เรียกผ่าน V.act()
+   LUX ตีลังกา (flip) ตอนชนะและซื้อกิจการ HEX หมุนตัว (spin) แทน cheer */
+const RIG={zig:['walking','walking','running'],aegis:['walking','running','sprint'],vex:['walking','skip','dash'],lux:['walking','running','dash'],hex:['strut','waddle','spin']},RATE={walking:1.9,running:1.9,sprint:1.5,skip:1.6,dash:1.35,cheer:1.1,hit:1.4,strut:2.1,waddle:1.8,spin:1.1,flip:1.2},SHOT=new Set(['cheer','hit','flip','spin']);
 function rigged(k){const it={o:k,on:true,m:mat([0,0,0]),bones:new Float32Array(156*4),glow:0},o={st:'rig',k,m:it.m,ph:0,vg:0,w:{idle:1},kill(){props.delete(it)},set on(v){it.on=v}};props.add(it);
- o.play=(clip,sec)=>{const c=models[k]?.clips?.[clip];if(!c||calm)return 0;const d=Math.min(sec||c[2],c[2])/RATE[clip];o.one={clip,t:0,d};return d*1000};
+ o.play=(clip,sec)=>{const C=models[k]?.clips||{};if(C.flip&&(clip==='hit'||clip==='cheer'&&!sec))clip='flip';else if(clip==='cheer'&&!C.cheer)clip='spin';const c=C[clip];if(!c||calm)return 0;const d=Math.min(sec||c[2],c[2])/RATE[clip];o.one={clip,t:0,d};return d*1000};
  o.pose=(x,y,z,ry,go,u,t,dt,k2)=>{const M=models[k],e=calm?1:Math.min(1,dt*11);if(go&&!o.was)o.ph=0;o.was=go;o.ph+=dt;o.vg+=((o.vold?1:0)-o.vg)*Math.min(1,dt*3);if(go)o.one=null;
-  let on='idle';if(go){const f=o.far||1;on=RIG[k][place.fast||f>6?2:f>3?1:0];if(on==='dash'&&o.ph*RATE.dash>1.9)on='running'}else if(o.one){o.one.t+=dt;if(o.one.t<o.one.d-.12)on=o.one.clip;else o.one=null}
+  let on='idle';if(go){const f=o.far||1;on=RIG[k][place.fast||f>6?2:f>3?1:0];if((on==='dash'||on==='spin')&&o.ph*RATE[on]>(M?.clips?.[on]?.[2]||0)*.93)on='running'}else if(o.one){o.one.t+=dt;if(o.one.t<o.one.d-.12)on=o.one.clip;else o.one=null}
   if(M?.ready){if(!M.clips[on])on='idle';if(o.one)o.last=o.one.t;const m=[];o.w[on]??=0;for(const c in o.w){o.w[c]+=((c===on?1:0)-o.w[c])*e;if(c!==on&&o.w[c]<.01){delete o.w[c];continue}}
-   const sum=Object.values(o.w).reduce((a,b)=>a+b,0);for(const c in o.w)m.push([c,c==='idle'?(calm?0:t/1000):c==='cheer'||c==='hit'?Math.min((o.one?.clip===c?o.last:o.last+=dt)*RATE[c],M.clips[c][2]*.985):o.ph*RATE[c],o.w[c]/sum]);boneMix(M,it.bones,m)}
+   const sum=Object.values(o.w).reduce((a,b)=>a+b,0);for(const c in o.w)m.push([c,c==='idle'?(calm?0:t/1000):!go&&SHOT.has(c)?Math.min((o.one?.clip===c?o.last:o.last+=dt)*RATE[c],M.clips[c][2]*.985):o.ph*RATE[c],o.w[c]/sum]);boneMix(M,it.bones,m)}
   const s=.62*k2*(1+o.vg*.3+(o.vg>.02&&o.vg<.98?Math.sin(t/45)*.04:0));it.glow=o.vg*(calm?1:.75+Math.sin(t/140)*.25);it.m=mat([x,y,z],[0,ry,0],[s,s,s]);o.m=mat([x,y+o.vg*.25,z],[0,ry,0])};return o}
 function person(k){if(RIG[k])return rigged(k);const p={};PARTS.forEach(n=>p[n]=new Mesh());const c=CH[k].c,B=p.body,H=p.head,X=p.ex,GL=-4;
  const eyes=(y,z,dx=.095,s=.075,col='#23253a')=>{for(const e of[-1,1])H.add(SPH,col,[e*dx,y,z],[s*.85,s*1.25,s*.5],undefined,GL).add(SPH,'#ffffff',[e*dx+.012,y+.022,z+.018],s*.36)};
@@ -84,12 +85,6 @@ function person(k){if(RIG[k])return rigged(k);const p={};PARTS.forEach(n=>p[n]=n
   H.add(SPH,'#f6cda8',[0,0,.01],[.44,.43,.42]).add(SPH,'#dbe6f3',[0,.08,-.05],[.5,.42,.44],undefined,GL);[[0,.27,-.02,.17,-.7],[-.13,.23,-.05,.15,-.8],[.13,.23,-.05,.15,-.8],[-.2,.1,-.13,.14,-1.2],[.2,.1,-.13,.14,-1.2],[0,.17,-.2,.17,-1.4]].forEach(a=>H.add(cyl(0,5),'#dbe6f3',a.slice(0,3),[a[3],.3,a[3]],[a[4],0,0],GL));
   H.rb('#123a63',[0,.0,.19],[.37,.12,.09],.04,undefined,GL);for(const e of[-1,1])H.rb('#5cf0ff',[e*.09,.0,.236],[.12,.045,.02],.01,undefined,GLOW).add(cyl(),c,[e*.235,.01,0],[.13,.05,.13],[0,0,Math.PI/2],GL);H.rb('#6b2a35',[0,-.12,.2],[.08,.018,.02],.006);
   X.rb('#ffd43b',[0,.02,-.05],[.05,.2,.05],.012,[-.9,0,0],GLOW).rb('#ffd43b',[0,.12,-.13],[.05,.15,.05],.012,[.5,0,0],GLOW).rb('#ffd43b',[0,.22,-.2],[.05,.2,.05],.012,[-.9,0,0],GLOW)}
- if(k==='lux'){/* LUX เกราะทองเขียวมรกต ยืนบนจานทอง */suit(c,'#ffc92e');cape('#07573d',.36);B.rb('#ffc92e',[0,.06,.12],[.22,.17,.07],.03,undefined,GOLD).add(SPH,'#3dffb0',[0,.06,.16],[.075,.095,.05],undefined,GLOW);limb('#ffc92e','#e2a878','#ffc92e');pads('#ffc92e',.18,GOLD);
-  H.add(SPH,'#e2a878',[0,0,0],[.46,.44,.43]).add(SPH,'#4a2b16',[0,.07,-.06],[.49,.4,.42]).add(cyl(1.12,18),'#ffc92e',[0,.2,0],[.4,.09,.4],undefined,GOLD);for(let i=0;i<7;i++){const a=i/7*Math.PI*2;H.add(cyl(0,4),'#ffc92e',[Math.sin(a)*.18,.29,Math.cos(a)*.18],[.11,.14,.07],[0,a,0],GOLD)}H.add(SPH,'#3dffb0',[0,.2,.215],[.07,.07,.04],undefined,GLOW);eyes(-.01,.205);for(const e of[-1,1])H.add(SPH,'#4a2b16',[e*.055,-.1,.215],[.13,.045,.05],[0,0,e*-.25]);H.add(SPH,'#e2a878',[0,-.065,.23],.055);
-  X.add(cyl(1,24),'#ffc92e',[0,0,0],[.62,.06,.62],undefined,GOLD).add(cyl(1,24),c,[0,.032,0],[.48,.02,.48],undefined,GL).add(cyl(.5,24),'#3dffb0',[0,-.05,0],[.4,.05,.4],[Math.PI,0,0],GLOW)}
- if(k==='hex'){/* HEX จอมเวทมิติเขียวม่วง */suit('#5a34a8',c);B.add(cyl(.55),'#5a34a8',[0,-.1,0],[.46,.17,.42]).add(cyl(.95),c,[0,-.175,0],[.47,.03,.43]);limb('#6b41c0','#b8ff3c','#2a1650');for(const n of['aL','aR'])p[n].add(cyl(.6),'#5a34a8',[0,-.07,0],[.2,.14,.2]);
-  H.add(SPH,'#1a1230',[0,-.02,.05],[.4,.38,.36]).add(SPH,'#5a34a8',[0,.05,-.05],[.54,.5,.48]).add(cyl(0,10),'#5a34a8',[0,.3,-.09],[.32,.3,.32],[-.45,0,0]).add(SPH,c,[0,.41,-.17],.1,undefined,GLOW).add(cyl(1,20),c,[0,.0,.115],[.42,.05,.42],[1.45,0,0]).add(SPH,'#1a1230',[0,-.01,.13],[.36,.35,.26]);for(const e of[-1,1])H.add(SPH,'#b8ff3c',[e*.085,.005,.245],[.095,.06,.035],[0,0,e*-.35],GLOW);H.rb('#b8ff3c',[0,-.09,.24],[.1,.018,.02],.006,undefined,GLOW);
-  [[-.3,.14,.06],[.3,.2,.06],[0,.52,-.02]].forEach(a=>X.add(SPH,'#b8ff3c',a,.09,undefined,GLOW).add(SPH,'#7a4fd0',a,.075))}
  for(const n of PARTS)if(p[n].d.length)p[n].up();
  const o={p,k,st:MV[k],m:mat([0,0,0]),lift:0,sp:0,kill(){PARTS.forEach(n=>p[n].kill())},set on(v){PARTS.forEach(n=>p[n].on=v)}};
  /* ท่าทางต่อเฟรม: go = กำลังเดินทาง, u = ความคืบหน้าในช่องนี้ 0–1 */
