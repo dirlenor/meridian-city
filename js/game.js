@@ -23,6 +23,11 @@ const BN={up:v=>`อัปเกรดลด ${pc(v)}`,buy:v=>`ซื้อท�
 const buffs=p=>Object.entries(p.buff).filter(([,b])=>alive(b,p)).map(([k,b])=>BN[k](b.v,b)+(b.till==null?'':` (อีก ${left(S.P.indexOf(p),b)} เทิร์น)`));
 /* ป้ายผลที่ติดตัวผู้เล่น: [ข้อความสั้น, ดี/ร้าย] นับเทิร์นของคนนั้น */
 const CHIP={ban:(b,n)=>['ห้ามสร้าง '+n],loan:(b,n)=>[`หนี้ ${b.v/1000}k อีก ${n}`],single:()=>['เต๋าลูกเดียว'],fate:b=>['ล็อกแต้ม '+b.v],mirror:(b,n)=>['โล่สะท้อน '+n,1],bill:(b,n)=>['โยนบิล '+n,1]};
+/* จำนวนถ้วย (รวมเลเวลของตึก LV1–3) กับแลนด์มาร์กบนการ์ดผู้เล่น นับจาก seen.own จึงเปลี่ยนตรงจังหวะที่ story.js เล่าถึง */
+const CUPI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v2h4v3c0 3-2 5-4.700 5.300A5.500 5.500 0 0 1 13.500 16v2H17v3H7v-3h3.500v-2a5.500 5.500 0 0 1-2.800-2.700C5 13 3 11 3 8V5h4zM5 7v1c0 1.500.8 2.600 2 3V7zm14 0h-2v4c1.200-.4 2-1.500 2-3z"/></svg>',LMI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.500 4H13v2l4 3v3h2V9h3v13h-8v-4a2 2 0 0 0-4 0v4H2V9h3v4h2v-3l4-3V5H9.500z"/></svg>';
+const tally=i=>{let c=0,l=0;for(const t in seen.own){const w=seen.own[t];if(w.o===i)w.l===TOP?l++:c+=w.l+1}return`<i role="img" aria-label="ถ้วย ${c}">${CUPI}${c}</i><i role="img" class="${l?'lm':'no'}" aria-label="แลนด์มาร์ก ${l}">${LMI}${l}</i>`};
+/* seen.own เปลี่ยนแล้ว: อัปเดตตัวเลข และเด้งเฉพาะใบที่เปลี่ยน */
+const tallies=()=>S.P.forEach((p,i)=>{const e=cardOf(i)?.querySelector('.cp'),h=tally(i);if(!e||e.dataset.h===h)return;e.dataset.h=h;e.innerHTML=h;if(!calm)e.animate([{scale:1},{scale:1.25},{scale:1}],{duration:380})});
 const evChip=i=>ev('bomb')?.o===i?'<i>💣 ถือระเบิด</i>':ev('bounty')?.o===i?'<i>🎯 โดนล่า</i>':'';
 const left=(i,b)=>b.till-S.P[i].tc+(i===S.turn?1:0),chips=i=>Object.entries(S.P[i].buff).filter(([k,b])=>CHIP[k]&&alive(b,S.P[i])).map(([k,b])=>{const c=CHIP[k](b,left(i,b));return`<i class="${c[1]?'good':''}">${c[0]}</i>`}).join('');
 /* ดวลของ HEX: ทอยคนละรอบกลางลาน */
@@ -49,12 +54,12 @@ const tags=()=>[...T.keys()].map(t=>{const w=S.own[t],l=[];if(ev('boss')&&!S.ev.
 function paint(){V.board(S.own,S.P,T.map((_,i)=>i).filter(canTap));S.P.forEach((p,i)=>V.vold(i,!!p.vold));
  V.marks(tags());wearNow();const al=arenaLv();if(al!==seen.arena){const up=al>seen.arena;seen.arena=al;if(V.stage(al)||up)ban('สนามอัปเกรด!',`${ARN[al]} จากเงินกองกลาง ${f(S.fund)}`,'#e08a00')}
  S.P.forEach((p,i)=>{const d=p.cash-seen.cash[i];if(d){live[i]=(live[i]||0)+1;money(i,d)}seen.cash[i]=p.cash});
- const old={};$('pl').querySelectorAll('.p').forEach(e=>old[e.dataset.p]=e.getBoundingClientRect());
+ seen.own=JSON.parse(JSON.stringify(S.own));const old={};$('pl').querySelectorAll('.p').forEach(e=>old[e.dataset.p]=e.getBoundingClientRect());
  /* เรียงตามเงินสด มากอยู่บน คนล้มละลายอยู่ล่างสุด แล้วเลื่อนจากที่เดิมไปที่ใหม่ */
  const order=S.P.map((_,i)=>i).sort((a,b)=>S.P[a].out-S.P[b].out||S.P[b].cash-S.P[a].cash||a-b);
  $('pl').className='n'+S.P.length;$('pl').innerHTML=order.map((i,k)=>{const p=S.P[i],b=buffs(p).length,tag=[p.lost?'หลุดมิติ':'',p.hand.length?`การ์ด ${p.hand.length}`:'',b?`บัฟ ${b}`:''].filter(Boolean).join(' · ');
-  return`<button style="--c:${CH[p.ch].c}" class="p ${i===S.turn?'on':''} ${p.out?'out':''}" data-p="${i}"><i class="av">${face(p.ch)}<i class="rk r${k}">${k+1}</i></i><span><span>${esc(p.name)}</span><b>${p.out?'ล้มละลาย':f(disp[i]??p.cash)}</b><i class="en ${p.en>=E.ultimate?'max':p.en>=E.active?'mid':''}" role="img" aria-label="พลัง ${p.en}"><i style="width:${p.en}%"></i><u>${p.en}</u></i>${evChip(i)||chips(i)?`<span class="st">${evChip(i)}${chips(i)}</span>`:''}<em>${tag}</em></span></button>`}).join('');
- $('pl').querySelectorAll('button').forEach(b=>{b.onclick=()=>who(+b.dataset.p);const o=old[b.dataset.p];if(!o||calm)return;const n=b.getBoundingClientRect(),x=o.left-n.left,y=o.top-n.top;if(Math.abs(x)+Math.abs(y)>4){b.style.zIndex=y>0||x>0?2:1;b.animate([{transform:`translate(${x}px,${y}px)`},{transform:`translate(${x*.5}px,${y*.5}px) scale(${y>0||x>0?1.07:.96})`},{transform:'none'}],{duration:620,easing:'cubic-bezier(.3,.9,.3,1)'})}});
+  return`<button style="--c:${CH[p.ch].c}" class="p ${i===S.turn?'on':''} ${p.out?'out':''}" data-p="${i}"><i class="av">${face(p.ch)}<i class="rk r${k}">${k+1}</i></i><span><span>${esc(p.name)}</span><b>${p.out?'ล้มละลาย':f(disp[i]??p.cash)}</b><i class="en ${p.en>=E.ultimate?'max':p.en>=E.active?'mid':''}" role="img" aria-label="พลัง ${p.en}"><i style="width:${p.en}%"></i><u>${p.en}</u></i>${evChip(i)||chips(i)?`<span class="st">${evChip(i)}${chips(i)}</span>`:''}<span class="cp"></span><em>${tag}</em></span></button>`}).join('');
+ $('pl').querySelectorAll('.cp').forEach(e=>e.innerHTML=e.dataset.h=tally(+e.closest('.p').dataset.p));$('pl').querySelectorAll('button').forEach(b=>{b.onclick=()=>who(+b.dataset.p);const o=old[b.dataset.p];if(!o||calm)return;const n=b.getBoundingClientRect(),x=o.left-n.left,y=o.top-n.top;if(Math.abs(x)+Math.abs(y)>4){b.style.zIndex=y>0||x>0?2:1;b.animate([{transform:`translate(${x}px,${y}px)`},{transform:`translate(${x*.5}px,${y*.5}px) scale(${y>0||x>0?1.07:.96})`},{transform:'none'}],{duration:620,easing:'cubic-bezier(.3,.9,.3,1)'})}});
  $('pot').textContent='กองกลาง '+f(S.pot);clock();banner();
  toks();panel();hear();if(V.morphing()&&S.phase==='end')hideMid();placeMid();showNews();
  /* เวลาคิดนับต่อช่วงการตัดสินใจ เปิดหน้าต่างหรือกดสกิลแล้วยกเลิกไม่ทำให้นับใหม่ */

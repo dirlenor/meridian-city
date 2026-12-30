@@ -69,7 +69,7 @@ async function one(x,s,ok){const nap=timer(),a=s.a??x.p,ts=s.ts||(s.t!=null?[s.t
  if(s.hit){await nap(650);if(!ok())return;V.act(a,'cheer',.9);await orb({i:a},aim[0],c,nap);if(!ok())return;V.focus(aim)}else await nap(450);
  if(!ok())return;
  /* จังหวะที่ผลเกิด */
- SFX.play(s.z,0);e.classList.add('on');if(s.own)ts.forEach(t=>V.reown(t,S.own[t]));V.marks(tags());if(!S.ev||seen.evn===S.evn){wearNow();banner()}for(const q of aim)V.flash({...q,c,m:s.l});if(s.hit&&!calm)$('game').animate([{translate:'0'},{translate:'-7px 3px'},{translate:'6px -3px'},{translate:'-3px'},{translate:'0'}],{duration:260});
+ SFX.play(s.z,0);e.classList.add('on');if(s.own){ts.forEach(t=>{const w=S.own[t];V.reown(t,w);if(w)seen.own[t]={...w};else delete seen.own[t]});tallies()}V.marks(tags());if(!S.ev||seen.evn===S.evn){wearNow();banner()}for(const q of aim)V.flash({...q,c,m:s.l});if(s.hit&&!calm)$('game').animate([{translate:'0'},{translate:'-7px 3px'},{translate:'6px -3px'},{translate:'-3px'},{translate:'0'}],{duration:260});
  for(const[i,d]of m){live[i]=(live[i]||0)+1;seen.cash[i]+=d;money(i,d)}
  await nap(Math.max(V.morphing(),(s.q?CFG.show.light:CFG.show.heavy)))}
 /* ลูกพลังพุ่งจากคนทำไปหาเป้า */
