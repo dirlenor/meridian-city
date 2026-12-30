@@ -95,7 +95,7 @@ function person(k){if(k==='zig')return zigHero();const p={};PARTS.forEach(n=>p[n
  return o}
 const base=new Mesh(),land=new Mesh(),ring=new Mesh(),arrow=new Mesh();
 /* ลานทอยเต๋ากลางเกาะ: DS = ขนาดเต๋า, PR = รัศมีลาน, PY = ผิวลาน DX, DZ = ที่วางก่อนทอยครั้งแรก การกลิ้งอยู่ใน js/dice.js */
-const DS=.76,PR=2.3,PY=.2,DX=i=>(i-.5)*1.12,DZ=i=>(.5-i)*1.12,pad=new Mesh();
+const DS=.58,PR=1.8,PY=.2,DX=i=>(i-.5)*.86,DZ=i=>(.5-i)*.86,pad=new Mesh();
 /* เกาะจาก Meshy: ISL = ขนาดในฉาก, FY = ความสูงผิวลาน (ในโมเดลลานอยู่ที่ y .145 และช่องมุมพอดีขอบโค้งที่ .363)
    วางของใหม่บนลานผ่าน props โดยให้ฐานอยู่ที่ FY กลางลานเป็นที่ทอยเต๋า ที่ว่างที่เหลือคือสี่มุมในของกรอบ x, z ตั้งแต่ -3.5 ถึง 3.5 */
 const ISL=13.5,FY=.06;
@@ -103,9 +103,9 @@ function decor(){const X=D+3.5;
  props.add({o:'island',on:true,m:mat([0,FY-.145*ISL,0],[0,0,0],[ISL,ISL,ISL])});
  /* ลานชั่วคราวระหว่างรอโหลดโมเดล */base.rb('#2f3052',[0,FY-.3,0],[X*2+.6,.6,X*2+.6],.2).up();
  const disc=(r,y,h,c,mt=-1)=>pad.add(cyl(1,96),c,[0,y-h/2,0],[r*2,h,r*2],undefined,mt);
- disc(PR+.28,.15,.12,'#8f88b8');disc(PR+.12,.19,.1,'#f2b632',GOLD);disc(PR+.04,.2,.1,'#23253a');disc(PR-.34,PY+.006,.1,'#5cdcff',GLOW);disc(PR-.41,PY+.012,.1,'#1c1e36');disc(1.02,PY+.016,.1,'#f2b632',GOLD);disc(.98,PY+.02,.1,'#262947');
+ disc(PR+.24,.15,.12,'#8f88b8');disc(PR+.12,.19,.1,'#f2b632',GOLD);disc(PR+.04,.2,.1,'#23253a');disc(PR-.34,PY+.006,.1,'#5cdcff',GLOW);disc(PR-.41,PY+.012,.1,'#1c1e36');disc(.8,PY+.016,.1,'#f2b632',GOLD);disc(.765,PY+.02,.1,'#262947');
  /* ขอบกั้นโค้งสี่ช่วง เว้นช่องตรงแนวกลางของแต่ละด้าน */
- for(let q=0;q<4;q++)for(let k=0;k<5;k++){const a=q*Math.PI/2+Math.PI/4+(k-2)*.235,p=(r,y)=>[Math.sin(a)*r,y,Math.cos(a)*r],end=k===0||k===4;pad.rb(end?'#c3bce6':'#a59dce',p(PR,.3),[end?.4:.55,end?.42:.3,.26],.05,[0,a,0]);if(!end)pad.rb('#5cdcff',p(PR-.135,.33),[.44,.05,.02],.008,[0,a,0],GLOW)}
+ for(let q=0;q<4;q++)for(let k=0;k<5;k++){const a=q*Math.PI/2+Math.PI/4+(k-2)*.235,p=(r,y)=>[Math.sin(a)*r,y,Math.cos(a)*r],end=k===0||k===4;pad.rb(end?'#c3bce6':'#a59dce',p(PR,.28),[end?.32:.43,end?.36:.26,.22],.045,[0,a,0]);if(!end)pad.rb('#5cdcff',p(PR-.115,.3),[.34,.045,.02],.008,[0,a,0],GLOW)}
  pad.up();
  /* แผ่นฐานใต้การ์ดทั้งวง */for(const e of[-1,1])ring.add(BOX,'#cfc9e0',[0,(FY+Y)/2,e*(EZ+3.5)/2],[EX*2,Y-FY,EZ-3.5]).add(BOX,'#cfc9e0',[e*(EX+3.5)/2,(FY+Y)/2,0],[EX-3.5,Y-FY,7]);ring.up();arrow.add(cyl(.0,4),'#ffd43b',[0,0,0],[.3,.26,.3],[Math.PI,0,0],GLOW).up()}
 /* หน้าการ์ดทุกช่อง วาดบนพื้นโปร่ง (สีกระดาษมาจาก tint) ช่องข้าง 256x480 ช่องมุม 512x480 อยู่แถวล่าง
@@ -165,7 +165,7 @@ function init(){gl=cv.getContext('webgl2',{antialias:true,alpha:false,powerPrefe
  atlas=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,atlas);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,8);
  smap=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,smap);gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,SM,SM);for(const[a,b]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);
  sfb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,sfb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,smap,0);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
- gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);batches.forEach(b=>{b.b=b.v=null;b.load()});drawAtlas();initSky();return true}
+ gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);batches.forEach(b=>{b.b=b.v=null;b.load()});drawAtlas();initSky();initBeam();return true}
 /* ---------- ฉากอวกาศ ----------
    ท้องฟ้าวาดเต็มจอตามทิศของสายตา จึงหมุนตามกล้องแต่ไม่ขยับเมื่อเลื่อนหรือซูม
    PLANETS: q = เสี้ยวที่มองเห็น (0 = มุมเริ่มต้น), x, y = องศาจากกลางจอ, r = รัศมีเป็นองศา, k = 0 โลกมีเมฆ 1 ลายแถบ 2 หิน, ring = มีวงแหวน */
@@ -214,11 +214,21 @@ function initSky(){
  quadV=gl.createVertexArray();gl.bindVertexArray(quadV);at(0,2,0,0,0);cloudV=gl.createVertexArray();gl.bindVertexArray(cloudV);at(0,2,0,0,0);cloudB=buf(cloudD);at(1,4,20,0,1);at(2,1,20,16,1);gl.bindVertexArray(null);
  const T1=x=>Math.tan(x*Math.PI/180),se=Math.sin(PIT0),ce=Math.cos(PIT0),P=[],Q=[],Ca=[],Cb=[];PLANETS.forEach((o,i)=>{const w=YAW0+o.q*Math.PI/2,S1=Math.sin(w),C1=Math.cos(w),x=T1(o.x),y=T1(o.y),c=[-S1*ce+C1*x-S1*se*y,-se+ce*y,-C1*ce-S1*x-C1*se*y],l=Math.hypot(...c);P.push(...c.map(v=>v/l),T1(o.r));Q.push(o.k,o.ring||0,i*.37,0);Ca.push(...hex(o.a));Cb.push(...hex(o.b))});
  gl.useProgram(sky.p);gl.uniform4fv(sky['P[0]'],P);gl.uniform4fv(sky['Q[0]'],Q);gl.uniform3fv(sky['A[0]'],Ca);gl.uniform3fv(sky['B[0]'],Cb)}
+/* กำแพงแสงรอบลานทอยตอนได้แต้มคู่: ทรงกระบอกโปร่งบวกแสง พุ่งขึ้น ค้าง แล้วจาง (beamT = เวลาเริ่ม) */
+const BEAM=2300,BN=72;let beam,beamV,beamT=-1e9;
+function initBeam(){beam=mkP('layout(location=0)in vec2 p;uniform mat4 VP;uniform vec3 g;out vec2 q;out float f;void main(){float r=g.x*(1.+p.y*.05);q=p;f=p.x*6.2831853;gl_Position=VP*vec4(sin(f)*r,g.y+p.y*g.z,cos(f)*r,1.);}',
+ `in vec2 q;in float f;uniform sampler2D tx;uniform float t,a;out vec4 o;void main(){float y=q.y,s=texture(tx,vec2(q.x*5.,y*.22-t*.55)).r,s2=texture(tx,vec2(q.x*13.,y*.12-t*.9)).r;
+  float ray=smoothstep(.42,.8,s)*.9+smoothstep(.55,.85,s2)*.7,fall=pow(1.-y,1.5),base=exp(-y*16.),ring=smoothstep(.035,0.,abs(fract(y*1.6-t*1.1)-.5))*.35;
+  float k=(.2+ray+ring)*fall+base*1.3;vec3 c=mix(vec3(.16,.62,1.),vec3(1.,.78,.25),smoothstep(.45,.75,s2)*.75);c=mix(c,vec3(1.),base*.6);o=vec4(c*k*a,0.);}`);
+ const d=[];for(let i=0;i<=BN;i++)d.push(i/BN,0,i/BN,1);const b=gl.createBuffer();beamV=gl.createVertexArray();gl.bindVertexArray(beamV);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.bindVertexArray(null)}
+function drawBeam(VPm){const e=performance.now()-beamT;if(e<0||e>BEAM||mode!=='game')return;const u=calm?1:Math.min(1,e/420),up=1-Math.pow(1-u,3),a=Math.min(1,e/(calm?400:90))*Math.min(1,(BEAM-e)/800);
+ gl.useProgram(beam.p);gl.uniform1i(beam.tx,0);gl.uniform1f(beam.t,calm?0:e/1000);gl.uniformMatrix4fv(beam.VP,false,VPm);gl.bindVertexArray(beamV);
+ /* สองชั้น: ชั้นในสว่าง ชั้นนอกบางและสูงกว่า */for(const[r,h,k]of[[PR+.02,2.5,.75],[PR+.2,3.3,.35]]){gl.uniform3f(beam.g,r,PY,h*up);gl.uniform1f(beam.a,a*k);gl.drawArrays(gl.TRIANGLE_STRIP,0,BN*2+2)}}
 /* วาดหลังของทึบ: ท้องฟ้าลงเฉพาะพิกเซลที่ยังว่าง แล้วตามด้วยเมฆโปร่งเรียงจากไกลมาใกล้ */
 function drawSky(cam,VPm,t,h){const T1=calm?0:t/1000;gl.disable(gl.CULL_FACE);gl.depthFunc(gl.LEQUAL);gl.depthMask(false);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,noise);
  gl.useProgram(sky.p);gl.uniform1i(sky.tx,0);gl.uniform3fv(sky.R,cam.R);gl.uniform3fv(sky.U,cam.U);gl.uniform3fv(sky.F,cam.F);gl.uniform4f(sky.pr,cam.a,cam.b,view.ox,view.oy);gl.uniform1f(sky.t,T1);gl.uniform1f(sky.px,2/(cam.b*h)*Math.max(1,h/innerHeight*.8));gl.bindVertexArray(quadV);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
  const F=cam.F;PUFFS.map(p=>{const a=p.a+T1*p.v,x=Math.cos(a)*p.r+cam.R[0]*p.u,z=Math.sin(a)*p.r+cam.R[2]*p.u,y=p.y+Math.sin(T1*.35+p.t*6)*.1;return[x,y,z,p.s,p.t,x*F[0]+y*F[1]+z*F[2]]}).sort((a,b)=>b[5]-a[5]).forEach((p,i)=>{for(let k=0;k<5;k++)cloudD[i*5+k]=p[k]});
- gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(cloud.p);gl.uniform1i(cloud.tx,0);gl.uniform1f(cloud.t,T1);gl.uniformMatrix4fv(cloud.VP,false,VPm);gl.uniform3fv(cloud.R,cam.R);gl.uniform3fv(cloud.U,cam.U);gl.bindBuffer(gl.ARRAY_BUFFER,cloudB);gl.bufferSubData(gl.ARRAY_BUFFER,0,cloudD);gl.bindVertexArray(cloudV);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,PUFFS.length);
+ gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(cloud.p);gl.uniform1i(cloud.tx,0);gl.uniform1f(cloud.t,T1);gl.uniformMatrix4fv(cloud.VP,false,VPm);gl.uniform3fv(cloud.R,cam.R);gl.uniform3fv(cloud.U,cam.U);gl.bindBuffer(gl.ARRAY_BUFFER,cloudB);gl.bufferSubData(gl.ARRAY_BUFFER,0,cloudD);gl.bindVertexArray(cloudV);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,PUFFS.length);drawBeam(VPm);
  gl.disable(gl.BLEND);gl.depthMask(true);gl.depthFunc(gl.LESS);gl.enable(gl.CULL_FACE);gl.bindVertexArray(null)}
 /* กล้อง perspective แบบอ่อน: มุมรับภาพ FOV วัดตามด้านสั้นของจอ มือถือกับจอใหญ่จึงลึกเท่ากัน
    view.zoom = พิกเซลต่อหน่วย ณ จุดที่มอง, DMIN = เข้าใกล้สุดเท่านี้ ซูมเกินนั้นมุมรับภาพจะแคบลงแทน กล้องจึงไม่ทะลุตึก
@@ -239,7 +249,9 @@ const head=i=>()=>{const t=toks[i];return t?[t.m.m[12],t.m.m[13]+1.15,t.m.m[14]]
 function badges(own,ps){for(let i=0;i<N;i++){const w=own[i],k=w&&ps[w.o].ch,b=bad[i];if(b&&b.k!==k){unpop(b.o);delete bad[i]}if(w&&!bad[i])bad[i]={k,o:pop(face(k),()=>[C[i].bx,Y+bad[i].h,C[i].bz],'own')};if(w){bad[i].h=.3;bad[i].o.e.firstChild.style.setProperty('--c',CH[k].c);bad[i].o.e.dataset.s='★'.repeat(w.l)}}}
 const chain=[];function cash(i,n){const now=performance.now(),d=Math.max(0,(chain[i]||0)-now);chain[i]=now+d+550;setTimeout(()=>pop((n>0?'+':'−')+f(Math.abs(n)),head(i),n>0?'cash up':'cash dn',1700),d);return d}
 let VM=null;const screen=i=>{const p=head(i)(),s=p&&VM&&project(VM,p);if(!s)return[innerWidth/2,innerHeight/2];return[Math.max(20,Math.min(innerWidth-20,s[0])),Math.max(130,Math.min(innerHeight-160,s[1]))]};
-function total(d){const A=i=>[dice[i].m[12],PY+DS+.35,dice[i].m[14]];d.forEach((v,i)=>setTimeout(()=>{SFX.play('num'+i);pop(v,()=>A(i),'num',620)},i*130));setTimeout(()=>{SFX.play(d[0]===d[1]?'double':'sum');pop(`${d[0]+d[1]}${d[0]===d[1]?'<small>แต้มคู่!</small>':''}`,()=>[0,PY+DS+.6,0],'num sum',1000)},560)}
+/* เลขแต้มเด้งเหนือเต๋าทันทีที่ลูกนั้นหยุด (said) แล้วค่อยขึ้นผลรวม แต้มคู่มีกำแพงแสงรอบลาน */
+let said=[0,0];const say1=(v,i)=>{said[i]=1;SFX.play('num'+i);pop(v,()=>[dice[i].m[12],PY+DS+.3,dice[i].m[14]],'num',900)};
+function total(d){const two=d[0]===d[1];let w=260;d.forEach((v,i)=>{if(!said[i]){setTimeout(()=>say1(v,i),i*130);w=560}});setTimeout(()=>{SFX.play(two?'double':'sum');if(two){beamT=performance.now();SFX.play('beam')}pop(`${d[0]+d[1]}${two?'<small>แต้มคู่!</small>':''}`,()=>[0,PY+DS+.6,0],'num sum',1000)},w)}
 let cnt=null;function count(i,n){if(!n){unpop(cnt);cnt=null;return}unpop(cnt);cnt=pop(n,head(i),'cnt')}
 /* ป้ายย่อขยายตามระยะเล็กน้อย ให้เข้ากับตึกที่มันเกาะ */
 function drawFx(M,dist){fx.style.setProperty('--b',Math.max(20,Math.min(38,view.zoom*.55))+'px');pops.forEach(o=>{const p=o.at3();if(!p)return;const s=project(M,p);o.e.style.visibility=s?'':'hidden';if(s)o.e.style.transform=`translate(${s[0].toFixed(1)}px,${s[1].toFixed(1)}px) scale(${Math.max(.85,Math.min(1.2,dist/s[2])).toFixed(3)})`})}
@@ -258,7 +270,7 @@ function aim(){const[x0,y0,x1,y1]=region(),w=innerWidth,h=innerHeight,rw=x1-x0,r
  /* จอกว้าง: เกาะอยู่กลางจอเสมอ ย่อลงเท่าที่จำเป็นให้ขอบซ้ายของเกาะ (ลาดเฉียง) พ้นแผงผู้เล่น */
  if(mode==='game'&&w>=860){const z=Math.min(...[$('pl'),$('pot')].map(e=>{const a=e.getBoundingClientRect();return(w/2-a.right-6+.89*Math.max(0,(y0+y1)/2-a.bottom))/9.03}));all=Math.min(all,Math.max(z,all*.7))}
  goal.ox=(x0+x1)/w-1;goal.oy=1-(y0+y1)/h;const s=mode==='game'&&follow&&!hits.length?shot:'home';
- if(s==='dice'){goal.zoom=Math.min(rw/6.4,rh/5.6);goal.x=goal.z=0;goal.y=.55}
+ if(s==='dice'){goal.zoom=Math.min(rw/5.6,rh/4.9);goal.x=goal.z=0;goal.y=.55}
  else if(s==='walk'&&k){goal.zoom=Math.min(all*(w<860?2.1:1.7),rh/4);goal.x=k.a[0]+(k.b[0]-k.a[0])*k.t;goal.z=k.a[1]+(k.b[1]-k.a[1])*k.t;goal.y=.7}
  else{goal.zoom=all;goal.x=goal.z=0;goal.y=-2/* ฝั่งใกล้ดูใหญ่กว่า จึงมองต่ำลงให้กระดานอยู่กลางกรอบ */}
  if(user){goal.zoom=user.z;goal.x=user.x;goal.z=user.y}return s}
@@ -273,7 +285,7 @@ function frame(t){requestAnimationFrame(frame);if(document.hidden||!gl||gl.isCon
   if(mv){let d=Math.atan2(k.b[0]-k.a[0],k.b[1]-k.a[1])-k.r;d=Math.atan2(Math.sin(d),Math.cos(d));k.r+=d*Math.min(1,dt*16)}else if(!go){let d=yaw-k.r;d=Math.atan2(Math.sin(d),Math.cos(d));k.r+=d*Math.min(1,dt*7)}
   k.m.on=!k.out;if(k.out)return;k.m.pose(x,Y+.02,z,k.r,go,mv?u:0,t,dt,on?1.12:1,on);if(on)cp=[x,k.m.m[13],z]});
  arrow.on=!!cp;if(cp)arrow.set(cp[0],cp[1]+1.45+Math.sin(t/220)*.07,cp[2],t/700);
- if(rolling){const T=(t-rolling.t0)/1000,p=DICE.at(rolling,T);dice.forEach((d,i)=>{d.on=mode==='game';d.m=DICE.matrix(p[i])});while(rolling.hits[0]?.[0]<=T){const h=rolling.hits.shift();if(mode==='game')SFX.play('dice',h)}if(T>=rolling.dur){lie=rolling.end.map((p,i)=>({v:rolling.v[i],p}));rolling=null;setDice()}}
+ if(rolling){const T=(t-rolling.t0)/1000,p=DICE.at(rolling,T);dice.forEach((d,i)=>{d.on=mode==='game';d.m=DICE.matrix(p[i])});while(rolling.hits[0]?.[0]<=T){const h=rolling.hits.shift();if(mode==='game')SFX.play('dice',h)}rolling.stop.forEach((e,i)=>{if(!said[i]&&T>=e&&mode==='game')say1(rolling.v[i],i)});if(T>=rolling.dur){lie=rolling.end.map((p,i)=>({v:rolling.v[i],p}));rolling=null;setDice()}}
  dice.forEach(d=>{const r=!!models.die?.ready;d.prop.on=d.on&&r;d.prop.m=mul(d.m,mat([0,0,0],[0,0,0],[DS,DS,DS]));/* โหลดแล้วย่อ body เป็นไส้ในอุดรอยแยกของโมเดล */d.body.on=d.on;d.body.m=r?mul(d.m,mat([0,0,0],[0,0,0],[.94,.94,.94])):d.m});
  if(hits.length&&!calm){const o=.07+Math.sin(t/200)*.05;land.m[13]=0;hot.on=true;hot.m[13]=o}else hot.on=hits.length>0;
  const eachM=(PP,set)=>props.forEach(q=>{const o=models[q.o];if(!q.on||!o?.ready||!o.v)return;const P=PP[o.J?1:0];gl.useProgram(P.p);set(P);gl.uniformMatrix4fv(P.M,false,q.m);gl.uniform4f(P.lo,...o.lo,o.sc);if(o.J)gl.uniform4fv(P['B[0]'],q.bones);if(P.glow){gl.uniform1f(P.glow,q.glow||0);gl.uniform1f(P.gloss,q.gloss||0);gl.uniform1f(P.lift,o.J?1.45:1)}if(P.tx){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,o.t)}gl.bindVertexArray(o.v);gl.drawElements(gl.TRIANGLES,o.I.length,gl.UNSIGNED_SHORT,0)});
@@ -299,9 +311,9 @@ const rv={};function reserve(P){P.forEach((p,i)=>{if(toks[i])toks[i].m.vold=p.vo
 let dv=[3,5],rolling=null,lie=[],pool=[],prepT=0;const RY=PY+.02,spot=i=>lie[i]?.v===dv[i]?lie[i].p:DICE.rest(dv[i]||1,DX(i),RY+DS/2,DZ(i));
 function setDice(v){if(v)dv=v;if(rolling)return;dice.forEach((d,i)=>{d.on=mode==='game'&&dv[i]>0;if(d.on)d.m=DICE.matrix(spot(i))})}
 /* จำลองการกลิ้งเก็บไว้ล่วงหน้าทีละครั้งตอนกล้องนิ่ง กดทอยแล้วจึงไม่ต้องคำนวณจนภาพสะดุด */
-const DO={s:DS,R:PR-.17,fy:RY};function prep(t){if(calm||mode!=='game'||rolling||pool.length>1||shot!=='home'||pt.size||t-prepT<110||Math.abs(vl.x)+Math.abs(vl.z)>.02)return;prepT=t;const r=DICE.attempt(DO);if(r)pool.push(r)}
+const DO={s:DS,R:PR-.15,fy:RY};function prep(t){if(calm||mode!=='game'||rolling||pool.length>1||shot!=='home'||pt.size||t-prepT<110||Math.abs(vl.x)+Math.abs(vl.z)>.02)return;prepT=t;const r=DICE.attempt(DO);if(r)pool.push(r)}
 /* คืนเวลาที่ใช้กลิ้งเป็นมิลลิวินาที */
-function roll(v){if(calm||!dice.length)return 0;const from=dice.every(d=>d.on)&&!rolling?dv.map((_,i)=>spot(i)):null;rolling={...DICE.roll(v,{...DO,from,ready:pool.pop()}),v:[...v],t0:performance.now()};dv=v;cut('dice');return rolling.dur*1000}
+function roll(v){said=[0,0];if(calm||!dice.length)return 0;const from=dice.every(d=>d.on)&&!rolling?dv.map((_,i)=>spot(i)):null;rolling={...DICE.roll(v,{...DO,from,ready:pool.pop()}),v:[...v],t0:performance.now()};dv=v;cut('dice');return rolling.dur*1000}
 /* แตะ ลาก ซูม */
 const pt=new Map();let moved=0,pd=0;
 const grab=()=>user??={x:view.x,y:view.z,z:view.zoom};
