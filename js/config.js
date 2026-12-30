@@ -64,13 +64,13 @@ const SPECIAL={0:['start','เริ่ม'],3:['card','ภารกิจ'],8:[
 /* ฮีโร่: p พลังติดตัว, a สกิล 2 แบบ (ใช้พลังงาน 40 เลือกใช้ทีละแบบ), u ท่าไม้ตาย (ใช้ 100)
    turns นับเทิร์นของคนที่โดนหรือคนที่ใช้, rounds นับรอบโต๊ะ */
 const HERO={
- zig:{p:{fee:.5},a:[{k:'drone'},{k:'shut',rounds:2}],u:{k:'smash',turns:6}},
+ zig:{p:{fee:.2},a:[{k:'drone'},{k:'shut',rounds:2}],u:{k:'smash',turns:6}},
  aegis:{p:{rage:20},a:[{k:'half',v:.5},{k:'mirror',turns:3,fine:8000}],u:{k:'bill',turns:3}},
  vex:{p:{grab:true},a:[{k:'seize',v:1},{k:'flag',v:.5,turns:3}],u:{k:'raid',v:.6}},
- nova:{p:{zap:5},a:[{k:'plus',v:1},{k:'single'}],u:{k:'fate'}},
+ nova:{p:{zap:3},a:[{k:'plus',v:1},{k:'single'}],u:{k:'fate'}},
  /* duo = ค่าที่ใช้เมื่อเหลือคู่แข่งคนเดียว */
  lux:{p:{interest:.1,max:10000},a:[{k:'loan',v:10000,back:16000,turns:3},{k:'hype',v:.5,turns:3}],u:{k:'tax',v:.15,max:8000,duo:{v:.3,max:16000}}},
- hex:{p:{steal:2000},a:[{k:'box',v:8000,odds:.5,max:3},{k:'swap'}],u:{k:'duel',v:10000}}};
+ hex:{p:{steal:2000},a:[{k:'box',v:10000,odds:.5,max:3},{k:'swap'}],u:{k:'duel',v:10000}}};
 
 /* การ์ดภารกิจ 25 ใบ ไม่ซ้ำกัน: หยุดช่องภารกิจ เปิด CFG.draw ใบ เลือก 1 เก็บเป็นการ์ดลับหรือใช้ทันที ใช้ได้เทิร์นละใบ
    c หมวด (tac ป้องกัน, dis แกล้ง, cri เดินและเต๋า, eco เงินและตึก)

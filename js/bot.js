@@ -72,7 +72,7 @@ function choose(p){const c=p.cash,i=p.pos,a=S.ask;switch(S.phase){
  case'rolled':{const at=v=>val(dest(i,stepsOf(p,v))),s=shifts(p),b=top(Object.keys(s).map(Number),v=>at(v)-(s[v]==='skill'?2500:0)),stay=at(0);if(b!=null&&at(b)-(s[b]==='skill'?2500:0)>stay)return['shift',b];return canReroll(p)&&stay<hope(i)-1000?['use',card('reroll')]:['go']}
  case'rent':{const r=rentOf(i,p),g=guards(p);const cd=['rebound','shield','insure'].map(card).find(x=>g.includes(x));if(cd!=null&&r>=(CARDS[cd].k==='insure'?5000:6000))return['use',cd];if(g.includes('a')&&r>=7000)return['guard','a'];return['yes']}
  case'buy':if(ready(p).length&&(price(i)>=14000||c<price(i)+8000))return['use',ready(p)[0]];return[c-buyCost(p,i)>=8000?'yes':'no'];
- case'own':return mayUp(p,i)&&c-upCost(p,i)>=(S.own[i].l===TOP-1?3000:15000)?['up']:mayAbil(i)?['abil']:['no'];
+ case'own':{/* อัปให้สูงสุดเท่าที่เงินเหลือพอ */const n=[3,2,1].find(n=>mayUp(p,i,false,n)&&c-upCost(p,i,n)>=(S.own[i].l+n===TOP?3000:15000));if(n)return['up',n]}return mayAbil(i)?['abil']:['no'];
  case'take':{if(ready(p).length&&want(p,i)+buyout(i)*.5>6000&&c-buyout(i)*.5>=6000)return['use',ready(p)[0]];const x=want(p,i),need=x>=60000?0:x>=20000?6000:15000;if(skillOk(p,1)&&c-takeCost(p,i)>=Math.min(need,12000)&&S.P[S.own[i].o].buff.mirror==null)return['skill',1];return[mayBuyout(p,i)&&x>0&&c-buyout(i)>=need?'yes':'no']}
  case'wheel':return['tile',top(T.map((_,k)=>k).filter(k=>k!==FLY),val)];
  case'card':return['card',top(S.cards,x=>-pri(x))];case'discard':return['drop',top(p.hand,pri)];

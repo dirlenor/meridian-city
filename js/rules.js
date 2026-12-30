@@ -28,7 +28,7 @@ const up=t=>T[t].u,worth=t=>r100((T[t].p+S.own[t].l*up(t))*grow()),sellv=t=>Math
 /* หนี้ของ LUX นับในทรัพย์สินด้วย: คนกู้ติดลบ เจ้าหนี้เป็นบวก */
 const loanOf=p=>p.buff.loan&&!S.P[p.buff.loan.by].out?p.buff.loan:null;
 const net=i=>S.P[i].cash+mine(i).reduce((a,t)=>a+worth(t),0)-(S.debt&&i===S.turn?S.debt.amt:0)-(loanOf(S.P[i])?.v||0)+S.P.reduce((a,q)=>a+(!q.out&&loanOf(q)?.by===i?q.buff.loan.v:0),0);
-const buyCost=(p,t)=>Math.round(price(t)*(1-best(p,'buy'))),upCost=(p,t)=>Math.round(up(t)*(1-best(p,'up')));
+const buyCost=(p,t)=>Math.round(price(t)*(1-best(p,'buy'))),upCost=(p,t,n=1)=>Math.round(up(t)*n*(1-best(p,'up')));
 const takeCost=(p,t,far)=>Math.round(worth(t)*((far?HP(p).u.v:HP(p).a[0].v)||1)),buyout=(t,p)=>Math.round(worth(t)*CFG.takeover.price*(1-(p?bv(p,'buy'):0)));
 const full=(g,i)=>T.every((x,t)=>x.g!==g||S.own[t]?.o===i);
 const limit=()=>S.mins*MIN,part=x=>S.mins>0&&S.t>=limit()*x,phaseNo=()=>S.mins?CFG.phases.filter(x=>S.t>=limit()*x.at).length-1:0,isRush=()=>part(CFG.phases.at(-1).at),isUp=()=>part(1);
@@ -124,7 +124,7 @@ function walk(p,n){const path=[],z=HP(p).p.zap,hit=[],b=ev('bomb'),d=dir();let g
 function glide(p,n){const d=Math.sign(n),path=[];for(let i=0;i<Math.abs(n);i++){p.pos=(p.pos+d+N)%N;path.push(p.pos)}S.mv={id:S.seq+1,pid:p.id,path};land(p)}
 function sendLost(p,m){fx('lost',{m:m||''});S.again=false;p.pos=LOST;p.lost=1;if(m)S.mv=null;done(m||`${p.name} หลุดมิติ ตาหน้าต้องรอหรือจ่ายเปิดประตู`)}
 const banned=p=>!!bv(p,'ban'),growable=p=>banned(p)?[]:mine(S.P.indexOf(p)).filter(t=>S.own[t].l<TOP);
-const mayUp=(p,t,free)=>S.own[t]?.o===S.P.indexOf(p)&&S.own[t].l<TOP&&!banned(p)&&(free||p.cash>=upCost(p,t));
+/* n = กี่ขั้นในครั้งเดียว */const mayUp=(p,t,free,n=1)=>S.own[t]?.o===S.P.indexOf(p)&&n>0&&S.own[t].l+n<=TOP&&!banned(p)&&(free||p.cash>=upCost(p,t,n));
 const mayAbil=t=>S.own[t].ab!==S.round;
 function land(p,got){const i=p.pos,t=T[i],w=S.own[i];pickRain(p,i);openBox(p,i);
  if(t.k==='prop'){
@@ -301,7 +301,7 @@ const RUN={
 const back=()=>{S.ask=null;S.phase='roll'};
 /* สลับที่ ไม่รับเงินจุดเริ่ม และไม่ทำงานช่องปลายทาง */
 function swapPos(p,j){const o=S.P[j];[p.pos,o.pos]=[o.pos,p.pos];S.mv=null;fx('swap',{o:j});say(`${p.name} สลับตำแหน่งกับ ${o.name}`)}
-function upgrade(p,t,c){let m='';const l=[];if(c){p.cash-=c;spend(p,'up');/* ค่านายหน้าของ ZIG */S.P.forEach((q,j)=>{const x=q===p||q.out?0:Math.round(c*(HP(q).p.fee||0));if(x){q.cash+=x;l.push([j,x]);m+=` ${q.name} ได้ค่านายหน้า ${f(x)}`}})}S.own[t].l++;fx('up',{t,l:S.own[t].l,v:c,b:l});say(`${p.name} อัปเกรด${T[t].n}เป็น${LV[S.own[t].l]}${m}`)}
+function upgrade(p,t,c,n=1){let m='';const l=[];if(c){p.cash-=c;spend(p,'up');/* ค่านายหน้าของ ZIG */S.P.forEach((q,j)=>{const x=q===p||q.out?0:Math.round(c*(HP(q).p.fee||0));if(x){q.cash+=x;l.push([j,x]);m+=` ${q.name} ได้ค่านายหน้า ${f(x)}`}})}S.own[t].l+=n;fx('up',{t,l:S.own[t].l,v:c,b:l,n});say(`${p.name} อัปเกรด${T[t].n}เป็น${LV[S.own[t].l]}${m}`)}
 function ability(p,t){const x=T[t],v=x.v,w=S.own[t];w.ab=S.round;fx('abil',{t});const a=S.fx,say2=m=>{a.m=m;done(`${p.name} ใช้พลัง${x.n} ${m}`)},pc=Math.round(v*100)+'%';
  if(x.a==='cash'){p.cash+=v;a.v=v;say2(`รับ ${f(v)}`)}
  else if(x.a==='set'){const c=Math.min(SET_MAX,v*mine(S.turn).filter(k=>T[k].g===x.g).length);p.cash+=c;a.v=c;say2(`รับ ${f(c)}`)}
@@ -345,7 +345,7 @@ function act(a,v){if(!S||S.phase==='over')return false;const p=cur(),i=p.pos,t=T
  else if(a==='no'&&ph==='stash')keep(p);
  else if(a==='yes'&&ph==='rent')rent(p);
  else if(a==='yes'&&ph==='buy'&&!S.own[i]&&p.cash>=buyCost(p,i)){const c=buyCost(p,i);p.cash-=c;spend(p,'buy');S.own[i]={o:S.turn,l:0};fx('buy',{t:i,v:c});done(`${p.name} ซื้อ${t.n}${full(t.g,S.turn)?` ครบ${GN[t.g]} ค่าเช่า ×${CFG.rent.district}`:''}`)}
- else if(a==='up'&&ph==='own'&&mayUp(p,i)){upgrade(p,i,upCost(p,i));done()}
+ else if(a==='up'&&ph==='own'&&[1,2,3].includes(v??=1)&&mayUp(p,i,false,v)){upgrade(p,i,upCost(p,i,v),v);done()}
  else if(a==='abil'&&ph==='own'&&mayAbil(i))ability(p,i);
  else if(a==='yes'&&ph==='take'&&mayBuyout(p,i)){const c=buyout(i,p);spend(p,'buy');seize(p,i,c,1);done()}
  else if(a==='skill'&&v===1&&ph==='take'&&skillOk(p,1)){useSkill(p,1,{t:i});if(aim(p,S.own[i].o))seize(p,i,takeCost(p,i));done()}
