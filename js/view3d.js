@@ -158,24 +158,24 @@ function initSky(){
  float stars(vec3 v,float n,float den,float big){vec3 a=abs(v);float f;vec2 q;if(a.x>a.y&&a.x>a.z){q=v.yz/a.x;f=v.x>0.?1.:2.;}else if(a.y>a.z){q=v.zx/a.y;f=v.y>0.?3.:4.;}else{q=v.xy/a.z;f=v.z>0.?5.:6.;}
   q*=n;vec2 c=floor(q);vec3 h=h3(vec3(c+n,f*17.+n));if(h.z>den)return 0.;vec2 e=(q-c-.2-.6*h.xy)/(n*px);float m=h.z/den,s=mix(.7,1.5,m*m)*big,l=length(e),g=exp(-l*l/(s*s));
   if(big>1.2)g+=.55*m*max(0.,1.-l/(s*7.))*exp(-min(abs(e.x),abs(e.y))*1.6/s);return g*mix(.35,1.,m)*(.78+.22*sin(t*(1.+h.x*2.)+h.y*40.));}
- void main(){vec3 v=normalize(d);float e=clamp(-v.y,0.,1.);vec3 c=mix(vec3(.045,.06,.2),vec3(.125,.09,.33),smoothstep(.1,.95,e));
-  float a=ns(v,.55),b=ns(v.zxy+.13,1.3),w=smoothstep(.42,.8,a*.72+b*.36);c+=w*mix(vec3(.08,.16,.48),vec3(.44,.13,.5),smoothstep(.35,.65,ns(v.yzx,.4)))*.75;c*=.82+.36*b;
+ void main(){vec3 v=normalize(d);float e=clamp(-v.y,0.,1.);vec3 c=mix(vec3(.008,.01,.028),vec3(.026,.02,.06),smoothstep(.1,.95,e));
+  float a=ns(v,.55),b=ns(v.zxy+.13,1.3),w=smoothstep(.42,.8,a*.72+b*.36);c+=w*mix(vec3(.03,.07,.2),vec3(.17,.05,.22),smoothstep(.35,.65,ns(v.yzx,.4)))*.6;c*=.82+.36*b;
   float st=stars(v,34.,.5,.9)*.8+stars(v,13.,.3,1.7);c+=st*mix(vec3(.75,.88,1.),vec3(1.,.9,.78),b);
   for(int i=0;i<${NP};i++){vec3 C=P[i].xyz;float r=P[i].w,q=dot(v,C);if(q<.7)continue;vec3 p=(v/q-C)/r;float l=length(p);if(l>2.6)continue;
    vec3 u=normalize(vec3(0.,1.,0.)-C*C.y),x=cross(C,u),S=normalize(u*.62-x*.62-C*.5);vec2 s=vec2(dot(p,x),dot(p,u));float aa=px*1.2/r,k=Q[i].x;
-   vec3 gc=mix(A[i],B[i],.45);c+=gc*exp(-max(l-1.,0.)*(k>1.5?16.:9.))*smoothstep(1.6,1.,l)*(k>1.5?.16:.5)*smoothstep(-.9,.5,dot(p,S));
+   vec3 gc=mix(A[i],B[i],.45);c+=gc*exp(-max(l-1.,0.)*(k>1.5?16.:9.))*smoothstep(1.6,1.,l)*(k>1.5?.08:.3)*smoothstep(-.9,.5,dot(p,S));
    vec2 g=vec2(s.x*.94+s.y*.34,(s.y*.94-s.x*.34)*3.3);float gr=length(g),rg=Q[i].y*smoothstep(1.4,1.4+aa*3.,gr)*smoothstep(2.15,2.15-aa*3.,gr)*(.62+.38*smoothstep(-.4,.4,sin(gr*24.)));vec3 rc=mix(B[i],vec3(1.),.25)*.9;
    if(g.y>0.)c=mix(c,rc*.8,rg*.85);
    if(l<1.+aa){float z=sqrt(max(0.,1.-l*l));vec3 n=p-C*z;vec2 m=s/(1.+z);float f;
     if(k<.5){float y=texture(tx,m*.33+Q[i].z+vec2(t*.0012,0.)).r;f=smoothstep(.5,.72,y+.12*texture(tx,m*1.3+Q[i].z).r-.06);}
     else if(k<1.5){float y=dot(s,vec2(-.34,.94));f=.5+.5*sin(y*11.+4.*texture(tx,vec2(m.x*.25,y*.5)+Q[i].z).r);f=smoothstep(.15,.85,f);}
     else{float y=texture(tx,m*.5+Q[i].z).r;f=smoothstep(.36,.62,y);}
-    vec3 col=mix(A[i],B[i],f*.85);float L=dot(n,S);col*=.2+.95*smoothstep(-.25,.75,L);col=mix(col,vec3(.12,.09,.32),.35*smoothstep(.3,-.4,L));
+    vec3 col=mix(A[i],B[i],f*.85);float L=dot(n,S);col*=.06+.86*smoothstep(-.25,.75,L);col=mix(col,vec3(.02,.018,.05),.35*smoothstep(.3,-.4,L));
     col+=mix(B[i],vec3(.6,.85,1.),.5)*pow(1.-z,3.)*(k>1.5?.1:.4)*smoothstep(-.4,.5,L);c=mix(c,col,smoothstep(1.+aa,1.-aa,l));}
    if(g.y<=0.)c=mix(c,rc,rg);}
   o=vec4(c,1.);}`);
  cloud=mkP('layout(location=0)in vec2 p;layout(location=1)in vec4 c;layout(location=2)in float s;uniform mat4 VP;uniform vec3 R,U;out vec2 q;out float k;void main(){q=p;k=s;gl_Position=VP*vec4(c.xyz+(R*p.x+U*p.y*.86)*c.w,1.);}',
- `in vec2 q;in float k;uniform sampler2D tx;uniform float t;out vec4 o;void main(){float l=length(q),n=texture(tx,q*.17+k+vec2(t*.002,0.)).r,a=smoothstep(1.,.35,l+(n-.5)*.75);a*=smoothstep(1.,.85,l);if(a<.004)discard;float h=smoothstep(-.8,.75,q.y+(n-.5)*.9);vec3 c=mix(vec3(.3,.27,.62),vec3(.8,.82,1.),h);a*=.8;o=vec4(c*a,a);}`);
+ `in vec2 q;in float k;uniform sampler2D tx;uniform float t;out vec4 o;void main(){float l=length(q),n=texture(tx,q*.17+k+vec2(t*.002,0.)).r,a=smoothstep(1.,.35,l+(n-.5)*.75);a*=smoothstep(1.,.85,l);if(a<.004)discard;float h=smoothstep(-.8,.75,q.y+(n-.5)*.9);vec3 c=mix(vec3(.05,.05,.11),vec3(.3,.32,.44),h);a*=.7;o=vec4(c*a,a);}`);
  const buf=d=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW);return b},q=buf(new Float32Array([-1,-1,1,-1,-1,1,1,1])),at=(i,n,st,of,dv)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,st,of);gl.vertexAttribDivisor(i,dv)};
  quadV=gl.createVertexArray();gl.bindVertexArray(quadV);at(0,2,0,0,0);cloudV=gl.createVertexArray();gl.bindVertexArray(cloudV);at(0,2,0,0,0);cloudB=buf(cloudD);at(1,4,20,0,1);at(2,1,20,16,1);gl.bindVertexArray(null);
  const T1=x=>Math.tan(x*Math.PI/180),se=Math.sin(PIT0),ce=Math.cos(PIT0),P=[],Q=[],Ca=[],Cb=[];PLANETS.forEach((o,i)=>{const w=YAW0+o.q*Math.PI/2,S1=Math.sin(w),C1=Math.cos(w),x=T1(o.x),y=T1(o.y),c=[-S1*ce+C1*x-S1*se*y,-se+ce*y,-C1*ce-S1*x-C1*se*y],l=Math.hypot(...c);P.push(...c.map(v=>v/l),T1(o.r));Q.push(o.k,o.ring||0,i*.37,0);Ca.push(...hex(o.a));Cb.push(...hex(o.b))});
@@ -189,7 +189,7 @@ function drawSky(cam,VPm,t,h){const T1=calm?0:t/1000;gl.disable(gl.CULL_FACE);gl
 /* กล้อง perspective แบบอ่อน: มุมรับภาพ FOV วัดตามด้านสั้นของจอ มือถือกับจอใหญ่จึงลึกเท่ากัน
    view.zoom = พิกเซลต่อหน่วย ณ จุดที่มอง, DMIN = เข้าใกล้สุดเท่านี้ ซูมเกินนั้นมุมรับภาพจะแคบลงแทน กล้องจึงไม่ทะลุตึก
    ox/oy เลื่อนภาพทั้งแผ่นโดยไม่บิดมุมมอง */
-const SKY='#262a5c',FOV=28*Math.PI/180,DMIN=12,NEAR=1,FAR=90;
+const SKY='#05060f',FOV=28*Math.PI/180,DMIN=12,NEAR=1,FAR=90;
 const camera=(w,h)=>{const S1=Math.sin(yaw),C1=Math.cos(yaw),se=Math.sin(pitch),ce=Math.cos(pitch),dist=Math.max(DMIN,Math.min(w,h)/(2*Math.tan(FOV/2)*view.zoom)),R=[C1,0,-S1],U=[-S1*se,ce,-C1*se],F=[-S1*ce,-se,-C1*ce];
  return{R,U,F,dist,eye:[view.x-F[0]*dist,view.y-F[1]*dist,view.z-F[2]*dist],a:2*view.zoom*dist/w,b:2*view.zoom*dist/h}};
 const vp=c=>{const A1=(FAR+NEAR)/(FAR-NEAR),B1=-2*FAR*NEAR/(FAR-NEAR),{R,U,F,eye}=c,col=i=>[R[i]*c.a+F[i]*view.ox,U[i]*c.b+F[i]*view.oy,F[i]*A1,F[i]],m=[...col(0),...col(1),...col(2)];
