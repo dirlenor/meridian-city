@@ -305,7 +305,7 @@ let cnt=null;function count(i,n){if(!n){unpop(cnt);cnt=null;return}unpop(cnt);cn
 function drawFx(M,dist){pops.forEach(o=>{const p=o.at3();if(!p)return;const s=project(M,p);o.e.style.visibility=s?'':'hidden';if(s)o.e.style.transform=`translate(${s[0].toFixed(1)}px,${s[1].toFixed(1)}px) scale(${Math.max(.85,Math.min(1.2,dist/s[2])).toFixed(3)})`})}
 function turn(dx,dy){yaw-=dx*.0085;pitch=Math.max(.42,Math.min(1.15,pitch+dy*.005));back=false}
 function region(){const w=innerWidth,h=innerHeight;if(mode==='home'){const b=document.querySelector('.hero')?.offsetHeight||h;return[0,w<760?80:125,w,b]}
- const a=$('pl').getBoundingClientRect(),wide=w>=860;/* แผงคำสั่งสูงต่ำตามปุ่ม ใช้ค่าคงที่ไว้ก่อน ภาพรวมจะได้ไม่ขยับทุกครั้งที่แผงเปลี่ยน */return wide?[0,20,w,h-20]:[0,a.bottom,w,h-165]}
+ const a=$('pl').getBoundingClientRect(),wide=w>=860;/* แผงคำสั่งสูงต่ำตามปุ่ม ใช้ค่าคงที่ไว้ก่อน ภาพรวมจะได้ไม่ขยับทุกครั้งที่แผงเปลี่ยน */const e=$('ev'),eb=e.hidden?0:e.offsetTop+(e.offsetParent===$('game')?0:e.offsetParent?.offsetTop||0)+e.offsetHeight;return wide?[0,Math.max(20,eb&&eb-30),w,h-20]:[0,Math.max(a.bottom,eb&&eb-10),w,h-190]}
 /* ---------- ผู้กำกับกล้อง ----------
    shot: home = ภาพรวมทั้งเกาะ, dice = ซูมลานทอย, walk = ตามตัวละคร, spot = ดูช่องที่เพิ่งเลเวลเต็ม  look(ช็อต, หน่วง) สั่งจาก game.js
    ทุกค่าวิ่งด้วยสปริงหน่วงพอดี (damp) มีความเร็วต่อเนื่อง เปลี่ยนเป้ากลางทางจึงไม่กระตุก */

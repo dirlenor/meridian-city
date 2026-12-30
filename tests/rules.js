@@ -72,9 +72,13 @@ sect('Phase 2: การ์ดและช่องพิเศษ');
  {const[p]=game();at(0,21);roll(1,2);eq(S.phase,'wheel','ฐานบิน');ok(act('tile',24)===false,'ห้ามบินที่เดิม');act('tile',0);eq([p.cash,p.pos],[100000,0],'บินไป START ไม่ได้เงิน');S.phase='roll';at(0,21);roll(1,2);eq(S.phase,'end','บินซ้ำในเทิร์นเดียวไม่ได้')}}
 
 sect('Phase 3: เวลา เหตุการณ์ จบเกม');
-{ {game();ok(!advance(2.9*MIN)&&!S.ev,'ยังไม่ถึง 3 นาที');ok(advance(.1*MIN)&&S.ev,'เริ่มนาทีที่ 3');eq(S.ev.end,4*MIN,'นาน 60 วิ');advance(59999);ok(S.ev,'ยังมีผล');advance(1);ok(!S.ev,'หมดอายุ');let c=0;for(let i=0;i<200&&!isUp();i++)if(advance(6000)&&S.ev)c++;eq(S.evn,6,'เกิด 6 ครั้ง ที่ 3–18')}
- {game();advance(7*MIN);ok(!S.ev&&S.evn===2,'ข้ามเวลาไปไกลไม่ค้างเหตุการณ์เก่า')}
- const E1=(k,g)=>S.ev={k,g:g||null,end:9e9};
+{ const go=()=>{S.phase='end';act('next')};
+ {game(['zig','lux','vex']);advance(2.9*MIN);go();ok(!S.ev,'ยังไม่ถึง 3 นาที');advance(.1*MIN);ok(!S.ev,'ไม่เริ่มกลางเทิร์น');go();ok(S.ev,'เริ่มตอนขึ้นเทิร์นใหม่');eq(S.ev.q,[2,0,1],'ทุกคนคนละเทิร์น เริ่มจากคนที่ถึงตา');
+  advance(2.5*MIN);ok(S.ev&&S.ev.q.length===3,'ลากเวลาไม่ทำให้จบ');S.again=true;go();eq(S.ev.q,[2,0,1],'แต้มคู่ยังนับเป็นเทิร์นเดิม');go();eq(S.ev.q,[0,1],'เหลือ 2 คน');S.P[0].out=true;go();ok(!S.ev||S.evn===1,'ข้ามคนล้มละลาย');}
+ {game();advance(3*MIN);go();const k=S.evn;go();ok(S.ev,'คนแรกเล่นแล้ว ยังไม่จบ');go();ok(!S.ev&&S.evn===k,'ครบทุกคนแล้วจบ');}
+ {game();let c=0;for(let i=0;i<400&&S.phase!=='over';i++){advance(10000);const e=S.evn;go();if(S.evn>e)c++}eq(c,6,'เกิด 6 ครั้ง ที่ 3–18')}
+ {game();advance(7*MIN);go();eq(S.evn,2,'ข้ามเวลาไปไกลไม่ค้างเหตุการณ์เก่า')}
+ const E1=(k,g)=>S.ev={k,g:g||null,q:[0,1,0,1]};
  {const[p]=game(['lux','vex']);own(5,1);E1('villain','B');eq(rentOf(5,p),0,'วายร้ายหยุดเก็บเช่า');E1('villain','A');eq(rentOf(5,p),3200,'ย่านอื่นปกติ');E1('boom');eq(rentOf(5,p),3680,'บูม +15%');S.t=15*MIN;eq(rentOf(5,p),4232,'บูมกับโค้งสุดท้าย');S.ev=null;eq(rentOf(5,p),3680,'โค้งสุดท้าย +15%');S.t=0;E1('crash');eq(buyCost(p,1),6400,'ตลาดร่วง');give(p,'buy',.3,null);eq(buyCost(p,1),5600,'ใช้ส่วนลดสูงสุด');E1('festival');eq(upCost(p,5),4480,'เทศกาลก่อสร้าง');E1('storm');S.dice=[2,3];eq(stepsOf(p),6,'พายุ +1');S.dice=[6,6];eq(stepsOf(p),12,'ไม่เกิน 12');E1('overflow');S.phase='end';act('next');eq(p.en,15,'พลังล้น')}
  {const[p,q]=game();S.t=5*MIN;q.cash=90000;S.phase='end';act('next');eq(p.en,10,'ผู้นำไม่ได้โบนัส');S.phase='end';act('next');eq(q.en,15,'ผู้ตามท้าย +5');p.cash=q.cash;p.en=0;S.phase='end';act('next');eq(p.en,10,'เสมอไม่ได้โบนัส')}
  {const[p,q]=game();advance(20*MIN);ok(S.phase!=='over','จบเทิร์นก่อน');roll(1,2);act('card',S.cards[0]);while(S.phase!=='end'&&S.phase!=='over')act('timeout');act('next');eq(S.phase,'over','ไม่เริ่มเทิร์นใหม่')}

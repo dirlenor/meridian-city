@@ -43,12 +43,14 @@ const charge=(p,n)=>{const a=p.en;p.en=Math.max(0,Math.min(E.max,p.en+n));return
 /* ---------- เวลาและเหตุการณ์ทั่วเมือง ----------
    หน้าจอเป็นคนบอกว่าเวลาผ่านไปเท่าไร คืน true ถ้ามีอะไรเปลี่ยนจนต้องส่งสถานะ */
 function advance(ms){if(!S||S.phase==='over')return false;const a=S.t;S.t+=Math.max(0,Math.round(ms));let ch=false;
- if(S.ev&&S.t>=S.ev.end){news(`${EVENTS.find(x=>x.k===S.ev.k).n} จบแล้ว`);S.ev=null;ch=true}
- for(let at;(at=(S.evn+1)*CFG.events.every)<=S.t&&(!S.mins||at<limit());){S.evn++;if(S.t<at+CFG.events.last){const x=EVENTS[R(EVENTS.length)],g=x.k==='villain'?Object.keys(GN)[R(7)]:null;S.ev={k:x.k,g,end:at+CFG.events.last};news(`${x.n}! ${g?GN[g]:''}${x.d}`);fx('event',{e:x.k,g});ch=true}}
  if(S.mins){const r=limit()*CFG.phases.at(-1).at;if(a<r&&S.t>=r){news(`โค้งสุดท้าย! ค่าเช่าทุกที่ +${CFG.rush.rent*100}%`);fx('rush');ch=true}if(a<limit()&&S.t>=limit()){news('หมดเวลา เล่นเทิร์นนี้ให้จบแล้วนับทรัพย์สิน');fx('timeup');ch=true}}
  return ch}
 /* อีกกี่มิลลิวินาทีจะมีอะไรเปลี่ยน */
-const nextBeat=()=>{const l=[(S.evn+1)*CFG.events.every];if(S.mins&&l[0]>=limit())l.length=0;if(S.ev)l.push(S.ev.end);if(S.mins)l.push(...[limit()*CFG.phases.at(-1).at,limit()].filter(x=>x>S.t));return l.length?Math.min(...l)-S.t:Infinity};
+const nextBeat=()=>{const l=S.mins?[limit()*CFG.phases.at(-1).at,limit()].filter(x=>x>S.t):[];return l.length?Math.min(...l)-S.t:Infinity};
+/* เหตุการณ์นับเป็นเทิร์น ไม่นับเวลา: S.ev.q คือคนที่ยังไม่ได้เล่นในเหตุการณ์นี้ จบเมื่อทุกคนได้เล่นเท่ากัน จะรอหรือลากเวลาก็ไม่ได้เปรียบ */
+function evPass(){if(!S.ev)return;const q=[...S.ev.q||[]],k=q.indexOf(S.turn);if(k>=0)q.splice(k,1);S.ev.q=q.filter(i=>!S.P[i].out);if(!S.ev.q.length){say(`${EVENTS.find(x=>x.k===S.ev.k).n} จบแล้ว`);S.ev=null}}
+function evStart(){const n=Math.floor(S.t/CFG.events.every);if(S.ev||n<=S.evn)return;S.evn=n;const x=EVENTS[R(EVENTS.length)],g=x.k==='villain'?Object.keys(GN)[R(7)]:null,q=[];
+ for(let r=0;r<CFG.events.turns;r++)for(let i=0;i<S.P.length;i++){const k=(S.turn+i)%S.P.length;if(!S.P[k].out)q.push(k)}S.ev={k:x.k,g,q};news(`${x.n}! ${g?GN[g]:''}${x.d}`);fx('event',{e:x.k,g})}
 
 /* ---------- เดินและหยุดช่อง ---------- */
 const salary=p=>HP(p).p.salary||CFG.money.salary;
@@ -97,10 +99,10 @@ function over(){S.phase='over';S.ask=S.cards=S.debt=null;S.rank=S.P.map((_,i)=>i
 /* ผู้ตามท้ายคนเดียว (เสมอไม่นับ) */
 const isLast=i=>{const l=S.P.map((_,k)=>k).filter(k=>!S.P[k].out);return l.length>1&&l.every(k=>k===i||net(k)>net(i))};
 function next(){const q=cur();if(!q.out){const late=S.mins?part(E.comebackAt):S.t>=5*MIN;charge(q,E.turn+evv('overflow')+(late&&isLast(S.turn)?E.comeback:0));q.mute=0}
- if(isUp())return over();
+ evPass();if(isUp())return over();
  do{S.turn=(S.turn+1)%S.P.length;if(S.turn===S.first)S.round++}while(cur().out);S.tn++;
  const p=cur();S.P.forEach(o=>o.vold=0);p.tc++;p.used=p.played=0;for(const k in p.buff)if(!alive(p.buff[k],p))delete p.buff[k];mine(S.turn).forEach(t=>{const w=S.own[t];if(w.boost&&!alive(w.boost,p))delete w.boost});for(const t in S.own)if(S.own[t].off<=S.tn)delete S.own[t].off;
- S.dbl=0;S.again=false;S.flew=0;S.proc=0;S.phase=p.lost?'lost':'roll';S.note=p.lost?'ยังติดอยู่ในมิติ จะรอหรือจ่ายค่าเปิดประตู':`ตาของ ${p.name}`}
+ S.dbl=0;S.again=false;S.flew=0;S.proc=0;S.phase=p.lost?'lost':'roll';S.note=p.lost?'ยังติดอยู่ในมิติ จะรอหรือจ่ายค่าเปิดประตู':`ตาของ ${p.name}`;evStart()}
 
 /* ---------- การ์ดภารกิจ ---------- */
 function drawOne(){if(!S.deck.length){S.deck=shuffle(S.trash);S.trash=[]}return S.deck.pop()}

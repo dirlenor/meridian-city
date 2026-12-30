@@ -18,7 +18,7 @@ const CFG={
  energy:{start:0,max:100,turn:10,rentPaid:10,comeback:5,comebackAt:.25,active:40,ultimate:100},
  hand:2,
  station:{fee:10000,plus:15000,charge:40},
- events:{every:3*MIN,last:1*MIN},
+ events:{every:3*MIN,turns:1},/* ทุกคนได้เล่นคนละ turns เทิร์นแล้วเหตุการณ์จึงจบ ลากเวลาไม่มีผล */
  /* true = เพิ่มฮีโร่ชุดเดิม 8 ตัวกลับมาให้เลือก (มีแต่หน้าตา ไม่มีพลังใน V2) */
  legacyHeroes:false};
 
@@ -75,7 +75,7 @@ const CARDS=[
  {k:'blast',c:'cri',v:20,n:'พลังงานระเบิด',d:'เสียพลัง {v}'},
  {k:'vortex',c:'cri',n:'ประตูมิติดูดกลืน',d:'ถูกส่งไปช่องหลุดมิติ'}];
 
-/* เหตุการณ์ทั่วเมือง สุ่มทุก 3 นาที นาน 60 วินาที */
+/* เหตุการณ์ทั่วเมือง สุ่มทุก 3 นาที เริ่มตอนขึ้นเทิร์นใหม่ จบเมื่อทุกคนเล่นครบ (CFG.events.turns) */
 const EVENTS=[
  {k:'villain',n:'วายร้ายบุก',d:'หยุดเก็บค่าเช่า'},
  {k:'boom',v:.15,n:'เศรษฐกิจบูม',d:'ค่าเช่าทุกที่ +{v}'},
