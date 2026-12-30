@@ -12,6 +12,6 @@ let live={};function settle(i){live[i]=(live[i]||0)-1;if(live[i]<=0){live[i]=0;d
 /* เสียงตามเหตุการณ์ เทียบสถานะก่อนหลัง จึงดังเหมือนกันทั้งบอทและเครื่องเพื่อน */
 function hear(){if(seen.seq===S.seq)return;seen.seq=S.seq;const o=seen.own||{},w=S.own;let a='';for(const t in w)if(!o[t])a='buy';else if(o[t].o!==w[t].o)a='take';else if(w[t].l>o[t].l)a=w[t].l===3&&!calm?'max':'build';if(!a&&Object.keys(o).some(t=>!w[t]))a='sell';seen.own=JSON.parse(JSON.stringify(w));
  const out=S.P.filter(p=>p.out).length,lost=S.P.filter(p=>p.lost).length,ph=S.phase;if(out>(seen.out||0))a='bust';else if(lost>(seen.lost||0))a='lost';seen.out=out;seen.lost=lost;
- if(ph!==seen.ph){if(ph==='card')a='card';if(ph==='wheel')a='wheel';if(ph==='over')a='win'}seen.ph=ph;
+ if(ph!==seen.ph){if(ph==='card'){a='card';VOICE.say('ภารกิจ '+S.cards.map(k=>CARDS[k].n).join(' หรือ '),350)}if(ph==='wheel')a='wheel';if(ph==='over')a='win'}seen.ph=ph;
  if(S.fx&&S.fx.id!==seen.fx){seen.fx=S.fx.id;const k={skill:'skill',shield:'armor',mute:'zap',off:'zap',swap:'swap',abil:'abil'}[S.fx.k];if(k&&a!=='max'&&a!=='bust')a=k;if(cur().vold&&a!=='max')a='vold';effect(S.fx)}
  if(!a&&seen.turn!==S.turn&&canAct())a='turn';seen.turn=S.turn;if(a)SFX.play(a)}
