@@ -2,7 +2,7 @@
    ทุกอย่างที่เกิดใน rules.js อยู่ใน S.fxs ไฟล์นี้แปลงแต่ละอันเป็นฉากสั้น: กล้องไปที่คนกับตึกที่เกี่ยว → การ์ดบอกว่าใครทำอะไรใส่ใคร → พลังพุ่งไปโดน → เงินกับตึกเปลี่ยนตอนนั้น
    กระดานและเงินบนจอยังเป็นค่าเดิมจนกว่าจะเล่าถึง (V.reown, seen.cash) แตะการ์ดเพื่อข้าม เวลาอยู่ใน CFG.show */
 const TELL=(()=>{
-const nm=i=>esc(S.P[i].name),tn=t=>`<b>${T[t].n}</b>`,RED='#ff3148',GOLD='#ffb52e',pcOf=v=>Math.round(v*100)+'%',hc=i=>CH[S.P[i].ch].c;
+const nm=i=>esc(S.P[i].name),tn=t=>`<b>${T[t].n}</b>`,RED='#ff3148',GOLD='#ffb52e',CC={tac:'#2f9bff',dis:RED,cri:'#a56bff',eco:GOLD},pcOf=v=>Math.round(v*100)+'%',hc=i=>CH[S.P[i].ch].c;
 /* ฉากของแต่ละเหตุการณ์: h หัวเรื่อง, s อธิบาย, o คนที่โดน, t ช่อง, m [[คน, เงิน]], l ป้ายตอนโดน, hit = โดนคนอื่นเล่นงาน (มีพลังพุ่งไปหา), c สี, z เสียง, a ผู้กระทำ, v ท่าทาง */
 const SC={
  buy:x=>({h:'ซื้อที่ดิน',s:`${tn(x.t)} เป็นของ ${nm(x.p)} แล้ว ใครมาหยุดต้องจ่าย ${f(rentOf(x.t))}`,t:x.t,m:[[x.p,-x.v]],l:'ซื้อแล้ว!',z:'buy',own:1}),
@@ -18,8 +18,23 @@ const SC={
  salary:x=>({h:'ผ่านจุดเริ่ม',s:`${nm(x.p)} รับเงินเดือน`,m:[[x.p,x.v]],c:GOLD,z:'coin',q:1}),
  bust:x=>({h:'ล้มละลาย!',s:`${nm(x.p)} เงินไม่พอจ่าย ออกจากเกม ตึกทั้งหมดกลับเป็นที่ว่าง`,c:RED,l:'ล้มละลาย!',z:'bust'}),
  lost:x=>({h:'หลุดมิติ!',s:x.m?esc(x.m):`${nm(x.p)} ตาหน้าต้องรอ 1 เทิร์น หรือจ่าย ${f(CFG.money.bail)}`,c:'#7a3fe0',l:'หลุดมิติ!',z:'lost'}),
- card:x=>{const c=CARDS[x.n];return['tac','dis'].includes(c.c)?null:{h:`การ์ด: ${c.n}`,s:c.d,m:c.k==='fund'?[[x.p,c.v]]:[],c:c.k==='fund'||c.k==='invest'||c.k==='team'?GOLD:RED,z:'card'}},
- abil:x=>({h:'ใช้พลังพื้นที่',s:`${tn(x.t)}: ${x.m||'จั่วการ์ด'}`,t:x.t,m:x.v?[[x.p,x.v]]:[],c:T[x.t].g?G[T[x.t].g]:GOLD,z:'abil',q:1}),
+ stash:x=>({h:'เก็บการ์ดลับ',s:`${nm(x.p)} มีการ์ดในมือ ${S.P[x.p].hand.length} ใบ ไม่มีใครรู้ว่าคืออะไรจนกว่าจะใช้`,c:'#5b6cff',z:'card',q:1}),
+ use:x=>{const c=CARDS[x.n];return{h:`${c.i} ${c.n}`,s:`${nm(x.p)} เปิดการ์ดลับ: ${c.d}`,c:CC[c.c],l:c.i,z:'card',v:'cheer',card:1}},
+ insure:x=>({h:'กองกลางจ่ายแทน!',s:`ค่าเช่า ${tn(x.t)} ของ ${nm(x.o)} จ่ายจากเงินกองกลาง ${f(x.v)}`,t:x.t,o:S.own[x.t]?.o,m:[[x.o,x.v]],c:'#5cdcff',l:'ไม่ต้องจ่าย!',z:'armor'}),
+ rebound:x=>({h:'พลิกบิล!',s:`${nm(x.o)} เจ้าของ ${tn(x.t)} ต้องจ่ายให้ ${nm(x.p)} แทน`,o:x.o,m:[[x.o,-x.v],[x.p,x.v]],c:GOLD,l:'โดนพลิกบิล!',z:'swap',hit:1}),
+ counter:x=>({h:'🪞 กระจกลับ!',s:`${nm(x.o)} มีการ์ดกระจกลับ สิ่งที่ ${nm(x.p)} ทำจึงไม่มีผล`,a:x.o,o:x.p,c:'#ffe27a',l:'สะท้อน!',z:'armor',hit:1}),
+ lock:x=>({h:'ล็อกตึก!',s:`คู่แข่งซื้อต่อ ยึด หรือลดขั้น ${tn(x.t)} ไม่ได้ ${x.n} รอบ`,t:x.t,c:'#5cdcff',l:'🔒 ล็อกแล้ว!',z:'armor'}),
+ theft:x=>({h:'ขโมยการ์ด!',s:`${nm(x.p)} หยิบการ์ดลับของ ${nm(x.o)} ไป 1 ใบ`,o:x.o,c:RED,l:'การ์ดหาย!',z:'take',hit:1}),
+ trap:x=>({h:'วางหลุมกับดัก',s:`คู่แข่งคนแรกที่เดินผ่าน ${tn(x.t)} ต้องหยุดที่นั่น`,t:x.t,l:'🕳️ กับดัก!',z:'swap'}),
+ stuck:x=>({h:'ตกหลุม!',s:`${nm(x.p)} ตกหลุมของ ${nm(x.o)} เดินต่อไม่ได้ ต้องหยุดที่ ${tn(x.t)}`,t:x.t,c:'#ff5a2b',l:'🕳️ ตกหลุม!',z:'lost',v:'hit'}),
+ fine:x=>({h:'โดนใบสั่ง!',s:`${nm(x.o)} จ่ายตามจำนวนตึก ให้ ${nm(x.p)}`,o:x.o,m:[[x.o,-x.v],[x.p,x.v]],c:RED,l:'🧾 ใบสั่ง!',z:'pay',hit:1}),
+ push:x=>({h:'พายุหมุน!',s:`${x.l.map(nm).join(' และ ')} ถูกพัดถอยหลัง ${x.v} ช่อง`,os:x.l,c:'#3fc4ff',l:'🌪️ ปลิว!',z:'swap'}),
+ exile:x=>({h:'ถูกส่งไปหลุดมิติ!',s:`${nm(x.o)} ตาหน้าต้องรอ หรือจ่าย ${f(CFG.money.bail)}`,o:x.o,c:'#7a3fe0',l:'หลุดมิติ!',z:'lost',hit:1}),
+ raze:x=>({h:'เกลี่ยตึก!',s:`${tn(x.t)} ของ ${nm(x.o)} เหลือ ${LV[x.l]}`,t:x.t,o:x.o,c:'#ff5a2b',l:'🚜 โครม!',z:'boom',hit:1,own:1}),
+ silence:x=>({h:'ถูกปิดปาก!',s:`เทิร์นหน้า ${nm(x.o)} ใช้สกิล ไม้ตาย และการ์ดไม่ได้`,o:x.o,c:'#8d93ad',l:'🤐 เงียบ!',z:'zap',hit:1}),
+ loaded:x=>({h:'สั่งเต๋าแล้ว',s:`การทอยครั้งหน้าของ ${nm(x.p)} จะได้ ${S.P[x.p].buff.fate?.v??'ตามที่เลือก'} แน่นอน`,c:'#a56bff',l:'🎯 ล็อกแต้ม!',z:'abil',q:1}),
+ fund:x=>({h:'ได้เงินสนับสนุน!',s:`${nm(x.p)} รับเงินจากเมือง`,m:[[x.p,x.v]],c:GOLD,l:'💰',z:'coin',v:'cheer'}),
+ abil:x=>({h:'ใช้พลังพื้นที่',s:`${tn(x.t)}: ${x.m||'จั่วการ์ดลับ'}`,t:x.t,m:x.v?[[x.p,x.v]]:[],c:T[x.t].g?G[T[x.t].g]:GOLD,z:'abil',q:1}),
  arena:x=>({h:'สนามอัปเกรด!',s:`${ARN[x.n]} ที่ดินทั้งเมืองแพงขึ้น ราคาซื้อและค่าเช่า <b>+${pcOf(x.n*CFG.arenaUp)}</b> จากราคาเริ่มต้น`,c:GOLD,arena:x.n}),
  near:x=>({h:'ระวัง! ใกล้ชนะแล้ว',s:x.w==='lm'?`${nm(x.o)} มีแลนด์มาร์ก ${CFG.win.landmarks-1} แห่ง อีกแห่งเดียวชนะทันที`:`${nm(x.o)} ขาดแค่ ${tn(x.t)} ก็ครองทั้ง${SIDE[x.s]}และชนะทันที`,a:x.o,ts:x.w==='lm'?marksOf(x.o):[x.t],c:RED,l:x.w==='lm'?'แลนด์มาร์ก':'ขาดช่องนี้!',z:'rush'}),
  champ:x=>({h:'ชนะทันที!',s:x.w==='lm'?`${nm(x.o)} มีแลนด์มาร์กครบ ${CFG.win.landmarks} แห่ง`:`${nm(x.o)} ครองที่ดินทั้ง${SIDE[x.s]}`,a:x.o,ts:x.l,c:GOLD,l:'🏆',z:'double',v:'cheer'}),
@@ -35,7 +50,7 @@ const SC={
  hype:x=>({h:'ปั่นราคา',s:`${tn(x.t)} ค่าเช่า +${pcOf(x.v)} นาน ${x.n} เทิร์น เป็น ${f(rentOf(x.t))}`,t:x.t,c:GOLD,l:'ค่าเช่า +'+pcOf(x.v),z:'event'}),
  tax:x=>x.l.length?{h:'เก็บภาษีเศรษฐี!',s:`${nm(x.p)} ดูดเงินจากคู่แข่ง`,os:x.l.map(a=>a[0]),m:[...x.l.map(([j,v])=>[j,-v]),[x.p,x.l.reduce((a,b)=>a+b[1],0)]],c:GOLD,l:'โดนเก็บภาษี!',z:'pay'}:null,
  billed:x=>({h:'โยนบิล!',s:`ค่าเช่าของ ${nm(x.p)} ให้ ${nm(x.o)} จ่ายแทน ${x.n} เทิร์น`,o:x.o,c:'#e0a100',l:'รับบิล!',z:'swap',hit:1}),
- hack:x=>({h:'แฮกพลัง!',s:`${nm(x.o)} เสียพลัง ${x.v}`,o:x.o,c:RED,l:`−${x.v} พลัง`,z:'zap',hit:1}),
+ hack:x=>({h:'ดูดพลัง!',s:`พลัง ${x.v} ของ ${nm(x.o)} ไปอยู่กับ ${nm(x.p)}`,o:x.o,c:RED,l:`−${x.v} พลัง`,z:'zap',hit:1}),
  zap:x=>({h:'วิ่งช็อต!',s:`${nm(x.p)} วิ่งผ่านแล้วดูดพลังคนละ ${HERO.nova.p.zap}`,os:x.l,c:'#3fc4ff',l:`−${HERO.nova.p.zap} พลัง`,z:'zap',q:1}),
  steal:x=>({h:'มือไว!',s:`${nm(x.p)} ได้แต้มคู่ ขโมยเงิน ${nm(x.o)}`,o:x.o,m:[[x.o,-x.v],[x.p,x.v]],l:'โดนขโมย!',z:'swap',hit:1}),
  swap:x=>({h:'สลับตำแหน่ง!',s:`${nm(x.p)} กับ ${nm(x.o)} สลับที่ยืนกัน`,o:x.o,l:'สลับที่!',z:'swap',hit:1}),
@@ -53,7 +68,7 @@ const SC={
  keep:x=>({h:'เก็บตึกไว้',s:`${nm(x.p)} จ่ายเงินเข้ากองกลาง ${tn(x.t)} จะไม่ถูกส่งต่อ`,t:x.t,m:[[x.p,-x.v]],c:'#0b9a6b',l:'ไม่ส่งต่อ!',z:'armor'}),
  deed:x=>({h:'สลับโฉนด!',s:`${tn(x.t)} ของ ${nm(x.f)} กลายเป็นของ ${nm(x.o)}`,a:x.f,o:x.o,t:x.t,c:'#0b9a6b',l:'เจ้าของใหม่!',z:'take',own:1})};
 /* เหตุการณ์ที่ต้องเล่าก่อนตัวละครขยับ */
-const first=x=>x.k==='swap'||x.k==='steal'||x.k==='lost'&&!!x.m;
+const first=x=>['use','push','exile','counter'].includes(x.k)||x.k==='swap'||x.k==='steal'||x.k==='lost'&&!!x.m;
 /* รวมรายการชนิดเดียวกันที่ติดกัน และแยกโฉนดเป็นทีละหลัง */
 function list(l){const o=[];for(const x of l){const p=o.at(-1);if(x.k==='deeds')x.l.forEach(([t,f,j])=>o.push({k:'deed',p:x.p,t,f,o:j}));else if(x.k==='rain'||x.k==='sell'){if(p?.k===x.k&&p.p===x.p){p.v+=x.v;p.ts.push(x.t)}else o.push({...x,ts:[x.t]})}else if(SC[x.k])o.push(x)}return o}
 const box=()=>$('tell'),chip=i=>`<i class="fc" style="--c:${hc(i)}">${face(S.P[i].ch)}</i>`;
@@ -66,7 +81,7 @@ async function run(pre){const g=S.gid,ok=()=>S&&S.gid===g,all=(S.fxs||[]).filter
 function timer(){let done=false,w=null;skip=()=>{done=true;w?.()};return ms=>done?null:new Promise(r=>{const t=setTimeout(r,ms);w=()=>{clearTimeout(t);r()}})}
 async function one(x,s,ok){const nap=timer(),a=s.a??x.p,ts=s.ts||(s.t!=null?[s.t]:[]),os=s.os||(s.o!=null?[s.o]:[]),c=s.c||hc(a),aim=ts.length?ts.map(t=>({t})):os.length&&(s.hit||s.os)?os.map(i=>({i})):[{i:a}],e=box();
  const to=os.filter(i=>i!==a),m=(s.m||[]).filter(q=>q[1]);
- e.className='';e.style.setProperty('--c',c);e.innerHTML=`<div class="ro">${chip(a)}${to.length||ts.length?`<i class="ar">➜</i>${ts.length&&!s.hit&&!to.length||ts.length&&s.own?ts.slice(0,3).map(t=>`<span class="tl" style="--g:${G[T[t].g]||'#f2b632'}">${T[t].n}</span>`).join(''):''}${to.map(chip).join('')}`:''}</div><h3>${s.h}</h3><p>${s.s}</p>${m.length?`<div class="am">${m.map(([i,d])=>`<span class="${d<0?'dn':'up'}">${chip(i)}${d<0?'−':'+'}${f(Math.abs(d))}</span>`).join('')}</div>`:''}<small>แตะเพื่อข้าม</small>`;
+ e.className=s.card?'crd':'';e.style.setProperty('--c',c);e.innerHTML=`<div class="ro">${chip(a)}${to.length||ts.length?`<i class="ar">➜</i>${ts.length&&!s.hit&&!to.length||ts.length&&s.own?ts.slice(0,3).map(t=>`<span class="tl" style="--g:${G[T[t].g]||'#f2b632'}">${T[t].n}</span>`).join(''):''}${to.map(chip).join('')}`:''}</div><h3>${s.h}</h3><p>${s.s}</p>${m.length?`<div class="am">${m.map(([i,d])=>`<span class="${d<0?'dn':'up'}">${chip(i)}${d<0?'−':'+'}${f(Math.abs(d))}</span>`).join('')}</div>`:''}<small>แตะเพื่อข้าม</small>`;
  e.hidden=false;e.onclick=()=>skip?.();
  if(s.arena!=null){seen.arena=s.arena;if(!V.stage(s.arena))SFX.play('stage')}else V.focus(s.hit?[{i:a},...aim]:[...aim,...ts.length&&!s.own?[{i:a}]:[]]);if(s.v)V.act(a,s.v,1.4);
  if(s.hit){await nap(650);if(!ok())return;V.act(a,'cheer',.9);await orb({i:a},aim[0],c,nap);if(!ok())return;V.focus(aim)}else await nap(450);

@@ -1,7 +1,7 @@
 /* ---------- กติกา V2 ----------
    ตัวเลขทั้งหมดอยู่ใน config.js ไฟล์นี้ไม่แตะหน้าจอ ทุกการเปลี่ยนสถานะผ่าน act() และเวลาผ่าน advance()
-   S.phase: lost, roll, rolled, rent, buy, own, take, wheel, card, discard, station, ask, debt, end, over
-   S.box กล่องปริศนา {ช่อง: คนวาง}, S.duel ผลดวลล่าสุด, S.fxs เหตุการณ์หลังสุดไม่เกิน 16 อัน (หน้าจอเล่าทีละอันใน story.js)
+   S.phase: lost, roll, rolled, rent, buy, own, take, wheel, card, discard, station, stash, ask, debt, end, over
+   S.box กล่องปริศนา {ช่อง: คนวาง}, S.trap หลุมกับดัก {ช่อง: คนวาง}, S.got การ์ดที่เพิ่งได้, S.duel ผลดวลล่าสุด, S.fxs เหตุการณ์หลังสุดไม่เกิน 16 อัน (หน้าจอเล่าทีละอันใน story.js)
    เลเวลเก็บเป็นดัชนี l 0–3 = LV1–LV4 */
 const LV=['LV1','LV2','LV3','แลนด์มาร์ก'],TOP=LV.length-1,E=CFG.energy;
 let S=null;
@@ -9,11 +9,12 @@ const cur=()=>S.P[S.turn],mine=i=>Object.keys(S.own).map(Number).filter(t=>S.own
 const say=m=>{S.note=m;S.log.unshift(m);S.log.length=Math.min(S.log.length,8)};
 /* ลงบันทึกโดยไม่ทับคำถามที่ผู้เล่นกำลังตอบ */const news=m=>{const n=S.note;say(m);S.note=n};
 const done=m=>{if(m)say(m);S.phase='end'};
-const HP=p=>HERO[p.ch]||{p:{},a:[{},{}],u:{}},card=k=>CARDS.findIndex(c=>c.k===k),has=(p,k)=>p.hand.includes(card(k));
+const HP=p=>HERO[p.ch]||{p:{},a:[{},{}],u:{}},card=k=>CARDS.findIndex(c=>c.k===k);
 const rivals=()=>S.P.map((_,i)=>i).filter(i=>i!==S.turn&&!S.P[i].out);
 const ev=k=>S.ev?.k===k?S.ev:null,EVT=k=>EVENTS.find(x=>x.k===k);
 /* ช่องปลายทางของคนที่ j เมื่อเดิน n ช่อง: ช่วงย้อนศร คนที่ยังไม่ได้เล่นเดินถอยหลัง */
-const dir=(j=S.turn)=>ev('reverse')&&(j===S.turn||S.ev.q.includes(j))?-1:1,dest=(pos,n,j)=>(pos+dir(j)*n+N*2)%N;
+const dir=(j=S.turn)=>ev('reverse')&&(j===S.turn||S.ev.q.includes(j))?-1:1,dest=(pos,n,j=S.turn)=>{const d=dir(j);if(Object.keys(S.trap).length)for(let i=1;i<n;i++){const t=(pos+d*i+N*2)%N;if(caught(t,j))return t}return(pos+d*n+N*2)%N};
+/* หลุมกับดักของคนอื่นที่ช่องนี้ */const caught=(t,j)=>S.trap[t]!=null&&S.trap[t]!==j&&!S.P[S.trap[t]].out;
 /* บัฟ: p.buff[ชนิด] = {v, till} ชนิดเดียวกันไม่ซ้อน ใช้ค่าสูงกว่า till = เทิร์นที่เท่าไรของเจ้าของ (null = จนกว่าจะใช้) */
 const alive=(b,p)=>b&&(b.till==null||p.tc<=b.till)?b:null,bv=(p,k)=>alive(p.buff[k],p)?.v||0;
 const give=(p,k,v,turns=CFG.buffTurns,x={})=>{if(v>=bv(p,k))p.buff[k]={v,till:turns==null?null:p.tc+turns,...x}};
@@ -28,7 +29,7 @@ const up=t=>T[t].u,worth=t=>r100((T[t].p+S.own[t].l*up(t))*grow()),sellv=t=>Math
 const loanOf=p=>p.buff.loan&&!S.P[p.buff.loan.by].out?p.buff.loan:null;
 const net=i=>S.P[i].cash+mine(i).reduce((a,t)=>a+worth(t),0)-(S.debt&&i===S.turn?S.debt.amt:0)-(loanOf(S.P[i])?.v||0)+S.P.reduce((a,q)=>a+(!q.out&&loanOf(q)?.by===i?q.buff.loan.v:0),0);
 const buyCost=(p,t)=>Math.round(price(t)*(1-best(p,'buy'))),upCost=(p,t)=>Math.round(up(t)*(1-best(p,'up')));
-const takeCost=(p,t,far)=>Math.round(worth(t)*((far?HP(p).u.v:HP(p).a[0].v)||1)),buyout=t=>Math.round(worth(t)*CFG.takeover.price);
+const takeCost=(p,t,far)=>Math.round(worth(t)*((far?HP(p).u.v:HP(p).a[0].v)||1)),buyout=(t,p)=>Math.round(worth(t)*CFG.takeover.price*(1-(p?bv(p,'buy'):0)));
 const full=(g,i)=>T.every((x,t)=>x.g!==g||S.own[t]?.o===i);
 const limit=()=>S.mins*MIN,part=x=>S.mins>0&&S.t>=limit()*x,phaseNo=()=>S.mins?CFG.phases.filter(x=>S.t>=limit()*x.at).length-1:0,isRush=()=>part(CFG.phases.at(-1).at),isUp=()=>part(1);
 const isOff=t=>S.own[t]?.off>S.tn;
@@ -42,7 +43,7 @@ const flagOf=t=>{const g=S.own[t]?.flag;return g&&!S.P[g.by].out&&alive(g,S.P[g.
 /* ---------- เริ่มเกม ---------- */
 function newGame(seats,mins=CFG.time.minutes,cash=CFG.money.start,prompt=CFG.time.prompt){
  S={v:CFG.version,gid:Date.now()+'-'+R(1e6),seq:0,mins,prompt,t:0,evn:0,evAt:CFG.events.every,ev:null,P:seats.slice(0,CFG.players.max).map(x=>({id:x.id,name:x.name,ch:x.ch,bot:!!x.bot,cash,pos:0,en:E.start,hand:[],buff:{},tc:0,lost:0,used:0,played:0,vold:0,out:false})),
-  own:{},turn:0,round:1,tn:0,pot:CFG.money.pot,fund:0,phase:'roll',dice:[3,5],rollId:0,dbl:0,again:false,deck:[],trash:[],log:[],note:'',mv:null,fx:null,fxs:[],box:{},duel:null,cards:null,ask:null,debt:null};
+  own:{},turn:0,round:1,tn:0,pot:CFG.money.pot,fund:0,phase:'roll',dice:[3,5],rollId:0,dbl:0,again:false,deck:[],trash:[],log:[],note:'',mv:null,fx:null,fxs:[],box:{},trap:{},got:null,duel:null,cards:null,ask:null,debt:null};
  S.turn=S.first=R(S.P.length);S.deck=shuffle(CARDS.map((_,i)=>i));cur().tc=1;say(`${cur().name} ได้เริ่มก่อน`)}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=R(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
 /* fx = เหตุการณ์ล่าสุดให้ฉากกับเสียงเล่นตาม t ช่อง, p ผู้เล่น */
@@ -112,12 +113,13 @@ function strike(p){const d=[1+R(6),1+R(6)];charge(p,-BOSS.cost);S.ev.st=S.tn;S.s
 /* ---------- เดินและหยุดช่อง ---------- */
 const salary=p=>{const h=HP(p).p;return CFG.money.salary+(h.interest?Math.min(h.max,Math.round(p.cash*h.interest)):0)};
 /* เดินปกติ รับเงินเมื่อผ่านหรือหยุดจุดเริ่ม */
-function walk(p,n){const path=[],z=HP(p).p.zap,hit=[],b=ev('bomb'),d=dir();let got=0,met=-1,head=-1;for(let i=0;i<n;i++){p.pos=(p.pos+d+N)%N;path.push(p.pos);pickRain(p,p.pos);
+function walk(p,n){const path=[],z=HP(p).p.zap,hit=[],b=ev('bomb'),d=dir();let got=0,met=-1,head=-1,stuck=null;for(let i=0;i<n;i++){p.pos=(p.pos+d+N)%N;path.push(p.pos);pickRain(p,p.pos);
   for(const j of rivals())if(S.P[j].pos===p.pos){if(z&&!hit.includes(j)){hit.push(j);charge(p,-charge(S.P[j],-z))}if(b&&met<0&&(b.o===S.turn||b.o===j))met=j;if(ev('bounty')?.o===j)head=j}
-  if(p.pos===0){got=salary(p);p.cash+=got}}
+  if(p.pos===0){got=salary(p);p.cash+=got}
+  if(caught(p.pos,S.turn)){stuck={t:p.pos,o:S.trap[p.pos]};delete S.trap[p.pos];break}}
  S.mv={id:S.seq+1,pid:p.id,path};if(hit.length){fx('zap',{l:hit});say(`${p.name} วิ่งช็อต ดูดพลังจาก ${hit.map(j=>S.P[j].name).join(' และ ')}`)}
  /* ระเบิดเปลี่ยนมือครั้งเดียวต่อการเดิน */if(met>=0){const from=b.o;b.o=from===S.turn?met:S.turn;fx('pass',{f:from,o:b.o});say(`ระเบิดไปอยู่กับ ${S.P[b.o].name}`)}
- if(head>=0)headhunt(p,head);if(got){fx('salary',{v:got});say(`${p.name} ผ่านจุดเริ่ม รับ ${f(got)}`)}land(p,!!got)}
+ if(head>=0)headhunt(p,head);if(got){fx('salary',{v:got});say(`${p.name} ผ่านจุดเริ่ม รับ ${f(got)}`)}if(stuck){fx('stuck',stuck);say(`${p.name} ตกหลุมของ ${S.P[stuck.o].name} ต้องหยุดที่${T[stuck.t].n}`)}land(p,!!got)}
 /* เคลื่อนที่ด้วยพลังหรือการ์ด ไม่รับเงินจุดเริ่ม แล้วทำงานช่องปลายทางครั้งเดียว */
 function glide(p,n){const d=Math.sign(n),path=[];for(let i=0;i<Math.abs(n);i++){p.pos=(p.pos+d+N)%N;path.push(p.pos)}S.mv={id:S.seq+1,pid:p.id,path};land(p)}
 function sendLost(p,m){fx('lost',{m:m||''});S.again=false;p.pos=LOST;p.lost=1;if(m)S.mv=null;done(m||`${p.name} หลุดมิติ ตาหน้าต้องรอหรือจ่ายเปิดประตู`)}
@@ -126,11 +128,11 @@ const mayUp=(p,t,free)=>S.own[t]?.o===S.P.indexOf(p)&&S.own[t].l<TOP&&!banned(p)
 const mayAbil=t=>S.own[t].ab!==S.round;
 function land(p,got){const i=p.pos,t=T[i],w=S.own[i];pickRain(p,i);openBox(p,i);
  if(t.k==='prop'){
-  if(!w){const c=buyCost(p,i);if(p.cash>=c){S.phase='buy';S.note=`${t.n} ยังว่าง ซื้อไหม`}else done(`${p.name} เงินไม่พอซื้อ${t.n}`)}
+  if(!w){const c=buyCost(p,i);if(p.cash>=c||ready(p,'buy').length){S.phase='buy';S.note=`${t.n} ยังว่าง ซื้อไหม`}else done(`${p.name} เงินไม่พอซื้อ${t.n}`)}
   else if(w.o===S.turn){if(mayUp(p,i)||mayAbil(i)){S.phase='own';S.note=`${t.n}ของคุณ เลือกอัปเกรดหรือใช้พลังพื้นที่`}else done(`${p.name} แวะตรวจ${t.n}ของตัวเอง`)}
   else rent(p)}
- else if(t.k==='card')draw(1);
- else if(t.k==='fix'||t.k==='bolt'){S.phase='station';S.note=t.k==='fix'?'จ่ายค่าบำรุงเมือง หรือจ่ายเพิ่มเพื่ออัปเกรดตึก':'จ่ายค่าไฟ หรือจ่ายเพิ่มเพื่อชาร์จพลัง';if(!mayPlus(p))pay(p,CFG.station.fee,-1)}
+ else if(t.k==='card')draw(CFG.draw);
+ else if(t.k==='fix'||t.k==='bolt'){S.phase='station';S.note=t.k==='fix'?'จ่ายค่าบำรุงเมือง หรือจ่ายเพิ่มเพื่ออัปเกรดตึก':'จ่ายค่าไฟ หรือจ่ายเพิ่มเพื่อชาร์จพลัง';if(!mayPlus(p)&&!ready(p,'station').length)pay(p,CFG.station.fee,-1)}
  else if(t.k==='lost')sendLost(p);
  else if(t.k==='wheel'){if(S.flew)done(`${p.name} พักที่ฐานบิน`);else{S.phase='wheel';S.note='ยานพร้อมบิน แตะช่องไหนก็ได้เพื่อไปลง'}}
  else if(t.k==='stage'){const x=S.pot;S.pot=CFG.money.pot;p.cash+=x;fx('pot',{t:i,v:x});done(`${p.name} คว้ารางวัลกองกลาง ${f(x)}`)}
@@ -140,7 +142,7 @@ const mayPlus=p=>p.cash>=CFG.station.plus&&(T[p.pos].k==='bolt'?p.en<E.max:growa
 function openBox(p,i){const by=S.box[i];if(by==null||by===S.turn)return;delete S.box[i];const o=S.P[by],s=HERO.hex.a[0],x=!o.out&&RNG()<s.odds?Math.min(p.cash,s.v):0;if(o.out)return;p.cash-=x;o.cash+=x;fx('box',{t:i,o:by,v:x});say(x?`กล่องปริศนาระเบิด! ${p.name} จ่าย ${o.name} ${f(x)}`:`${p.name} เปิดกล่องปริศนา ว่างเปล่า รอดไป`)}
 
 /* ---------- ค่าเช่า จ่ายเงิน ล้มละลาย ---------- */
-const guards=p=>{const l=[];if(!p.played&&has(p,'shield'))l.push('shield');if(skillOk(p,1,'rent'))l.push('a');return l};
+/* ทางป้องกันก่อนจ่ายค่าเช่า: เลขการ์ดในมือ และ 'a' = สกิล */const guards=p=>{const l=ready(p,'rent');if(skillOk(p,1,'rent'))l.push('a');return l};
 /* แบ่งค่าเช่าให้เจ้าของ และคนที่ปักธงไว้ */
 function credit(t,amt){const w=S.own[t],g=flagOf(t),x=g?Math.round(amt*g.v):0;S.P[w.o].cash+=amt-x;if(x){S.P[g.by].cash+=x;fx('share',{t,o:g.by,v:x})}return x}
 function rent(p){const i=p.pos,w=S.own[i],b=alive(p.buff.bill,p);if(isOff(i))return bid(p,`${T[i].n} เก็บค่าเช่าไม่ได้ตอนนี้ ${p.name} รอดไป`);
@@ -162,10 +164,10 @@ function pay(p,amt,to,kind){
  if(to>=0)S.P[to].cash+=all;else toPot(all);mine(S.turn).forEach(t=>delete S.own[t]);S.trash.push(...p.hand);p.hand=[];p.buff={};p.cash=0;p.out=true;fx('bust',{o:to});S.again=false;S.debt=null;done(`${p.name} ล้มละลาย ออกจากเกม`);
  if(S.P.filter(x=>!x.out).length<2)over()}
 /* ยึดได้: ไม่ใช่แลนด์มาร์ก ไม่ใช่หลังสุดท้ายของเจ้าของ และไม่เพิ่งถูกยึด */
-const stealable=(p,t)=>{const w=S.own[t];return !!w&&w.o!==S.P.indexOf(p)&&w.l<=CFG.takeover.maxLevel&&!(w.hold>S.tn)&&mine(w.o).length>1};
+const stealable=(p,t)=>{const w=S.own[t];return !!w&&w.o!==S.P.indexOf(p)&&w.l<=CFG.takeover.maxLevel&&!locked(t)&&!(w.hold>S.tn)&&mine(w.o).length>1};
 /* ซื้อต่อ: ใครหยุดที่ตึกคู่แข่งก็ซื้อได้ ยกเว้นแลนด์มาร์ก เสนอหลังจบเรื่องค่าเช่า ท่ายึดกิจการของ VEX คือซื้อต่อแบบลดราคา */
-const rivalLot=(p,t)=>{const w=S.own[t];return !!w&&w.o!==S.P.indexOf(p)&&w.l<TOP},mayBuyout=(p,t)=>rivalLot(p,t)&&p.cash>=buyout(t);
-function bid(p,m){done(m);const t=p.pos;if(p.out||!(mayBuyout(p,t)||skillOk(p,1,'take')))return;S.phase='take';S.note=`ซื้อ${T[t].n}ต่อจาก ${S.P[S.own[t].o].name} ไหม`}
+const rivalLot=(p,t)=>{const w=S.own[t];return !!w&&w.o!==S.P.indexOf(p)&&w.l<TOP&&!locked(t)},mayBuyout=(p,t)=>rivalLot(p,t)&&p.cash>=buyout(t,p);
+function bid(p,m){done(m);const t=p.pos;if(p.out||!(mayBuyout(p,t)||skillOk(p,1,'take')||ready(p,'take').length))return;S.phase='take';S.note=`ซื้อ${T[t].n}ต่อจาก ${S.P[S.own[t].o].name} ไหม`}
 const maySeize=(p,t,far)=>(far?stealable(p,t):rivalLot(p,t))&&p.cash>=takeCost(p,t,far),roundsOn=()=>S.P.filter(x=>!x.out).length;
 function claim(t){S.own[t]={o:S.turn,l:S.own[t].l,hold:S.tn+CFG.takeover.hold*roundsOn()}}
 function seize(p,t,c,b){const o=S.P[S.own[t].o];p.cash-=c;o.cash+=c;const j=S.own[t].o;claim(t);fx('take',{t,o:j,v:c,b});say(`${p.name} ${b?'ซื้อต่อ':'ยึด'}${T[t].n}จาก ${o.name} จ่าย ${f(c)}`)}
@@ -186,27 +188,50 @@ const isLast=i=>{const l=S.P.map((_,k)=>k).filter(k=>!S.P[k].out);return l.lengt
 function next(){const q=cur();if(!q.out){const late=S.mins?part(E.comebackAt):S.t>=5*MIN;charge(q,E.turn+(late&&isLast(S.turn)?E.comeback:0))}
  evPass();if(checkWin())return;if(isUp())return over();
  do{S.turn=(S.turn+1)%S.P.length;if(S.turn===S.first)S.round++}while(cur().out);S.tn++;
- const p=cur();S.P.forEach(o=>o.vold=0);p.tc++;p.used=p.played=0;for(const k in p.buff)if(!alive(p.buff[k],p))delete p.buff[k];mine(S.turn).forEach(t=>{const w=S.own[t];for(const k of['boost','hype'])if(w[k]&&!alive(w[k],p))delete w[k]});for(const t in S.own){const w=S.own[t];if(w.off<=S.tn)delete w.off;if(w.hold<=S.tn)delete w.hold;if(w.flag&&!flagOf(+t))delete w.flag}
+ const p=cur();S.P.forEach(o=>o.vold=0);p.tc++;p.used=p.played=0;for(const k in p.buff)if(!alive(p.buff[k],p))delete p.buff[k];mine(S.turn).forEach(t=>{const w=S.own[t];for(const k of['boost','hype'])if(w[k]&&!alive(w[k],p))delete w[k]});for(const t in S.own){const w=S.own[t];if(w.off<=S.tn)delete w.off;if(w.lock<=S.tn)delete w.lock;if(w.hold<=S.tn)delete w.hold;if(w.flag&&!flagOf(+t))delete w.flag}
  S.dbl=0;S.again=false;S.flew=0;S.phase=p.lost?'lost':'roll';S.note=p.lost?'ยังติดอยู่ในมิติ จะรอหรือจ่ายค่าเปิดประตู':`ตาของ ${p.name}`;evStart()}
 
-/* ---------- การ์ดภารกิจ ---------- */
+/* ---------- การ์ดภารกิจ ----------
+   หยุดช่องภารกิจ (card) เลือก 1 ใบ เข้ามือ ถ้าใช้ได้เลยจะถาม (stash, S.got) ไม่ใช้ก็เก็บเป็นการ์ดลับ ทุกใบใช้ผ่าน act('use', id)
+   ข้อความและ fx ก่อนใช้ห้ามบอกว่าเป็นการ์ดอะไร */
 function drawOne(){if(!S.deck.length){S.deck=shuffle(S.trash);S.trash=[]}return S.deck.pop()}
-function draw(n){S.cards=[];for(let i=0;i<n;i++){const c=drawOne();if(c!=null)S.cards.push(c)}if(!S.cards.length){S.cards=null;return done('ไม่มีการ์ดเหลือในกอง')}S.phase='card';S.note=n>1?'เลือกเก็บ 1 ใบ อีกใบคืนกอง':`${cur().name} เปิดการ์ดภารกิจ`}
-function takeCard(p,id){const c=CARDS[id];S.cards.filter(x=>x!==id).forEach(x=>S.deck.splice(R(S.deck.length+1),0,x));S.cards=null;fx('card',{c:c.c,n:id});
- if(c.c==='tac'||c.c==='dis'){p.hand.push(id);if(p.hand.length>CFG.hand){S.phase='discard';S.note='การ์ดเต็มมือ เลือกทิ้ง 1 ใบ';return}return done(`${p.name} เก็บการ์ด${c.n}`)}
- S.trash.push(id);const m=`${p.name}: ${c.n}`;
- if(c.k==='fund'){p.cash+=c.v;done(`${m} รับ ${f(c.v)}`)}
- else if(c.k==='invest'){give(p,'buy',c.v,null);done(`${m} ซื้อครั้งหน้าลด ${c.v*100}%`)}
- else if(c.k==='team'){const l=mine(S.turn).filter(t=>mayUp(p,t,true));l.length?ask('team',{tiles:l},'เลือกตึกที่จะอัปเกรดฟรี'):done(`${m} แต่ยังไม่มีตึกให้อัปเกรด`)}
- else if(c.k==='villain'){const n=mine(S.turn).length;say(m);n?pay(p,Math.round(n*c.v),-1):done(`${m} แต่ไม่มีตึกให้ซ่อม รอดไป`)}
- else if(c.k==='blast'){const x=-charge(p,-c.v);done(`${m} เสียพลัง ${x}`)}
- else if(c.k==='vortex')sendLost(p,`${m} ถูกส่งไปหลุดมิติ`)}
+function draw(n){S.cards=[];for(let i=0;i<n;i++){const c=drawOne();if(c!=null)S.cards.push(c)}if(!S.cards.length){S.cards=null;return done('ไม่มีการ์ดเหลือในกอง')}S.phase='card';S.note=S.cards.length>1?`เลือก 1 จาก ${S.cards.length} ใบ`:'ได้การ์ด 1 ใบ'}
+function takeCard(p,id){S.cards.filter(x=>x!==id).forEach(x=>S.deck.splice(R(S.deck.length+1),0,x));S.cards=null;p.hand.push(id);S.got=id;if(cardOk(p,id,'stash')){S.phase='stash';S.note='จะใช้เลยหรือเก็บไว้';return}keep(p)}
+function keep(p){S.got=null;fx('stash');full3(p)||done(`${p.name} เก็บการ์ดลับ 1 ใบ`)}
+const full3=p=>{if(p.hand.length<=CFG.hand)return false;S.phase='discard';S.note='การ์ดเต็มมือ เลือกทิ้ง 1 ใบ';return true};
 /* ใช้การ์ดในมือได้ไหมในช่วงนี้ */
-const cardOk=(p,id)=>{const k=CARDS[id]?.k;if(!p.hand.includes(id)||p.played)return false;
- if(k==='reroll')return S.phase==='rolled';if(k==='shield')return S.phase==='rent';if(S.phase!=='roll')return false;
- return k==='blackout'?rivalTiles().length>0:k==='portal'||rivals().length>0};
-const rivalTiles=all=>Object.keys(S.own).map(Number).filter(t=>S.own[t].o!==S.turn&&(all||!(S.own[t].off>S.tn)));
-const useCard=(p,id)=>{p.hand.splice(p.hand.indexOf(id),1);S.trash.push(id);p.played=1};
+const RENTC=['shield','insure','rebound'],muted=p=>!!bv(p,'mute'),off3=(t,p,k)=>Math.round((k==='take'?worth(t)*CFG.takeover.price:price(t))*(1-CARDS[card('deal')].v));
+const cardOk=(p,id,ph=S.phase)=>{const c=CARDS[id],t=p.pos;if(!c||!p.hand.includes(id)||p.played||p.out||muted(p)||ph==='stash'&&S.got!==id)return false;
+ if(c.w==='auto')return false;if(c.w==='end')return(ph==='end'||ph==='stash')&&!S.again&&!isUp();
+ if(c.w==='buy')return ph==='buy'?!S.own[t]&&p.cash>=off3(t,p):ph==='take'&&rivalLot(p,t)&&p.cash>=off3(t,p,'take');
+ if(c.w)return ph===c.w&&(c.k!=='insure'||S.pot>0)&&(c.k!=='rebound'||S.P[S.own[t].o].cash>0);
+ if(ph!=='roll'&&ph!=='stash')return false;const a=AIMC[c.k]?.(p,c);return !a||(a.tiles||a.players||a.nums).length>0};
+const ready=(p,ph)=>p.hand.filter(id=>cardOk(p,id,ph));
+const rivalTiles=all=>Object.keys(S.own).map(Number).filter(t=>S.own[t].o!==S.turn&&(all||!(S.own[t].off>S.tn))),locked=t=>S.own[t]?.lock>S.tn;
+const useCard=(p,id)=>{p.hand.splice(p.hand.indexOf(id),1);S.trash.push(id);p.played=1;S.got=null;fx('use',{n:id});say(`${p.name} ใช้การ์ด${CARDS[id].n}`)};
+/* เป้าหมายที่เลือกได้ของการ์ด */
+const free=()=>rivals().filter(j=>!S.P[j].lost);
+const AIMC={
+ lock:()=>({tiles:mine(S.turn).filter(t=>S.own[t].l<TOP&&!locked(t))}),blackout:()=>({tiles:rivalTiles()}),hack:()=>({players:rivals().filter(j=>S.P[j].en>0)}),theft:()=>({players:rivals().filter(j=>S.P[j].hand.length)}),
+ glue:p=>({tiles:T.map((_,t)=>t).filter(t=>t!==LOST&&S.trap[t]==null&&t!==p.pos)}),warp:()=>({players:free()}),fine:()=>({players:rivals().filter(j=>S.P[j].cash>0&&mine(j).length)}),push:()=>({players:free()}),exile:()=>({players:free()}),
+ raze:()=>({tiles:rivalTiles(true).filter(t=>S.own[t].l>0&&S.own[t].l<TOP&&!locked(t))}),silence:()=>({players:rivals().filter(j=>!muted(S.P[j]))}),
+ portal:(p,c)=>({nums:Array.from({length:c.v*2+1},(_,i)=>i-c.v).filter(n=>n)}),loaded:()=>({nums:[2,3,4,5,6,7,8,9,10,11,12]}),home:p=>({tiles:mine(S.turn).filter(t=>t!==p.pos)}),team:p=>({tiles:mine(S.turn).filter(t=>mayUp(p,t,true))})};
+const ASKC={lock:'ล็อกตึกไหน',blackout:'เลือกตึกคู่แข่งที่จะทำให้ไฟดับ',hack:'ดูดพลังของใคร',theft:'ขโมยการ์ดของใคร',glue:'แตะช่องที่จะวางหลุมกับดัก',warp:'สลับตำแหน่งกับใคร',fine:'ออกใบสั่งให้ใคร',exile:'ส่งใครไปหลุดมิติ',raze:'เกลี่ยตึกไหน',silence:'ปิดปากใคร',portal:'ไปทางไหน กี่ช่อง',loaded:'อยากได้กี่แต้ม',home:'กลับไปตึกไหน',team:'เลือกตึกที่จะอัปเกรดฟรี'};
+/* หลังใช้การ์ด: ใช้ก่อนทอยกลับไปทอย ใช้ทันทีที่ได้ถือว่าจบช่องนั้น */
+const back3=(p,from)=>{S.ask=null;if(from==='roll')S.phase='roll';else full3(p)||done()};
+function playCard(p,id){const c=CARDS[id],k=c.k,i=p.pos,t=T[i],w=S.own[i],from=S.phase;
+ if(AIMC[k]&&k!=='push')return ask(k,{id,...AIMC[k](p,c)},ASKC[k],from);
+ useCard(p,id);
+ if(k==='shield'){fx('shield',{t:i});return bid(p,`${p.name} ใช้เกราะพลังงาน ไม่เสียค่าเช่า${t.n}`)}
+ if(k==='insure'){const amt=rentOf(i,p),x=Math.min(S.pot,amt);S.pot-=x;credit(i,x);fx('insure',{t:i,o:w.o,v:x});if(x>=amt){spend(p,'cut');return bid(p,`กองกลางจ่ายค่าเช่าแทน ${p.name} ${f(x)}`)}return pay(p,amt-x,w.o,'rent')}
+ if(k==='rebound'){const o=S.P[w.o],x=Math.min(o.cash,rentOf(i,p),c.v);o.cash-=x;p.cash+=x;fx('rebound',{t:i,o:w.o,v:x});return bid(p,`${p.name} พลิกบิล ${o.name} ต้องจ่าย ${f(x)}`)}
+ if(k==='exit'){p.lost=0;S.phase='roll';S.note=`${p.name} กลับมาแล้ว ทอยได้เลย`;return}
+ if(k==='pass'){if(t.k==='fix'){const l=mine(S.turn).filter(t=>mayUp(p,t,true));if(l.length)return ask('team',{tiles:l},'เลือกตึกที่จะอัปเกรดฟรี');return done(`${p.name} ไม่ต้องจ่ายค่าบำรุงเมือง`)}const g=charge(p,CFG.station.charge);return done(`${p.name} ชาร์จพลังฟรี +${g}`)}
+ if(k==='deal'){p.buff.buy={v:c.v,till:p.tc};act('yes');delete p.buff.buy;return}
+ if(k==='again'){S.again=true;S.dbl=0;return full3(p)||done(`${p.name} ได้ทอยอีกครั้งในเทิร์นนี้`)}
+ if(k==='fund'){const x=c.v*(isLast(S.turn)?2:1);p.cash+=x;fx('fund',{v:x});say(`${p.name} รับเงินสนับสนุน ${f(x)}`)}
+ if(k==='push'){const l=[];for(const j of free())if(aim(p,j,true)){const q=S.P[j];q.pos=(q.pos-c.v+N)%N;l.push(j)}S.mv=null;if(l.length)fx('push',{l,v:c.v});say(`พายุหมุนพัด ${l.map(j=>S.P[j].name).join(' และ ')||'ไม่โดนใคร'}`)}
+ back3(p,from)}
 
 /* ---------- สกิลฮีโร่ ----------
    ช่อง n: 1 กับ 3 = สกิลสองแบบ (พลัง 40), 2 = ท่าไม้ตาย (พลัง 100) พลังหักตอนยืนยันเป้าหมาย
@@ -217,7 +242,7 @@ const others=k=>rivals().filter(j=>!S.P[j].lost&&!alive(S.P[j].buff[k],S.P[j]));
 const AIM={
  drone:p=>({tiles:mine(S.turn).filter(t=>mayUp(p,t))}),
  shut:()=>({tiles:rivalTiles()}),
- smash:()=>({tiles:rivalTiles(true).filter(t=>S.own[t].l<TOP&&!banned(S.P[S.own[t].o]))}),
+ smash:()=>({tiles:rivalTiles(true).filter(t=>S.own[t].l<TOP&&!locked(t)&&!banned(S.P[S.own[t].o]))}),
  flag:()=>({tiles:rivalTiles(true).filter(t=>!flagOf(t))}),
  raid:p=>({tiles:Object.keys(S.own).map(Number).filter(t=>maySeize(p,t,true))}),
  duel:p=>({tiles:p.cash>=HP(p).u.v?Object.keys(S.own).map(Number).filter(t=>stealable(p,t)):[]}),
@@ -226,12 +251,12 @@ const AIM={
  single:()=>({players:others('single')}),fate:()=>({players:others('fate')}),swap:()=>({players:rivals().filter(j=>!S.P[j].lost)}),
  loan:p=>({players:p.cash>=skillOf(p,1).v?rivals().filter(j=>!S.P[j].buff.loan):[]}),bill:()=>({players:rivals()})};
 const ASK={drone:'เลือกตึกของคุณที่จะส่งโดรนไปอัปเกรด',shut:'เลือกตึกคู่แข่งที่จะปิดซ่อม',smash:'ทุบตึกไหน เจ้าของห้ามอัปเกรดด้วย',flag:'ปักธงตึกไหน',raid:'บังคับซื้อตึกไหน',duel:'ท้าดวลชิงตึกไหน',box:'แตะช่องที่จะวางกล่องปริศนา',hype:'ปั่นราคาตึกไหน',single:'ช็อตใคร',fate:'กำหนดแต้มของใคร',swap:'สลับตำแหน่งกับใคร',loan:'ยัดเยียดเงินกู้ให้ใคร',bill:'โยนบิลให้ใคร'};
-function skillOk(p,n,ph=S.phase){const k=skillOf(p,n)?.k;if(!k||p.used>=(ev('frenzy')?EVT('frenzy').max:1)||p.en<skillCost(n)||(WHEN[k]||'roll')!==ph)return false;
+function skillOk(p,n,ph=S.phase){const k=skillOf(p,n)?.k;if(!k||muted(p)||p.used>=(ev('frenzy')?EVT('frenzy').max:1)||p.en<skillCost(n)||(WHEN[k]||'roll')!==ph)return false;
  if(k==='seize')return maySeize(p,p.pos);const a=AIM[k]?.(p);return !a||(a.tiles||a.players).length>0}
 const useSkill=(p,n,x={})=>{p.en-=skillCost(n);p.used++;fx('skill',{n,...x})};
 function ask(k,x,note,from){S.ask={k,...x,from};S.phase='ask';S.note=note}
 /* ใช้ท่าใส่คู่แข่ง: คืน false ถ้าโล่สะท้อนกันไว้ (all = ท่าที่โดนทั้งโต๊ะ ไม่ต้องจ่ายค่าปรับ) */
-function aim(p,j,all){const q=S.P[j],r=HP(q).p.rage;if(r)charge(q,r);if(!alive(q.buff.mirror,q)){headhunt(p,j);return true}delete q.buff.mirror;const x=all?0:Math.min(p.cash,HERO.aegis.a[1].fine);p.cash-=x;q.cash+=x;fx('mirror',{o:j,v:x});say(`โล่ของ ${q.name} สะท้อนกลับ!${x?` ${p.name} จ่าย ${f(x)}`:' ไม่โดนผลใด ๆ'}`);return false}
+function aim(p,j,all){const q=S.P[j],r=HP(q).p.rage;if(r)charge(q,r);if(!alive(q.buff.mirror,q)){const c=card('counter');if(!q.hand.includes(c)){headhunt(p,j);return true}q.hand.splice(q.hand.indexOf(c),1);S.trash.push(c);fx('counter',{o:j});say(`${q.name} มีกระจกลับ! ${p.name} ทำอะไรไม่ได้`);return false}delete q.buff.mirror;const x=all?0:Math.min(p.cash,HERO.aegis.a[1].fine);p.cash-=x;q.cash+=x;fx('mirror',{o:j,v:x});say(`โล่ของ ${q.name} สะท้อนกลับ!${x?` ${p.name} จ่าย ${f(x)}`:' ไม่โดนผลใด ๆ'}`);return false}
 function skill(p,n){const s=skillOf(p,n),k=s.k;
  if(AIM[k])return ask(k,{n,...AIM[k](p)},ASK[k],'roll');
  useSkill(p,n);
@@ -257,12 +282,22 @@ const RUN={
  loan(p,j,a){const s=skillOf(p,a.n),q=S.P[j];useSkill(p,a.n,{o:j});back();if(!aim(p,j))return;p.cash-=s.v;q.cash+=s.v;q.buff.loan={v:s.back,till:q.tc+s.turns,by:S.turn};fx('loan',{o:j,v:s.v,b:s.back,n:s.turns});say(`${p.name} ยัดเยียดเงินกู้ให้ ${q.name} ${f(s.v)} ต้องคืน ${f(s.back)}`)},
  hype(p,t,a){const s=skillOf(p,a.n);useSkill(p,a.n,{t});back();S.own[t].hype={v:s.v,till:p.tc+s.turns};fx('hype',{t,v:s.v,n:s.turns});say(`${p.name} ปั่นราคา${T[t].n} ค่าเช่า +${Math.round(s.v*100)}%`)},
  bill(p,j,a){const n=HP(p).u.turns;useSkill(p,a.n,{o:j});back();if(!aim(p,j))return;p.buff.bill={v:1,till:p.tc+n-1,by:j};fx('billed',{o:j,n});say(`${p.name} โยนบิลให้ ${S.P[j].name} จ่ายค่าเช่าแทน ${n} เทิร์น`)},
- team(p,t){upgrade(p,t,0);done()},
+ team(p,t,a){if(a.id!=null)useCard(p,a.id);upgrade(p,t,0);a.id!=null?back3(p,a.from):done()},
  fix(p,t){p.cash-=CFG.station.plus;upgrade(p,t,0);done()},
- portal(p,n,a){useCard(p,a.id);S.again=false;S.dbl=0;say(`${p.name} เปิดประตูมิติ ${n>0?'เดินหน้า':'ถอยหลัง'} ${Math.abs(n)} ช่อง`);glide(p,n)},
- blackout(p,t,a){useCard(p,a.id);S.own[t].off=S.tn+S.P.filter(x=>!x.out).length;fx('off',{t,o:S.own[t].o,m:1});say(`${p.name} ทำให้${T[t].n}ไฟดับ เก็บค่าเช่าไม่ได้ 1 รอบ`);back()},
- hack(p,j,a){useCard(p,a.id);const x=-charge(S.P[j],-CARDS[a.id].v);fx('hack',{o:j,v:x});say(`${p.name} แฮกพลังของ ${S.P[j].name} ลด ${x}`);back()},
- warp(p,j,a){useCard(p,a.id);swapPos(p,j);back()}};
+ /* การ์ด */
+ lock(p,t,a){const n=CARDS[a.id].rounds;useCard(p,a.id);S.own[t].lock=S.tn+n*roundsOn();fx('lock',{t,n});say(`${p.name} ล็อก${T[t].n} ${n} รอบ`);back3(p,a.from)},
+ blackout(p,t,a){useCard(p,a.id);if(aim(p,S.own[t].o)){S.own[t].off=S.tn+roundsOn();fx('off',{t,o:S.own[t].o,m:1});say(`${p.name} ทำให้${T[t].n}ไฟดับ เก็บค่าเช่าไม่ได้ 1 รอบ`)}back3(p,a.from)},
+ hack(p,j,a){useCard(p,a.id);if(aim(p,j)){const x=-charge(S.P[j],-CARDS[a.id].v);charge(p,x);fx('hack',{o:j,v:x});say(`${p.name} ดูดพลังของ ${S.P[j].name} ${x}`)}back3(p,a.from)},
+ theft(p,j,a){const h=S.P[j].hand;useCard(p,a.id);if(aim(p,j)){p.hand.push(h.splice(R(h.length),1)[0]);fx('theft',{o:j});say(`${p.name} ขโมยการ์ดลับของ ${S.P[j].name} 1 ใบ`)}back3(p,a.from)},
+ glue(p,t,a){useCard(p,a.id);S.trap[t]=S.turn;fx('trap',{t});say(`${p.name} วางหลุมกับดักที่${T[t].n}`);back3(p,a.from)},
+ warp(p,j,a){useCard(p,a.id);if(aim(p,j))swapPos(p,j);back3(p,a.from)},
+ fine(p,j,a){const c=CARDS[a.id],q=S.P[j];useCard(p,a.id);if(aim(p,j)){const x=Math.min(q.cash,c.max,c.v*mine(j).length);q.cash-=x;p.cash+=x;fx('fine',{o:j,v:x});say(`${q.name} จ่ายใบสั่งให้ ${p.name} ${f(x)}`)}back3(p,a.from)},
+ exile(p,j,a){const q=S.P[j];useCard(p,a.id);if(aim(p,j)){q.pos=LOST;q.lost=1;S.mv=null;fx('exile',{o:j});say(`${p.name} ส่ง ${q.name} ไปหลุดมิติ`)}back3(p,a.from)},
+ raze(p,t,a){const w=S.own[t];useCard(p,a.id);if(aim(p,w.o)){w.l--;fx('raze',{t,o:w.o,l:w.l});say(`${p.name} เกลี่ย${T[t].n}ของ ${S.P[w.o].name} เหลือ ${LV[w.l]}`)}back3(p,a.from)},
+ silence(p,j,a){useCard(p,a.id);if(aim(p,j)){give(S.P[j],'mute',1,1);fx('silence',{o:j});say(`${p.name} ปิดปาก ${S.P[j].name} เทิร์นหน้าใช้ท่าและการ์ดไม่ได้`)}back3(p,a.from)},
+ portal(p,n,a){useCard(p,a.id);if(a.from==='roll'){S.again=false;S.dbl=0}say(`${p.name} เปิดประตูมิติ ${n>0?'เดินหน้า':'ถอยหลัง'} ${Math.abs(n)} ช่อง`);glide(p,n)},
+ home(p,t,a){useCard(p,a.id);if(a.from==='roll'){S.again=false;S.dbl=0}say(`${p.name} วาร์ปกลับไป${T[t].n}`);glide(p,(t-p.pos+N)%N)},
+ loaded(p,v,a){useCard(p,a.id);p.buff.fate={v,till:null};fx('loaded');say(`${p.name} สั่งเต๋าไว้แล้ว ทอยครั้งหน้าจะได้ ${v}`);back3(p,a.from)}};
 const back=()=>{S.ask=null;S.phase='roll'};
 /* สลับที่ ไม่รับเงินจุดเริ่ม และไม่ทำงานช่องปลายทาง */
 function swapPos(p,j){const o=S.P[j];[p.pos,o.pos]=[o.pos,p.pos];S.mv=null;fx('swap',{o:j});say(`${p.name} สลับตำแหน่งกับ ${o.name}`)}
@@ -284,7 +319,7 @@ const clampStep=n=>Math.max(CFG.dice.minSteps,Math.min(CFG.dice.maxSteps,n));
 const stepsOf=(p,v=0)=>{const b=alive(p.buff.step,p);return clampStep(S.dice[0]+S.dice[1]+(b&&!b.pm?b.v:0)+v)};
 /* ตัวเลือกปรับแต้มหลังทอย: จากพลังพื้นที่ก่อน แล้วจากสกิล */
 const shifts=p=>{const b=alive(p.buff.step,p),o={};if(b?.pm)o[b.v]=o[-b.v]='buff';if(skillOk(p,1,'rolled'))o[skillOf(p,1).v]??='skill';return o};
-const canReroll=p=>!p.played&&has(p,'reroll');
+const canReroll=p=>cardOk(p,card('reroll'),'rolled');
 /* fate = NOVA กำหนดแต้มไว้ (ไม่นับแต้มคู่), single = ทอยได้ลูกเดียว ลูกที่สองเป็น 0 */
 function throwDice(p,first){const ft=first?bv(p,'fate'):0,one=!ft&&bv(p,'single'),d=ft?split(ft):[1+R(6),one?0:1+R(6)];if(ft)delete p.buff.fate;else if(one)delete p.buff.single;
  S.dice=d;S.rollId++;const two=CFG.dice.doublesAgain&&!ft&&d[0]===d[1];if(!first&&S.again)S.dbl--;S.again=two;if(two)S.dbl++;say(`${p.name} ทอยได้ ${d[0]+d[1]}${two?' แต้มคู่':ft?' ตามที่ถูกกำหนด':one?' (ลูกเดียว)':''}`);
@@ -298,30 +333,26 @@ function go(p,v){const n=stepsOf(p,v),b=alive(p.buff.step,p);if(b&&(!b.pm||shift
 function act(a,v){if(!S||S.phase==='over')return false;const p=cur(),i=p.pos,t=T[i],ph=S.phase;
  if(a==='timeout')return act(...safe());
  if(a==='roll'&&ph==='roll')throwDice(p,true);
- else if(a==='reroll'&&ph==='rolled'&&canReroll(p)){useCard(p,card('reroll'));throwDice(p,false)}
  else if(a==='go'&&ph==='rolled')go(p,0);
  else if(a==='strike'&&strikeOk(p))strike(p);
  else if(a==='keep'&&keepOk(p)){const k=S.ev.d[S.turn],c=keepCost(k);p.cash-=c;toPot(c);delete S.ev.d[S.turn];fx('keep',{t:k,v:c});news(`${p.name} จ่าย ${f(c)} เก็บ${T[k].n}ไว้`)}
  else if(a==='shift'&&ph==='rolled'&&shifts(p)[v]){if(shifts(p)[v]==='skill')useSkill(p,1);go(p,v)}
  else if(a==='skill'&&ph==='roll'&&skillOk(p,v))skill(p,v);
- else if(a==='use'&&ph==='roll'&&cardOk(p,v)){const k=CARDS[v].k;
-  if(k==='portal')ask(k,{id:v,nums:[-5,-4,-3,-2,-1,1,2,3,4,5].filter(n=>Math.abs(n)<=CARDS[v].v)},'ไปทางไหน กี่ช่อง','roll');
-  else if(k==='blackout')ask(k,{id:v,tiles:rivalTiles()},'เลือกตึกคู่แข่งที่จะทำให้ไฟดับ','roll');
-  else ask(k,{id:v,players:rivals()},k==='hack'?'แฮกพลังของใคร':'สลับตำแหน่งกับใคร','roll')}
+ else if(a==='use'&&cardOk(p,v)){if(CARDS[v].k==='reroll'){useCard(p,v);throwDice(p,false)}else playCard(p,v)}
  else if(a==='pick'&&ph==='ask'&&(S.ask.tiles||S.ask.players||S.ask.nums).includes(v)){const q=S.ask;S.ask=null;RUN[q.k](p,v,q)}
- else if(a==='back'&&ph==='ask'&&S.ask.from){const o=S.ask.from;S.ask=null;S.phase=o;S.note=o==='roll'?`ตาของ ${p.name}`:'เลือกอีกครั้ง'}
- else if(a==='guard'&&ph==='rent'&&guards(p).includes(v)){
-  if(v==='shield'){useCard(p,card('shield'));fx('shield',{t:i});bid(p,`${p.name} ใช้เกราะพลังงาน ไม่เสียค่าเช่า${t.n}`)}else{skill(p,1);rent(p)}}
+ else if(a==='back'&&ph==='ask'&&S.ask.from){const o=S.ask.from;S.ask=null;S.phase=o;S.note=o==='roll'?`ตาของ ${p.name}`:o==='stash'?'จะใช้เลยหรือเก็บไว้':'เลือกอีกครั้ง'}
+ else if(a==='guard'&&ph==='rent'&&v==='a'&&guards(p).includes(v)){skill(p,1);rent(p)}
+ else if(a==='no'&&ph==='stash')keep(p);
  else if(a==='yes'&&ph==='rent')rent(p);
  else if(a==='yes'&&ph==='buy'&&!S.own[i]&&p.cash>=buyCost(p,i)){const c=buyCost(p,i);p.cash-=c;spend(p,'buy');S.own[i]={o:S.turn,l:0};fx('buy',{t:i,v:c});done(`${p.name} ซื้อ${t.n}${full(t.g,S.turn)?` ครบ${GN[t.g]} ค่าเช่า ×${CFG.rent.district}`:''}`)}
  else if(a==='up'&&ph==='own'&&mayUp(p,i)){upgrade(p,i,upCost(p,i));done()}
  else if(a==='abil'&&ph==='own'&&mayAbil(i))ability(p,i);
- else if(a==='yes'&&ph==='take'&&mayBuyout(p,i)){seize(p,i,buyout(i),1);done()}
+ else if(a==='yes'&&ph==='take'&&mayBuyout(p,i)){const c=buyout(i,p);spend(p,'buy');seize(p,i,c,1);done()}
  else if(a==='skill'&&v===1&&ph==='take'&&skillOk(p,1)){useSkill(p,1,{t:i});if(aim(p,S.own[i].o))seize(p,i,takeCost(p,i));done()}
  else if(a==='no'&&['buy','own','take','wheel'].includes(ph))done(ph==='wheel'?`${p.name} จอดยานพักก่อน`:'');
  else if(a==='tile'&&ph==='wheel'&&v!==FLY&&T[v]){S.flew=1;say(`${p.name} บินไปลง${T[v].n}`);glide(p,(v-i+N)%N)}
  else if(a==='card'&&ph==='card'&&S.cards.includes(v))takeCard(p,v);
- else if(a==='drop'&&ph==='discard'&&p.hand.includes(v)){p.hand.splice(p.hand.indexOf(v),1);S.trash.push(v);done(`${p.name} ทิ้งการ์ด${CARDS[v].n}`)}
+ else if(a==='drop'&&ph==='discard'&&p.hand.includes(v)){p.hand.splice(p.hand.indexOf(v),1);S.trash.push(v);done(`${p.name} ทิ้งการ์ด 1 ใบ`)}
  else if(a==='fee'&&ph==='station')pay(p,CFG.station.fee,-1);
  else if(a==='plus'&&ph==='station'&&mayPlus(p)){if(t.k==='fix')ask('fix',{tiles:growable(p)},'เลือกตึกที่จะอัปเกรด','station');else{p.cash-=CFG.station.plus;const g=charge(p,CFG.station.charge);fx('abil',{t:i,v:-CFG.station.plus,m:`จ่าย ${f(CFG.station.plus)} ได้พลัง +${g}`});done(`${p.name} ชาร์จพลัง +${g}`)}}
  else if(a==='bail'&&ph==='lost'&&p.cash>=CFG.money.bail){p.cash-=CFG.money.bail;toPot(CFG.money.bail);fx('fee',{v:CFG.money.bail,b:1});p.lost=0;S.phase='roll';say(`${p.name} เปิดประตูมิติ กลับมาแล้ว`)}

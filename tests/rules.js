@@ -18,7 +18,7 @@ sect('Phase 1: กระดาน เงิน เทิร์น');
  {const[p,q]=game(['zig','lux']);own(5,1);own(6,1);at(0,2);roll(1,2);eq(p.cash,96800,'ยังไม่ครบย่าน');game(['zig','lux']);[5,6,7].forEach(t=>own(t,1));at(0,2);roll(1,2);eq(S.P[0].cash,95200,'ครบย่าน ×1.5');eq(S.P[1].cash,104800,'เจ้าของรับ')}
  {const[p]=game();own(5,0);at(0,2);roll(1,2);eq(S.phase,'own','ช่องตัวเอง');act('up');eq([S.own[5].l,p.cash],[1,94400],'อัปเกรดจ่ายครึ่งราคา');own(5,0,3);at(0,2);S.phase='roll';roll(1,2);ok(act('up')===false,'LV4 อัปต่อไม่ได้')}
  {const[p]=game();at(0,20);roll(2,2);ok(S.again,'แต้มคู่ได้ทอยอีก');S.phase='end';act('next');eq([S.turn,S.phase],[0,'roll'],'ทอยอีกครั้ง');S.dbl=2;at(0,1);roll(3,3);eq([p.pos,p.lost],[8,1],'คู่ 3 ครั้งหลุดมิติ')}
- {const[p]=game();at(0,5);roll(1,2);act('next');end();eq(S.phase,'lost','ติดหลุดมิติ');const c=p.cash,k=S.pot;act('bail');eq([c-p.cash,S.pot-k,S.phase],[8000,8000,'roll'],'จ่าย 8000 แล้วทอย');p.lost=1;S.phase='lost';act('stay');eq(S.phase,'end','เสีย 1 เทิร์น')}
+ {const[p]=game();at(0,5);roll(1,2);act('next');S.phase='end';S.again=false;act('next');eq(S.phase,'lost','ติดหลุดมิติ');const c=p.cash,k=S.pot;act('bail');eq([c-p.cash,S.pot-k,S.phase],[8000,8000,'roll'],'จ่าย 8000 แล้วทอย');p.lost=1;S.phase='lost';act('stay');eq(S.phase,'end','เสีย 1 เทิร์น')}
  /* ล้มละลาย */
  {const[p,q]=game(['zig','lux']);own(31,1,3);own(1,0,1);p.cash=5000;at(0,28);const need=87200;roll(1,2);eq([S.phase,p.out,p.cash,S.own[1]],['over',true,0,undefined],'ล้มละลายและจบเกม');eq(q.cash,100000+5000+6000,'เจ้าหนี้ได้เท่าที่ขายได้');eq(S.win,[1],'ผู้ชนะ')}
  {const[p]=game(['zig','lux']);own(5,1,1);own(31,0,2);own(1,0);p.cash=1000;at(0,2);roll(1,2);eq(S.phase,'debt','เงินไม่พอต้องขาย');eq(S.debt.amt,8800,'ยอดหนี้');eq(net(0),1000+67200+8000-8800,'ทรัพย์สินหักหนี้');act('auto');eq([S.phase,p.cash,!!S.own[1],!!S.own[31]],['take',1000+4000+33600-8800,false,false],'ขายครึ่งราคาจนพอจ่าย')}
@@ -79,18 +79,55 @@ sect('ฮีโร่: ความสามารถชุดใหม่');
  {game();toPot(8000);eq(arenaLv(),1,'สนามขั้น 1');S.pot=0;toPot(30000);eq([arenaLv(),S.fund],[4,38000],'สนามไม่ลดเมื่อกองกลางถูกเอาไป')}}
 
 sect('Phase 2: การ์ดและช่องพิเศษ');
-{const pull=(k,chs=['zig','lux'],pre)=>{const P=game(chs);stack(k);pre?.(P);roll(1,2);eq(S.cards,[card(k)],'จั่ว '+k);act('card',card(k));return P};
- eq(new Set(CARDS.map(c=>c.k)).size,12,'12 แบบ');eq(pull('fund')[0].cash,112000,'เงินสนับสนุน');{const[p]=pull('invest');eq(buyCost(p,5),7840,'ลด 30%');for(let i=0;i<10;i++){S.phase='end';act('next')}eq(buyCost(p,5),7840,'อยู่จนกว่าจะซื้อ')}
- pull('team');eq(S.phase,'end','ไม่มีตึกก็ผ่าน');pull('team',undefined,()=>own(5,0));act('pick',5);eq([S.own[5].l,S.P[0].cash,S.phase],[1,100000,'end'],'อัปฟรี');
- eq(pull('villain',undefined,()=>{own(5,0);own(6,0)})[0].cash,94000,'ค่าซ่อม 2 หลัง');eq(pull('blast',undefined,P=>P[0].en=30)[0].en,10,'เสียพลัง 20');eq(pull('blast',undefined,P=>P[0].en=5)[0].en,0,'พลังไม่ติดลบ');{const[p]=pull('vortex');eq([p.pos,p.lost],[8,1],'ไปช่อง 8')}
- {const[p]=game();give1(p,'hack');give1(p,'warp');stack('shield');roll(1,2);act('card',card('shield'));eq([S.phase,p.hand.length],['discard',3],'เกินมือ');act('drop',card('hack'));eq([p.hand.length,S.phase],[2,'end'],'ทิ้งเหลือ 2')}
- {const[p,q]=game();p.pos=30;const id=give1(p,'portal');act('use',id);eq(S.ask.nums.length,10,'±5');act('pick',3);eq([p.pos,p.cash,S.phase],[1,100000,'buy'],'ประตูมิติไม่รับ START ทำงานช่องปลายทาง');ok(!p.hand.length&&S.trash.includes(id),'ใช้แล้วลงกองทิ้ง')}
- {const[p]=game();const id=give1(p,'reroll'),h=give1(p,'hack');roll(1,2);eq(S.phase,'rolled','เลือกทอยใหม่');ok(act('use',h)===false,'ใช้ผิดช่วงไม่ได้');act('reroll');ok(p.played&&!p.hand.includes(id),'ทอยใหม่')}
- {const[p]=game(['zig','lux']);own(5,1,3);give1(p,'shield');at(0,2);roll(1,2);eq(S.phase,'rent','ถามก่อนจ่าย');act('guard','shield');eq([p.cash,p.en],[100000,0],'กันค่าเช่า')}
- {const[p]=game(['zig','lux']);own(5,1,3);give1(p,'shield');p.played=1;at(0,2);roll(1,2);eq(p.cash,70800,'ใช้การ์ดครบ 1 ใบแล้ว ใช้ reaction ไม่ได้')}
- {const[p,q]=game(['zig','lux']);own(5,1);act('use',give1(p,'blackout'));act('pick',5);eq(rentOf(5,p),0,'ไฟดับ');at(0,2);roll(1,2);eq([p.cash,p.en],[100000,0],'ไม่เสียค่าเช่า');act('no');act('next');ok(isOff(5),'ยังดับ');S.phase='end';act('next');ok(!isOff(5),'ครบ 1 รอบ')}
- {const[p,q]=game();q.en=15;act('use',give1(p,'hack'));act('pick',1);eq([q.en,S.phase],[0,'roll'],'แฮกพลัง');ok(act('use',give1(p,'warp'))===false,'การ์ด 1 ใบต่อเทิร์น')}
- {const[p]=game();let k=0;for(let i=0;i<200;i++){S.phase='roll';p.pos=0;p.lost=0;p.hand=[];S.trash.length||0;roll(1,2);if(S.phase==='card'){k++;takeCard(p,S.cards[0]);if(S.phase==='ask')act('pick',S.ask.tiles[0]);}for(const x of p.hand.splice(0))S.trash.push(x);eq([...S.deck,...S.trash].length,12,'การ์ดครบ 12')}ok(k===200,'สับกองทิ้งใหม่ได้เรื่อย ๆ')}
+{eq([CARDS.length,new Set(CARDS.map(c=>c.k)).size,new Set(CARDS.map(c=>c.n)).size],[25,25,25],'25 ใบไม่ซ้ำ');ok(CARDS.every(c=>!/[{}]|undefined|NaN/.test(c.d)),'คำอธิบายครบ');
+ const nx=()=>{S.phase='end';S.again=false;act('next')},last=k=>S.fxs.findLast(x=>x.k===k);
+ const G=(k,chs=['zig','lux'])=>{const P=game(chs);return[...P,give1(P[0],k)]},rent1=k=>{const[p,q,id]=G(k);own(5,1,3);at(0,2);roll(1,2);return[p,q,id]};
+ /* หยิบการ์ด */
+ {const[p]=game();stack('fund','shield','hack');roll(1,2);eq([S.phase,S.cards.length],['card',3],'เปิด 3 ใบ');const id=card('fund');act('card',id);eq([S.phase,p.hand,p.cash],['stash',[id],100000],'ถามก่อนว่าจะใช้ไหม');eq(S.deck.length,24,'อีก 2 ใบคืนกอง');act('use',id);eq([p.cash,S.phase,p.hand.length],[110000,'end',0],'ใช้เลย')}
+ {const[p]=game();stack('fund');roll(1,2);act('card',card('fund'));act('no');eq([p.cash,S.phase,p.hand.length],[100000,'end',1],'เก็บไว้');ok(!S.log.join().includes('เงินสนับสนุน')&&last('stash')&&!('n' in last('stash')),'ไม่บอกคนอื่นว่าได้ใบไหน')}
+ {const[p]=game();stack('shield');roll(1,2);act('card',card('shield'));eq([S.phase,p.hand.length],['end',1],'การ์ดป้องกันเก็บเข้ามือเลย')}
+ {const[p]=game();for(const k of['hack','warp','pass'])give1(p,k);stack('shield');roll(1,2);act('card',card('shield'));eq([S.phase,p.hand.length],['discard',4],'เกินมือ');act('drop',card('hack'));eq([p.hand.length,S.phase],[3,'end'],'ทิ้งเหลือ 3');ok(!S.log[0].includes('พลัง'),'ไม่บอกว่าทิ้งใบไหน')}
+ {const[p,q]=game();stack('fund');p.played=1;roll(1,2);act('card',card('fund'));eq([S.phase,p.hand.length],['end',1],'ใช้การ์ดไปแล้วในเทิร์นนี้ ได้แค่เก็บ')}
+ {const[p]=G('fund');give1(p,'push');act('use',card('fund'));ok(act('use',card('push'))===false,'เทิร์นละใบ')}
+ {const[p,q,id]=G('hack');roll(1,2);ok(act('use',id)===false,'ใช้ผิดช่วงไม่ได้')}
+ /* ป้องกัน */
+ {const[p,q,id]=rent1('shield');eq([S.phase,p.cash],['rent',100000],'ถามก่อนจ่าย');act('use',id);eq([p.cash,q.cash,S.phase],[100000,100000,'end'],'เกราะ')}
+ {const[p]=rent1('shield');act('yes');eq([p.cash,p.hand.length],[70800,1],'ไม่ใช้ก็จ่ายปกติ')}
+ {const[p]=game(['zig','lux']);own(5,1,3);give1(p,'shield');p.played=1;at(0,2);roll(1,2);eq(p.cash,70800,'ใช้การ์ดครบแล้วไม่ถาม')}
+ {const[p,q,id]=rent1('insure');act('use',id);eq([p.cash,q.cash,S.pot],[78800,129200,0],'กองกลางจ่าย 8000 ที่เหลือจ่ายเอง')}
+ {const[p,q,id]=G('insure');S.pot=50000;own(5,1,3);at(0,2);roll(1,2);act('use',id);eq([p.cash,q.cash,S.pot],[100000,129200,20800],'กองกลางจ่ายหมด')}
+ {const[p,q,id]=rent1('rebound');act('use',id);eq([p.cash,q.cash],[115000,85000],'พลิกบิล ไม่เกิน 15000')}
+ for(const[k,c]of[['hack',1],['fine',1],['exile',1],['warp',1],['silence',1],['theft',1]]){const[p,q,id]=G(k);q.en=50;own(5,1);const m=give1(q,'counter'),pos=q.pos=20;act('use',id);act('pick',c);eq([q.en,q.cash,q.lost,q.pos,!!q.buff.mute,q.hand.length,p.hand.length],[50,100000,0,pos,false,0,0],'กระจกลับกัน '+k);eq(last('counter').o,1,'บอกว่ากระจกทำงาน '+k);ok(S.trash.includes(m),'ใช้แล้วลงกองทิ้ง')}
+ {const[p,q]=game(['nova','lux']);p.en=40;give1(q,'counter');act('skill',3);act('pick',1);ok(!q.buff.single&&!q.hand.length,'กระจกลับกันสกิลด้วย')}
+ {const[p,q,id]=G('exit');p.pos=8;p.lost=1;S.phase='lost';act('use',id);eq([p.lost,p.cash,S.phase],[0,100000,'roll'],'กุญแจมิติ')}
+ {const[p,q,id]=G('pass');own(5,0);at(0,10);roll(1,2);eq(S.phase,'station','ถามที่ศูนย์ซ่อม');act('use',id);act('pick',5);eq([p.cash,S.own[5].l,S.phase],[100000,1,'end'],'VIP อัปเกรดฟรี')}
+ {const[p,q,id]=G('pass');p.cash=100;at(0,27);roll(1,2);eq(S.phase,'station','เงินไม่พอก็ยังใช้บัตรได้');act('use',id);eq([p.cash,p.en,S.phase],[100,40,'end'],'VIP ชาร์จฟรี')}
+ {const[p,q,id]=G('lock',['zig','vex']);own(5,0,1);own(6,0);act('use',id);act('pick',5);S.phase='end';act('next');at(1,2);roll(1,2);eq(S.phase,'end','ล็อกแล้วซื้อต่อไม่ได้');ok(!stealable(q,5)&&stealable(q,6),'ยึดไม่ได้');for(let i=0;i<8;i++)nx();ok(!S.own[5].lock,'หมดอายุ')}
+ /* แกล้ง */
+ {const[p,q,id]=G('blackout');own(5,1);act('use',id);act('pick',5);eq(rentOf(5,p),0,'ไฟดับ');at(0,2);roll(1,2);eq([p.cash,p.en],[100000,0],'ไม่เสียค่าเช่า');act('no');act('next');ok(isOff(5),'ยังดับ');S.phase='end';act('next');ok(!isOff(5),'ครบ 1 รอบ')}
+ {const[p,q,id]=G('hack');q.en=15;act('use',id);act('pick',1);eq([q.en,p.en,S.phase],[0,15,'roll'],'ดูดพลังเท่าที่มี')}
+ {const[p,q,id]=G('theft');ok(!cardOk(p,id),'ไม่มีใครมีการ์ดให้ขโมย');const k=give1(q,'fund');act('use',id);act('pick',1);eq([p.hand,q.hand],[[k],[]],'ขโมยการ์ด');ok(!S.log[0].includes('เงินสนับสนุน'),'ไม่บอกว่าใบไหน')}
+ {const[p,q,id]=G('glue');own(5,0,1);act('use',id);act('pick',5);eq(S.trap,{5:0},'วางหลุม');S.phase='end';act('next');at(1,2);eq(dest(2,9),5,'ทำนายปลายทางรวมหลุม');roll(4,5);eq([q.pos,q.cash,S.trap],[5,100000-8800,{}],'ต้องหยุดและจ่ายค่าเช่า')}
+ {const[p,q,id]=G('glue');act('use',id);act('pick',5);at(0,2);roll(2,4);eq([p.pos,S.trap],[8,{5:0}],'คนวางไม่ตกเอง')}
+ {const[p,q,id]=G('warp');at(0,5);at(1,20);act('use',id);act('pick',1);eq([p.pos,q.pos,p.cash],[20,5,100000],'สลับที่')}
+ {const[p,q,id]=G('fine');for(const t of[1,2,4,5,6,9])own(t,1);act('use',id);act('pick',1);eq([p.cash,q.cash],[115000,85000],'ใบสั่งสูงสุด 15000')}
+ {const[p,q,r]=G('push',['zig','lux','vex']);at(1,1);at(2,12);act('use',card('push'));eq([q.pos,r.pos,S.phase],[30,9,'roll'],'ถอยหลัง 3 ช่องทุกคน')}
+ {const[p,q,id]=G('exile');act('use',id);act('pick',1);eq([q.pos,q.lost],[8,1],'ไปหลุดมิติ')}
+ {const[p,q,id]=G('raze');own(5,1,2);own(6,1,3);own(7,1);act('use',id);eq(S.ask.tiles,[5],'แลนด์มาร์กกับ LV1 ไม่ได้');act('pick',5);eq(S.own[5].l,1,'ลดขั้น')}
+ {const[p,q,id]=G('silence');q.en=100;give1(q,'fund');act('use',id);act('pick',1);S.phase='end';act('next');ok(!skillOk(q,2)&&!cardOk(q,card('fund')),'ปิดปาก');S.phase='end';act('next');S.phase='end';act('next');ok(skillOk(q,2)&&cardOk(q,card('fund')),'เทิร์นถัดไปใช้ได้')}
+ /* เดินและเต๋า */
+ {const[p,q,id]=G('portal');p.pos=30;act('use',id);eq(S.ask.nums.length,10,'±5');act('pick',3);eq([p.pos,p.cash,S.phase],[1,100000,'buy'],'ประตูมิติไม่รับ START');ok(!p.hand.length&&S.trash.includes(id),'ใช้แล้วลงกองทิ้ง')}
+ {const[p,q,id]=G('reroll');roll(1,2);eq(S.phase,'rolled','เลือกทอยใหม่');act('use',id);ok(p.played&&!p.hand.includes(id),'ทอยใหม่')}
+ {const[p,q,id]=G('loaded');act('use',id);act('pick',5);act('roll');eq([p.pos,p.buff.fate],[5,undefined],'เต๋าสั่งได้')}
+ {const[p,q,id]=G('home');own(5,0);at(0,20);act('use',id);act('pick',5);eq([p.pos,S.phase,p.cash],[5,'own',100000],'กลับบ้านแล้วอัปเกรดได้')}
+ {const[p,q,id]=G('again');S.phase='end';act('use',id);ok(S.again,'ได้ทอยอีก');act('next');eq([S.turn,S.phase],[0,'roll'],'ยังเป็นตาเดิม')}
+ {const[p]=game();stack('portal');roll(1,2);act('card',card('portal'));act('use',card('portal'));act('back');eq(S.phase,'stash','เปลี่ยนใจได้');act('use',card('portal'));act('pick',1);eq([p.pos,S.phase],[4,'buy'],'ใช้ทันทีแล้วเดินต่อ')}
+ /* เงินและตึก */
+ {const[p,q,id]=G('fund');q.cash=200000;act('use',id);eq([p.cash,S.phase],[120000,'roll'],'คนตามหลังได้ 2 เท่า')}
+ {const[p,q,id]=G('team');ok(!cardOk(p,id),'ไม่มีตึก');own(5,0);act('use',id);act('pick',5);eq([S.own[5].l,p.cash,S.phase],[1,100000,'roll'],'อัปฟรี')}
+ {const[p,q,id]=G('deal');p.cash=6000;at(0,2);roll(1,2);eq(S.phase,'buy','เงินไม่พอราคาเต็มแต่พอราคาลด');ok(act('yes')===false,'ราคาเต็มไม่ได้');act('use',id);eq([p.cash,S.own[5].o,p.buff.buy],[400,0,undefined],'ซื้อลดครึ่ง')}
+ {const[p,q,id]=G('deal');own(5,1);S.own[5].off=99;at(0,2);roll(1,2);const c=off3(5,p,'take');act('use',id);eq([p.cash,q.cash,S.own[5].o],[100000-c,100000+c,0],'ซื้อต่อลดครึ่ง')}
+ {const[p]=game();let k=0;for(let i=0;i<200;i++){S.phase='roll';p.pos=0;p.lost=0;p.hand=[];roll(1,2);if(S.phase==='card'){k++;act('card',S.cards[0]);if(S.phase==='stash')act('no')}for(const x of p.hand.splice(0))S.trash.push(x);const all=[...S.deck,...S.trash];if(all.length!==25||new Set(all).size!==25){ok(false,'การ์ดครบ 25');break}}ok(k===200,'สับกองทิ้งใหม่ได้เรื่อย ๆ')}
  {const[p]=game();at(0,10);roll(1,2);eq(S.phase,'end','13 ไม่มีตึก จ่าย 10000 เลย');eq([p.cash,S.pot],[90000,18000],'เข้ากองกลาง');game();own(5,0);at(0,10);roll(1,2);eq(S.phase,'station','เลือกได้');act('plus');act('back');eq(S.phase,'station','ย้อนได้');act('plus');act('pick',5);eq([S.P[0].cash,S.own[5].l,S.pot],[85000,1,8000],'15000 อัปเกรด')}
  {const[p]=game();at(0,27);roll(1,2);act('plus');eq([p.cash,p.en],[85000,40],'ชาร์จ 40')}
  {const[p]=game();S.pot=33000;at(0,13);roll(1,2);eq([p.cash,S.pot],[133000,8000],'กองกลาง')}
@@ -150,7 +187,7 @@ sect('Phase 3: เวลา เหตุการณ์ จบเกม');
  {const[p,q]=game();own(1,0);p.cash=92000;q.cash=100000;over();eq(S.win,[1],'เสมอทรัพย์สิน ใช้เงินสด');game();over();eq(S.win,[0,1],'เสมอหมด ชนะร่วม')}
  {game(['zig','lux'],{mins:0});advance(60*MIN);ok(!isUp()&&!isRush(),'ไม่จำกัดเวลา')}
  /* หมดเวลาตัดสินใจทุกช่วงต้องไปต่อได้ และ S แปลง JSON ได้ */
- for(let s=1;s<=60;s++){game(['zig','aegis','vex','nova','lux','hex'].slice(s%3,s%3+2+s%3),{seed:s});let k=0;while(S.phase!=='over'&&k++<4000){advance(4000);S=JSON.parse(JSON.stringify(S));if(act(s%2||R(3)?'timeout':'x')===false&&botMove()===false)throw Error('ค้างที่ '+S.phase);if(S.P.some(p=>p.cash<0||p.en<0||p.en>100||p.hand.length>3))throw Error('ค่าผิด')}ok(S.phase==='over','timeout seed '+s)}}
+ for(let s=1;s<=60;s++){game(['zig','aegis','vex','nova','lux','hex'].slice(s%3,s%3+2+s%3),{seed:s});let k=0;while(S.phase!=='over'&&k++<4000){advance(4000);S=JSON.parse(JSON.stringify(S));if(act(s%2||R(3)?'timeout':'x')===false&&botMove()===false)throw Error('ค้างที่ '+S.phase);if(S.P.some(p=>p.cash<0||p.en<0||p.en>100||p.hand.length>CFG.hand+1))throw Error('ค่าผิด')}ok(S.phase==='over','timeout seed '+s)}}
 {setSeed(5);const run=()=>{game(['zig','hex','lux'],{seed:77});while(S.phase!=='over'){advance(5000);botMove()}return JSON.stringify([S.P,S.own,S.log])};eq(run()===run(),true,'seed เดียวกันได้ผลเดิม')}
 console.log(n+' ข้อ ผิด '+bad);if(bad)process.exit(1);
 `,{process});

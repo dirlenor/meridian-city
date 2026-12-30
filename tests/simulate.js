@@ -8,9 +8,9 @@ const n2=x=>x>=90||S.ev?.k==='frenzy'&&x===50;
 const H0=k=>H[k]??={g:0,w:0,a:0,u:0};
 function play(chs,mins){newGame(chs.map((c,i)=>({id:'x'+i,name:c,ch:c,bot:true})),mins);let k=0,half=null;
  while(S.phase!=='over'){if(++k>30000){st.endless++;return null}advance(PACE[S.phase]||PACE.x);if(S.phase==='over')break;const p=cur(),ph=S.phase,en=p.en,u=p.used,h=p.played,c=p.cash,r=S.turn;
-  const tk=ph==='take';if(botMove()===false)throw Error('ค้างที่ '+ph+' '+JSON.stringify(S.ask));
+  const tk=ph==='take';if(botMove()===false)throw Error('ค้างที่ '+ph+' '+JSON.stringify([S.ask,S.got,p.hand,p.played,p.buff,S.log.slice(0,3)]));
   if(p.used>u&&ph!=='end'&&cur()===p){H0(p.ch)[en>=100&&n2(en-p.en)?'u':'a']++}if(!h&&p.played&&ph!=='end')st.cards++;
-  if(tk&&S.fxs.at(-1)?.b)st.bo=(st.bo||0)+1;for(const q of S.P)if(q.cash<0||!Number.isInteger(q.cash)||q.en<0||q.en>100||q.hand.length>3)throw Error('ค่าผิด '+JSON.stringify(q));
+  if(tk&&S.fxs.at(-1)?.b)st.bo=(st.bo||0)+1;for(const q of S.P)if(q.cash<0||!Number.isInteger(q.cash)||q.en<0||q.en>100||q.hand.length>CFG.hand+1)throw Error('ค่าผิด '+JSON.stringify(q));
   if(JSON.stringify(S)!==JSON.stringify(JSON.parse(JSON.stringify(S))))throw Error('S ไม่เป็น JSON');
   if(!half&&S.mins&&S.t>=limit()/2)half=S.P.map((_,i)=>i).sort((a,b)=>net(b)-net(a))}
  return{half,k}}
