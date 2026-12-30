@@ -4,6 +4,7 @@ const MIN=60000;
 const CFG={
  version:2,
  players:{min:2,max:4},
+ music:{src:'music/daydream.mp3',volume:1},
  money:{start:100000,startOptions:[80000,100000,150000],salary:20000,pot:8000,bail:8000},
  /* เวลา: minutes 0 = เล่นจนเหลือคนเดียว, prompt = เวลาตัดสินใจต่อครั้งเป็นวินาที 0 = ไม่จับเวลา */
  time:{minutes:20,minuteOptions:[10,20,30,0],prompt:10,promptOptions:[10,20,0]},

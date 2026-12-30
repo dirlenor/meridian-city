@@ -12,8 +12,9 @@
 <canvas id="cv" aria-label="กระดานเกมสามมิติ"></canvas>
 <div id="fx" aria-hidden="true"></div>
 <main id="menu"></main>
+<button class="mus" id="mMus" aria-label="เปิดปิดเพลง"></button>
 <main id="game" hidden>
-<div class="top"><b>MERIDIAN CITY</b><button class="ghost" id="bSnd" aria-label="เปิดปิดเสียง"></button><button class="ghost" id="bRule">กติกา</button><button class="ghost" id="bExit">ออก</button></div>
+<div class="top"><b>MERIDIAN CITY</b><button class="ghost mus" aria-label="เปิดปิดเพลง"></button><button class="ghost" id="bSnd" aria-label="เปิดปิดเสียงทั้งหมด"></button><button class="ghost" id="bRule">กติกา</button><button class="ghost" id="bExit">ออก</button></div>
 <div id="pl"></div>
 <div id="info"><span id="tm"></span><span id="rd"></span><span id="pot"></span></div>
 <div id="news"><div id="ev" aria-live="assertive" hidden></div><div id="log" aria-live="polite" hidden></div></div>
@@ -30,6 +31,7 @@
 <script src="js/online.js"></script>
 <script src="js/menu.js"></script>
 <script src="js/sound.js"></script>
+<script src="js/music.js"></script>
 <script src="js/money.js"></script>
 <script src="js/dice.js"></script>
 <script src="js/view3d.js"></script>
