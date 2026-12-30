@@ -1,0 +1,74 @@
+"""แปลงโมเดลจาก Meshy เป็น js/models.js (ต้องมี numpy, scipy, Pillow)
+   python3 tools/convert.py tower.fbx tower.png hero.glb"""
+import sys,json,struct,io,base64,os,numpy as np
+sys.path.insert(0,os.path.dirname(__file__))
+from fbx import parse
+from PIL import Image
+from scipy.spatial.transform import Rotation as Ro, Slerp
+b64=lambda a:base64.b64encode(a.tobytes() if hasattr(a,'tobytes') else a).decode()
+def webp(im,s,q=82):
+  o=io.BytesIO();im.convert('RGB').resize((s,s),Image.LANCZOS).save(o,'WEBP',quality=q,method=6);return 'data:image/webp;base64,'+b64(o.getvalue())
+def hull(P,N):
+  _,i=np.unique(np.round(P/np.ptp(P)*4000).astype(int),axis=0,return_inverse=True);i=i.ravel();h=np.zeros((i.max()+1,3));np.add.at(h,i,N);h=h[i];return h/np.maximum(np.linalg.norm(h,axis=1,keepdims=True),1e-6)
+def pack(P,N,U,I,extra={}):
+  lo,hi=P.min(0),P.max(0);sc=(hi-lo).max()
+  return dict(lo=[float(x) for x in lo],sc=float(sc),size=[float(x) for x in hi-lo],p=b64(np.round((P-lo)/sc*65535).astype('<u2')),n=b64(np.round(N*127).astype('i1')),h=b64(np.round(hull(P,N)*127).astype('i1')),u=b64(np.round(np.clip(U,0,1)*65535).astype('<u2')),i=b64(I.astype('<u2')),**extra)
+def tower(fbx,png):
+  g=[c for n in parse(fbx) if n[0]=='Objects' for c in n[2] if c[0]=='Geometry'][0];k={c[0]:c for c in g[2]}
+  V=k['Vertices'][1][0].reshape(-1,3);pi=k['PolygonVertexIndex'][1][0].astype(int);sub=lambda l,n:[c for c in k[l][2] if c[0]==n][0][1][0]
+  N=sub('LayerElementNormal','Normals').reshape(-1,3)[sub('LayerElementNormal','NormalsIndex')];U=sub('LayerElementUV','UV').reshape(-1,2)[sub('LayerElementUV','UVIndex')]
+  vi=np.where(pi<0,-pi-1,pi);C=np.hstack([V[vi],N,U*[1,-1]+[0,1]]);_,f,inv=np.unique(np.round(C,5),axis=0,return_index=True,return_inverse=True);inv=inv.ravel();C=C[f]
+  T=[];s=0
+  for e in np.where(pi<0)[0]:
+    for a in range(s+1,e):T.append((inv[s],inv[a],inv[a+1]))
+    s=e+1
+  assert len(C)<65536;print('tower verts',len(C),'tris',len(T),'size',np.ptp(V,axis=0),V.min(0));return pack(C[:,:3],C[:,3:6],C[:,6:],np.array(T),dict(tex=webp(Image.open(png),1024)))
+def hero(glb):
+  b=open(glb,'rb').read();n=struct.unpack('<I',b[12:16])[0];j=json.loads(b[20:20+n]);B=b[28+n:]
+  def acc(i):
+    a=j['accessors'][i];v=j['bufferViews'][a['bufferView']];t={5126:'<f4',5123:'<u2',5125:'<u4',5121:'u1'}[a['componentType']];c={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4,'MAT4':16}[a['type']];o=v.get('byteOffset',0)+a.get('byteOffset',0);sz=np.dtype(t).itemsize*c;st=v.get('byteStride',sz)
+    if st==sz:r=np.frombuffer(B,t,a['count']*c,o)
+    else:r=np.concatenate([np.frombuffer(B,t,c,o+k*st) for k in range(a['count'])])
+    return r.reshape(-1,c).astype(float)
+  q=j['meshes'][0]['primitives'][0];A={k:acc(v) for k,v in q['attributes'].items()};I=acc(q['indices']).reshape(-1,3).astype(int)
+  sk=j['skins'][0];J=sk['joints'];IB=acc(sk['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1);nd=j['nodes'];par={c:i for i,x in enumerate(nd) for c in x.get('children',[])}
+  bind=[(np.array(x.get('translation',[0,0,0.])),np.array(x.get('rotation',[0,0,0,1.])),np.array(x.get('scale',[1,1,1.]))) for x in nd]
+  def skin(L):
+    def W(i):
+      t,r,s=L[i];M=np.eye(4);M[:3,:3]=Ro.from_quat(r).as_matrix()*s;M[:3,3]=t;return W(par[i])@M if i in par else M
+    return np.array([(W(x)@IB[k])[:3] for k,x in enumerate(J)])
+  def sample(an,t):
+    L=list(bind)
+    for c in an['channels']:
+      s=an['samplers'][c['sampler']];X=acc(s['input']).ravel();O=acc(s['output']);i=c['target']['node'];l=list(L[i]);p=c['target']['path'];tt=np.clip(t,X[0],X[-1])
+      if p=='rotation':l[1]=Slerp(X,Ro.from_quat(O))(tt).as_quat() if len(X)>1 else O[0]
+      else:l[0 if p=='translation' else 2]=np.array([np.interp(tt,X,O[:,d]) for d in range(3)])
+      L[i]=tuple(l)
+    return L
+  name={x.get('name'):i for i,x in enumerate(nd)};hip=name['mixamorig:Hips'];out=[];clips={}
+  for an in j['animations']:
+    d=max(j['accessors'][s['input']]['max'][0] for s in an['samplers']);n=round(d*24);F=[]
+    for k in range(n):
+      L=sample(an,d*k/n);t,r,s=L[hip];L[hip]=(np.array([bind[hip][0][0],t[1],bind[hip][0][2]]),r,s);F.append(L)
+    clips[an['name']]=(d,F)
+  # ท่ายืน: ขาตรงจากท่าตั้งต้น แขนจากท่าเดินเฉลี่ย หายใจเบา ๆ
+  wk=clips['Walking'][1];F=[]
+  for k in range(24):
+    L=list(bind);b1=np.sin(k/24*2*np.pi)
+    for x,i in name.items():
+      if x and any(w in x for w in('Arm','Hand','Shoulder')):L[i]=(bind[i][0],Ro.from_quat([f[i][1] for f in wk]).mean().as_quat(),bind[i][2])
+    for x,a in(('mixamorig:Spine1',.02),('mixamorig:Head',-.025),('mixamorig:LeftArm',.04),('mixamorig:RightArm',.04)):
+      i=name[x];L[i]=(L[i][0],(Ro.from_quat(L[i][1])*Ro.from_euler('x',a*b1)).as_quat(),L[i][2])
+    F.append(L)
+  clips['Idle']=(2.4,F);meta={};fr=[]
+  for k,(d,F) in clips.items():meta[k.lower()]=[len(fr),len(F),d];fr+=[skin(L) for L in F]
+  M=np.array(fr).astype('<f4');im=j['bufferViews'][j['images'][0]['bufferView']];img=Image.open(io.BytesIO(B[im.get('byteOffset',0):][:im['byteLength']]))
+  # หาพื้นจริงของแต่ละท่า
+  P=np.c_[A['POSITION'],np.ones(len(A['POSITION']))];W=A['WEIGHTS_0'];W=W/W.sum(1,keepdims=True);JJ=A['JOINTS_0'].astype(int)
+  for k,(o,n,d) in meta.items():
+    y=[sum(W[:,c]*np.einsum('ij,ij->i',M[f][JJ[:,c],1],P) for c in range(4)) for f in range(o,o+n)];print(k,n,d,'y',np.min(y),np.max(y));M[o:o+n,:,1,3]-=np.min(y)
+  w=np.round(W*255);w[:,0]+=255-w.sum(1);print('hero verts',len(P),'tris',len(I),'frames',len(M))
+  return pack(A['POSITION'],A['NORMAL'],A['TEXCOORD_0'],I,dict(j=b64(JJ.astype('u1')),w=b64(w.astype('u1')),nj=len(J),clips=meta,m=b64(M),tex=webp(img,1024)))
+t,png,h=sys.argv[1:4]
+o='/* สร้างจาก tools/convert.py อย่าแก้มือ */\nV.model('+json.dumps(dict(tower=tower(t,png),zig=hero(h)),separators=(',',':'))+');\n'
+open(os.path.join(os.path.dirname(__file__),'../js/models.js'),'w').write(o);print(len(o))

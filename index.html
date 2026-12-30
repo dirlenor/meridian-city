@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>Meridian City</title>
+<meta name="claude:search" content="A Thai turn-based 3D property board game set in a superhero city. Two to six players or bots pick original chibi heroes that run, roll, leap, teleport or fly around a 32 tile board, buy buildings, upgrade them and collect rent. Play on one device or in online rooms with a four digit code. Dark tray with gold trim, colourful tiles with miniature buildings. Also known as เกมเศรษฐี, a tycoon board game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:ital,wght@1,800&family=Mitr:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="cv" aria-label="กระดานเกมสามมิติ"></canvas>
+<div id="fx" aria-hidden="true"></div>
+<main id="menu"></main>
+<main id="game" hidden>
+<div class="top"><b>MERIDIAN CITY</b><button class="ghost" id="bSnd" aria-label="เปิดปิดเสียง"></button><button class="ghost" id="bRule">กติกา</button><button class="ghost" id="bExit">ออก</button></div>
+<div id="pl"></div>
+<div id="info"><span id="rd"></span><span id="pot"></span></div>
+<div id="tools"><button id="vF">ทั้งกระดาน</button><button id="vR">คืนมุมเดิม</button><button id="vC">ดินปั้น</button><button id="vL">เส้น: บาง</button></div>
+<div id="log" aria-live="polite"></div>
+<div id="panel"></div>
+</main>
+<div id="fly" aria-hidden="true"></div>
+<dialog id="dlg"></dialog>
+<script src="js/data.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/online.js"></script>
+<script src="js/menu.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/money.js"></script>
+<script src="js/view3d.js"></script>
+<script src="js/game.js"></script>
+<script src="js/models.js" async></script>
+</body>
+</html>
