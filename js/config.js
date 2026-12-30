@@ -2,7 +2,7 @@
    ทุกค่าเป็นค่าทดลองจาก GDD V2 ยังไม่ผ่านการเล่นทดสอบจริง (เงินเป็นบาท เวลาเป็นมิลลิวินาที) */
 const MIN=60000;
 const CFG={
- version:6,
+ version:7,
  players:{min:2,max:4},
  music:{src:'music/daydream.mp3',volume:1},
  money:{start:100000,startOptions:[80000,100000,150000],salary:20000,pot:8000,bail:8000},
@@ -29,6 +29,10 @@ const CFG={
  arenaUp:.1,
  /* ชนะทันที: มีแลนด์มาร์กครบ landmarks แห่ง หรือครองที่ดินทุกช่องในด้านเดียวกันของกระดาน (line) */
  win:{landmarks:3,line:true},
+ /* คอมโบแกล้ง: ใช้ท่าหรือการ์ดใส่คู่แข่งสำเร็จ หรือซื้อต่อตึก = +1 และใช้ท่ากับการ์ดต่อได้อีกในเทิร์นนั้น
+    ×2 ขโมยขั้นตึก (ไม่มีให้ขโมยก็ปล้นเงิน cash)  ×3 ยึดตึกมาเป็นแลนด์มาร์กของตัวเองทันที แล้วเริ่มนับใหม่
+    คนที่โดนแกล้งคอมโบลด lose (0 = ไม่ลด) และได้การ์ดแค้น 1 ใบ ไม่ได้แกล้งใครเกิน keep เทิร์นของตัวเอง คอมโบหาย  hand = การ์ดลับที่แจกตอนเริ่มเกม */
+ combo:{cash:8000,lose:0,keep:3,hand:2},
  /* true = เพิ่มฮีโร่ชุดเดิม 8 ตัวกลับมาให้เลือก (มีแต่หน้าตา ไม่มีพลังใน V2) */
  legacyHeroes:false};
 
@@ -65,11 +69,11 @@ const SPECIAL={0:['start','เริ่ม'],3:['card','ภารกิจ'],8:[
    turns นับเทิร์นของคนที่โดนหรือคนที่ใช้, rounds นับรอบโต๊ะ */
 const HERO={
  zig:{p:{fee:.2},a:[{k:'drone'},{k:'shut',rounds:2}],u:{k:'smash',turns:6}},
- aegis:{p:{rage:20},a:[{k:'half',v:.5},{k:'mirror',turns:3,fine:8000}],u:{k:'bill',turns:3}},
+ aegis:{p:{rage:35},a:[{k:'half',v:.5},{k:'mirror',turns:3,fine:8000}],u:{k:'bill',turns:3}},
  vex:{p:{grab:true},a:[{k:'seize',v:1},{k:'flag',v:.5,turns:3}],u:{k:'raid',v:.6}},
- nova:{p:{zap:3},a:[{k:'plus',v:1},{k:'single'}],u:{k:'fate'}},
+ nova:{p:{zap:2},a:[{k:'plus',v:1},{k:'single'}],u:{k:'fate'}},
  /* duo = ค่าที่ใช้เมื่อเหลือคู่แข่งคนเดียว */
- lux:{p:{interest:.1,max:10000},a:[{k:'loan',v:10000,back:16000,turns:3},{k:'hype',v:.5,turns:3}],u:{k:'tax',v:.15,max:8000,duo:{v:.3,max:16000}}},
+ lux:{p:{interest:.1,max:10000},a:[{k:'loan',v:10000,back:16000,turns:3},{k:'hype',v:.5,turns:3}],u:{k:'tax',v:.2,max:12000,duo:{v:.3,max:16000}}},
  hex:{p:{steal:2000},a:[{k:'box',v:10000,odds:.5,max:3},{k:'swap'}],u:{k:'duel',v:10000}}};
 
 /* การ์ดภารกิจ 25 ใบ ไม่ซ้ำกัน: หยุดช่องภารกิจ เปิด CFG.draw ใบ เลือก 1 เก็บเป็นการ์ดลับหรือใช้ทันที ใช้ได้เทิร์นละใบ

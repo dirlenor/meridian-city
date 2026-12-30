@@ -24,6 +24,9 @@ const SC={
  rebound:x=>({h:'พลิกบิล!',s:`${nm(x.o)} เจ้าของ ${tn(x.t)} ต้องจ่ายให้ ${nm(x.p)} แทน`,o:x.o,m:[[x.o,-x.v],[x.p,x.v]],c:GOLD,l:'โดนพลิกบิล!',z:'swap',hit:1}),
  counter:x=>({h:'🪞 กระจกลับ!',s:`${nm(x.o)} มีการ์ดกระจกลับ สิ่งที่ ${nm(x.p)} ทำจึงไม่มีผล`,a:x.o,o:x.p,c:'#ffe27a',l:'สะท้อน!',z:'armor',hit:1}),
  lock:x=>({h:'ล็อกตึก!',s:`คู่แข่งซื้อต่อ ยึด หรือลดขั้น ${tn(x.t)} ไม่ได้ ${x.n} รอบ`,t:x.t,c:'#5cdcff',l:'🔒 ล็อกแล้ว!',z:'armor'}),
+ combo:x=>{const w=rev(x);if(x.n<2)return{h:'🔥 เริ่มคอมโบแกล้ง',s:`${nm(x.p)} ใช้ท่าหรือการ์ดต่อได้อีก${w}`,c:'#ff7a1a',z:'abil',q:1};
+  const s=x.t!=null?`${tn(x.t)} ของ ${nm(x.o)} กลายเป็นแลนด์มาร์กของ ${nm(x.p)}!`:x.v!=null?`ปล้นเงิน ${nm(x.o)}`:[x.dn!=null?`${tn(x.dn)} ของ ${nm(x.o)} ลด 1 ขั้น`:'',x.up!=null?`${tn(x.up)} ของ ${nm(x.p)} ขึ้นเป็น ${LV[S.own[x.up]?.l]}`:''].filter(Boolean).join(' · ');
+  return{h:`🔥 คอมโบ ×${x.n}! ${x.v!=null?'ปล้นเงิน':COMBO[x.n]}`,s:s+w,o:x.o,ts:[x.t,x.dn,x.up].filter(t=>t!=null),m:x.v?[[x.o,-x.v],[x.p,x.v]]:[],own:x.v==null,hit:1,c:'#ff7a1a',l:`🔥 ×${x.n}`,z:x.t!=null&&!calm?'max':'take'}},
  theft:x=>({h:'ขโมยการ์ด!',s:`${nm(x.p)} หยิบการ์ดลับของ ${nm(x.o)} ไป 1 ใบ`,o:x.o,c:RED,l:'การ์ดหาย!',z:'take',hit:1}),
  trap:x=>({h:'วางหลุมกับดัก',s:`คู่แข่งคนแรกที่เดินผ่าน ${tn(x.t)} ต้องหยุดที่นั่น`,t:x.t,l:'🕳️ กับดัก!',z:'swap'}),
  stuck:x=>({h:'ตกหลุม!',s:`${nm(x.p)} ตกหลุมของ ${nm(x.o)} เดินต่อไม่ได้ ต้องหยุดที่ ${tn(x.t)}`,t:x.t,c:'#ff5a2b',l:'🕳️ ตกหลุม!',z:'lost',v:'hit'}),
@@ -67,6 +70,7 @@ const SC={
  rain:x=>({h:'เก็บเงินฝน!',s:`${nm(x.p)} ผ่าน ${x.ts.map(tn).join(', ')}`,ts:x.ts,m:[[x.p,x.v]],c:GOLD,z:'coin',q:1}),
  keep:x=>({h:'เก็บตึกไว้',s:`${nm(x.p)} จ่ายเงินเข้ากองกลาง ${tn(x.t)} จะไม่ถูกส่งต่อ`,t:x.t,m:[[x.p,-x.v]],c:'#0b9a6b',l:'ไม่ส่งต่อ!',z:'armor'}),
  deed:x=>({h:'สลับโฉนด!',s:`${tn(x.t)} ของ ${nm(x.f)} กลายเป็นของ ${nm(x.o)}`,a:x.f,o:x.o,t:x.t,c:'#0b9a6b',l:'เจ้าของใหม่!',z:'take',own:1})};
+const rev=x=>x.g.length?` · ${x.g.map(nm).join(' และ ')} ได้การ์ดแค้น 1 ใบ`:'';
 /* เหตุการณ์ที่ต้องเล่าก่อนตัวละครขยับ */
 const first=x=>['use','push','exile','counter'].includes(x.k)||x.k==='swap'||x.k==='steal'||x.k==='lost'&&!!x.m;
 /* รวมรายการชนิดเดียวกันที่ติดกัน และแยกโฉนดเป็นทีละหลัง */
@@ -76,7 +80,9 @@ let skip=null;
 /* เล่าทั้งคิว pre = เฉพาะที่ต้องเล่าก่อนเดิน คืน true ถ้าได้เล่า */
 async function run(pre){const g=S.gid,ok=()=>S&&S.gid===g,all=(S.fxs||[]).filter(x=>x.id>seen.tell),l=pre?all.filter(first):all.filter(x=>!first(x)||!seen.pre?.includes(x.id));
  if(pre)seen.pre=l.map(x=>x.id);else seen.tell=S.fx?.id||0;const q=list(l);let any=false;
- for(const x of q){let s;try{s=SC[x.k](x)}catch(e){}/* เครื่องที่ตามไม่ทัน สถานะอาจเลยไปแล้ว ข้ามได้ */if(!s)continue;if(!any){any=true;panel(true);V.calmBoard();$('game').classList.add('telling')}if(s.ev)await intro(s.ev);else await one(x,s,ok);if(!ok())break}
+ for(const[k,x]of q.entries()){if(x.k==='combo'&&x.n<2&&any)continue;/* เล่ารวมกับฉากก่อนหน้าแล้ว */let s;try{s=SC[x.k](x);
+   /* คอมโบต่อท้ายผลของท่า: ขั้นแรกเขียนรวมในการ์ดเดียวกัน ขั้น 2–3 ฉากก่อนหน้าสั้นลงเพื่อไปดูรางวัล */
+   const n=q[k+1];if(s&&!s.ev&&n?.k==='combo'){if(n.n<2)s.s+=`<br><b>🔥 เริ่มคอมโบ</b> ใช้ท่าหรือการ์ดต่อได้อีก${rev(n)}`;else s.q=1}}catch(e){}/* เครื่องที่ตามไม่ทัน สถานะอาจเลยไปแล้ว ข้ามได้ */if(!s)continue;if(!any){any=true;panel(true);V.calmBoard();$('game').classList.add('telling')}if(s.ev)await intro(s.ev);else await one(x,s,ok);if(!ok())break}
  box().hidden=true;$('game').classList.remove('telling');if(any&&ok())seen.told=S.seq;return any}
 function timer(){let done=false,w=null;skip=()=>{done=true;w?.()};return ms=>done?null:new Promise(r=>{const t=setTimeout(r,ms);w=()=>{clearTimeout(t);r()}})}
 async function one(x,s,ok){const nap=timer(),a=s.a??x.p,ts=s.ts||(s.t!=null?[s.t]:[]),os=s.os||(s.o!=null?[s.o]:[]),c=s.c||hc(a),aim=ts.length?ts.map(t=>({t})):os.length&&(s.hit||s.os)?os.map(i=>({i})):[{i:a}],e=box();

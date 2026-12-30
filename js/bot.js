@@ -19,13 +19,14 @@ const rich=l=>top(l,j=>net(j)+S.P[j].en*200);
 const lead=j=>1+.5*Math.max(0,Math.min(1,(net(j)-net(S.turn))/60000)),own1=t=>S.own[t].o,bestOf=(l,fn)=>{const x=top(l,fn);return x==null?[0]:[fn(x),x]};
 /* โอกาสคร่าว ๆ ที่คู่แข่งของเจ้าของตึกจะมาหยุดในหนึ่งรอบ */
 const hits=t=>{let s=0;S.P.forEach((q,j)=>{if(q.out||j===own1(t))return;const d=(t-q.pos+N)%N;s+=d>=2&&d<=12?(6-Math.abs(d-7))/36:.06});return s};
-const fee=(p,j)=>S.P[j].buff.mirror?-9000:ev('bounty')?.o===j&&S.ev.at!==S.tn?EVT('bounty').v:0;
+/* คอมโบขั้นถัดไปคุ้มเท่าไร */const chain=p=>{const n=p.combo+1,up=growable(p).map(gain);return n<2?3500:n===2?6000+Math.max(0,...up)*.7:[30000,45000,120000][Math.min(2,marksOf(S.turn).length)]};
+const fee=(p,j)=>S.P[j].buff.mirror?-9000:chain(p)+(S.P[j].combo>1?3000:0)+(ev('bounty')?.o===j&&S.ev.at!==S.tn?EVT('bounty').v:0);
 const MOVE={
  drone:p=>p.cash>45000?bestOf(AIM.drone(p).tiles,t=>gain(t)*.7):[0],
  shut:p=>bestOf(AIM.shut(p).tiles,t=>rentOf(t)*hits(t)*2*lead(own1(t))+fee(p,own1(t))),
  smash:p=>bestOf(AIM.smash(p).tiles,t=>{const w=S.own[t];return(w.l?up(t)+(T[t].r[w.l]-T[t].r[w.l-1])*1.5:0)+9000*lead(w.o)+fee(p,w.o)}),
  mirror:p=>p.buff.mirror?[0]:[rivals().reduce((a,j)=>a+(S.P[j].en>=80?3500:S.P[j].en>=40?1500:0),0)],
- bill:p=>[risk(p.pos)>9000?risk(p.pos)*1.2+4000:0,rich(rivals())],
+ bill:p=>[risk(p.pos)>9000?risk(p.pos)*1.2+4000+chain(p):0,rich(rivals())],
  flag:p=>bestOf(AIM.flag(p).tiles,t=>rentOf(t)*hits(t)*1.5*(isOff(t)?0:1)+fee(p,own1(t))),
  raid:p=>bestOf(AIM.raid(p).tiles.filter(t=>p.cash-takeCost(p,t,true)>=10000),t=>worth(t)*.5+rentOf(t)*.6+fee(p,own1(t))),
  single:p=>bestOf(AIM.single(p).players,j=>4200*lead(j)+fee(p,j)),
@@ -46,7 +47,7 @@ const CS={
  hack:p=>bestOf(AIMC.hack().players,j=>Math.min(25,S.P[j].en)*180*lead(j)+fee(p,j)),theft:p=>bestOf(AIMC.theft().players,j=>4800*lead(j)+fee(p,j)),
  glue:p=>bestOf(AIMC.glue(p).tiles,t=>rivals().reduce((a,j)=>{const d=((t-S.P[j].pos)*dir(j)+N)%N;return a+(d>=1&&d<=7&&!S.P[j].lost?.8*Math.max(0,doom(j,d)):0)},0)),
  warp:p=>bestOf(AIMC.warp().players,j=>(hope(S.P[j].pos)-hope(p.pos))*1.3+fee(p,j)),
- fine:p=>bestOf(AIMC.fine().players,j=>Math.min(S.P[j].cash,15000,3000*mine(j).length)*(.8+.3*lead(j))+fee(p,j)),push:()=>[2500*free().length],
+ fine:p=>bestOf(AIMC.fine().players,j=>Math.min(S.P[j].cash,15000,3000*mine(j).length)*(.8+.3*lead(j))+fee(p,j)),push:p=>[2500*free().length+chain(p)],
  exile:p=>bestOf(AIMC.exile().players,j=>7500*lead(j)+fee(p,j)),
  raze:p=>bestOf(AIMC.raze().tiles,t=>{const l=S.own[t].l;return up(t)+(T[t].r[l]-T[t].r[l-1])*.7+(l===TOP-1&&marksOf(own1(t)).length>1?20000:0)+fee(p,own1(t))}),
  silence:p=>bestOf(AIMC.silence().players,j=>(S.P[j].en>=90?8500:S.P[j].en>=40?4500:1000)*lead(j)+fee(p,j)),
@@ -57,7 +58,7 @@ const CS={
 const worthIt=(p,id)=>{const x=CS[CARDS[id].k]?.(p)[0]||0;return x>4200||p.hand.length>=CFG.hand&&x>1800};
 function plan(p){/* ท่าและการ์ดก่อนทอย: สลับช่วงใช้สกิลกับช่วงเก็บพลังไว้ให้ไม้ตาย */
  if(skillOk(p,2)&&MOVE[HP(p).u.k](p)[0]>6500)return['skill',2];
- if(p.en>=95||ev('frenzy')||(p.tc+S.turn*5)%18<7){const l=[1,3].filter(n=>skillOk(p,n)).map(n=>[MOVE[skillOf(p,n).k]?.(p)[0]||0,n]).sort((a,b)=>b[0]-a[0]);if(l.length&&l[0][0]>3500)return['skill',l[0][1]]}
+ if(p.combo||p.en>=95||ev('frenzy')||(p.tc+S.turn*5)%18<7){const l=[1,3].filter(n=>skillOk(p,n)).map(n=>[MOVE[skillOf(p,n).k]?.(p)[0]||0,n]).sort((a,b)=>b[0]-a[0]);if(l.length&&l[0][0]>3500)return['skill',l[0][1]]}
  for(const id of ready(p))if(worthIt(p,id))return['use',id];
  return['roll']}
 /* ตีบอสเสริมเมื่อยังมีหวังล้มได้หรือขัดจังหวะท่าของมันได้ และไม่ได้กำลังจะครบพลังไม้ตาย */
