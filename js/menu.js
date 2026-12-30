@@ -1,9 +1,12 @@
 /* ---------- หน้าเมนู ---------- */
-const charCards=(on,dis=[],btn=true)=>`<div class="chars">${CK.map(k=>`<${btn?`button data-ch="${k}" ${dis.includes(k)&&k!==on?'disabled':''}`:'div'} class="char ${k===on?'on':''}">${face(k)}<span><b>${CH[k].n} <small>${CH[k].t||''}</small></b>${power(k)}</span></${btn?'button':'div'}>`).join('')}</div>`;
+const charCards=(on,dis=[])=>`<div class="chars">${CK.map(k=>`<button data-ch="${k}" ${dis.includes(k)&&k!==on?'disabled':''} class="char ${k===on?'on':''}">${face(k)}<span><b>${CH[k].n} <small>${CH[k].t||''}</small></b>${power(k)}</span></button>`).join('')}</div>`;
 const show=g=>{$('menu').hidden=g;$('game').hidden=!g};
-function home(){show(false);const sv=mem.get(SAVE);
- $('menu').innerHTML=`<div class="hero"><h1>MERIDIAN CITY</h1></div><div class="sheet"><div class="wrap"><div class="modes">${sv?`<button class="go" id="mR">เล่นต่อจากเดิม<small>${sv.mins?'เหลือ '+mmss(limitOf(sv)-sv.t)+' นาที':'รอบที่ '+ +sv.round} ตาของ ${esc(sv.P[sv.turn].name)}</small></button>`:''}<button class="${sv?'':'go'}" id="mL">เล่นเครื่องเดียวกัน<small>ส่งเครื่องวนกัน ${CFG.players.min}–${CFG.players.max} คน มีบอทให้</small></button><button id="mO">เล่นออนไลน์<small>แต่ละคนใช้เครื่องตัวเอง เข้าด้วยรหัสห้อง</small></button></div><h2>ทีมฮีโร่ พลังไม่ซ้ำกัน</h2>${charCards('',[],false)}</div></div>`;V.home();
- $('mL').onclick=setup;$('mO').onclick=()=>online();if(sv)$('mR').onclick=()=>{mode='local';S=sv;openGame()}}
+/* หน้าแรก: โลโก้ กระดาน และปุ่ม START กดแล้วค่อยเลือกวิธีเล่น */
+function home(){show(false);scrollTo(0,0);
+ $('menu').innerHTML=`<div class="front"><h1><img src="art/logo.webp" width="1200" height="657" alt="Dice Heroes"></h1><div class="pick"><button class="start" id="mS">START</button></div></div>`;V.home();$('mS').onclick=modes}
+function modes(){const sv=mem.get(SAVE),k=document.querySelector('.pick');
+ k.innerHTML=`<div class="modes">${sv?`<button class="go" id="mR">เล่นต่อจากเดิม<small>${sv.mins?'เหลือ '+mmss(limitOf(sv)-sv.t)+' นาที':'รอบที่ '+ +sv.round} ตาของ ${esc(sv.P[sv.turn].name)}</small></button>`:''}<button class="${sv?'':'go'}" id="mL">เล่นเครื่องเดียวกัน<small>ส่งเครื่องวนกัน ${CFG.players.min}–${CFG.players.max} คน มีบอทให้</small></button><button id="mO">เล่นออนไลน์<small>แต่ละคนใช้เครื่องตัวเอง เข้าด้วยรหัสห้อง</small></button></div>`;
+ $('mL').onclick=setup;$('mO').onclick=()=>online();if(sv)$('mR').onclick=()=>{mode='local';S=sv;openGame()};k.querySelector('button').focus({preventScroll:true})}
 let seats=[{name:'ผู้เล่น 1',ch:'zig'},{name:'ผู้เล่น 2',ch:'nova'},{name:'บอท LUX',ch:'lux',bot:true}],sel=0;
 const DEF={mins:CFG.time.minutes,cash:CFG.money.start,prompt:CFG.time.prompt};let opt={...DEF};
 const mmss=t=>{t=Math.max(0,Math.ceil(t/1000));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')},limitOf=s=>s.mins*MIN;
