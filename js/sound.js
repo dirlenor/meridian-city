@@ -34,12 +34,16 @@ const S1={tap:()=>tone(520,0,.06,.16,'triangle',700),
  turn:()=>{bell(880,0,.2);bell(1175,.13,.2)},bust:()=>{seqn([392,370,349],.2,.22,.26,'sawtooth');tone(330,.6,.8,.26,'sawtooth',90)},
  win:()=>{const m=[[523,0],[523,.14],[523,.28],[698,.42],[659,.66],[698,.8],[784,.94],[1047,1.16]];m.forEach(([x,t],i)=>{const d=i===7?.9:.2;tone(x,t,d,.24,'square');tone(x*1.26,t,d,.12,'triangle');tone(x/2,t,d,.22,'triangle')});for(let i=0;i<10;i++)bell(1568+Math.random()*1500,1.2+i*.09,.08)}};
 return{play(n,x){if(off||!c||c.state!=='running'||document.hidden)return;try{S1[n]?.(x)}catch(e){}},toggle(){off=!off;mem.set('fair-mute',off||null);if(!off){wake();setTimeout(()=>this.play('turn'),80)}return off},get off(){return off},names:Object.keys(S1),get state(){return c?.state}}})();
-/* ---------- เสียงพูด: ใช้เสียงอ่านภาษาไทยของเครื่องผู้เล่น (Web Speech) เครื่องที่ไม่มีเสียงไทยจะเงียบ ---------- */
-const VOICE=(()=>{const q=window.speechSynthesis;let v=null,none=false,ready=false,keep=null,T=0;
-const pick=()=>{const l=q.getVoices(),th=l.filter(x=>/^th\b/i.test(x.lang.replace('_','-')));v=th.find(x=>/premwadee|kanya|google|natural|enhanced/i.test(x.name))||th[0]||null;none=l.length>0&&!v};
-const speak=(m,vol=1)=>{const u=keep=new SpeechSynthesisUtterance(m);u.lang='th-TH';if(v)u.voice=v;u.rate=1.08;u.pitch=1.12;u.volume=vol;q.speak(u)};
+/* ---------- เสียงพูด: เสียงอ่านภาษาไทยของเครื่องผู้เล่น (Web Speech) ปรับให้แหลมเป็นเสียงเด็กผู้หญิง ----------
+   ใช้เฉพาะเสียงไทย ถ้ารายชื่อเสียงยังโหลดไม่เสร็จให้รอ ห้ามปล่อยให้เครื่องเลือกเอง เพราะจะได้เสียงอังกฤษ */
+const NUM=['ศูนย์','หนึ่ง','สอง','สาม','สี่','ห้า','หก','เจ็ด','แปด','เก้า','สิบ','สิบเอ็ด','สิบสอง'];
+const VOICE=(()=>{const q=window.speechSynthesis;let v=null,ready=false,keep=null,T=0;
+const GIRL=/kanya|narisa|premwadee|achara|google|female/i,MAN=/niwat|pattara|(^|[^e])male/i,rank=x=>(GIRL.test(x.name)?2:MAN.test(x.name)?0:1)+(/premium|enhanced|natural/i.test(x.name)?.5:0);
+const pick=()=>{try{v=q.getVoices().filter(x=>/^th([-_]|$)/i.test(x.lang)).sort((a,b)=>rank(b)-rank(a))[0]||null}catch(e){v=null}return v};
+const speak=(m,vol=1)=>{const u=keep=new SpeechSynthesisUtterance(m);u.lang='th-TH';if(v)u.voice=v;u.pitch=v&&MAN.test(v.name)?2:1.65;u.rate=1.05;u.volume=vol;q.speak(u)};
 /* iPhone ยอมให้พูดก็ต่อเมื่อเคยสั่งพูดตอนแตะจอแล้ว จึงสั่งแบบไม่มีเสียงไว้หนึ่งครั้ง */
-const wake=()=>{if(ready||SFX.off)return;ready=true;try{speak(' ',0)}catch(e){}};
+const wake=()=>{if(ready||SFX.off)return;ready=true;pick();try{speak(' ',0)}catch(e){}};
 if(q){pick();q.addEventListener?.('voiceschanged',pick);for(const e of['pointerup','keydown'])addEventListener(e,wake,true)}
-/* พูดประโยคใหม่แทนประโยคที่ค้างอยู่ รอ ms ให้เสียงเอฟเฟกต์นำก่อน */
-return{say(m,ms=0){if(!q||SFX.off||document.hidden)return;clearTimeout(T);T=setTimeout(()=>{if(none||SFX.off)return;try{const busy=q.speaking||q.pending;if(busy)q.cancel();busy?setTimeout(()=>speak(m),70):speak(m)}catch(e){}},ms)},stop(){clearTimeout(T);try{q?.cancel()}catch(e){}},get ok(){return!!q&&!none}}})();
+/* พูดประโยคใหม่แทนประโยคที่ค้างอยู่ รอ ms ให้เสียงเอฟเฟกต์นำก่อน และรอเสียงไทยโหลดได้อีกราว 1 วินาที */
+const go=(m,left)=>{if(SFX.off||document.hidden)return;if(!pick()){if(left>0)T=setTimeout(()=>go(m,left-1),200);return}try{const busy=q.speaking||q.pending;if(busy)q.cancel();T=setTimeout(()=>speak(m),busy?70:0)}catch(e){}};
+return{say(m,ms=0){if(!q||SFX.off)return;clearTimeout(T);T=setTimeout(()=>go(m,5),ms)},stop(){clearTimeout(T);try{q?.cancel()}catch(e){}},get name(){return q&&pick()?.name||''}}})();
