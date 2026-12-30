@@ -2,7 +2,7 @@
    ทุกค่าเป็นค่าทดลองจาก GDD V2 ยังไม่ผ่านการเล่นทดสอบจริง (เงินเป็นบาท เวลาเป็นมิลลิวินาที) */
 const MIN=60000;
 const CFG={
- version:4,
+ version:5,
  players:{min:2,max:4},
  music:{src:'music/daydream.mp3',volume:1},
  money:{start:100000,startOptions:[80000,100000,150000],salary:20000,pot:8000,bail:8000},
@@ -16,7 +16,7 @@ const CFG={
  sell:.5,
  buffTurns:3,
  /* การยึดตึก (VEX, HEX): maxLevel ดัชนีเลเวลสูงสุดที่ยึดได้ 2 = LV3 แลนด์มาร์กยึดไม่ได้ hold = กี่รอบที่ห้ามยึดซ้ำ */
- takeover:{maxLevel:2,hold:3},
+ takeover:{maxLevel:2,hold:3,price:1.2},/* price: หยุดที่ตึกคู่แข่ง ซื้อต่อได้ในราคามูลค่าตึกทั้งหมด × price (ทุกคน ไม่ใช้พลัง) hold ไม่มีผลกับการซื้อต่อ */
  energy:{start:0,max:100,turn:10,rentPaid:10,comeback:5,comebackAt:.25,active:40,ultimate:100},
  hand:2,
  station:{fee:10000,plus:15000,charge:40},
@@ -25,6 +25,10 @@ const CFG={
  events:{every:6,turns:{2:2,3:1,4:1},gap:2},/* เริ่มห่างกัน every เทิร์น (นับรวมทุกคน) เว้นหลังจบอย่างน้อย gap เทิร์น turns = คนละกี่เทิร์นตามจำนวนคน ลากเวลาไม่มีผล */
  /* สนามกลางโตตามเงินที่เข้ากองกลางทั้งเกม (S.fund): ถึงค่าไหนได้ขั้นนั้น (ขั้น 0 คือลานเดิม) */
  arena:[8000,18000,28000,38000],
+ /* แต่ละขั้นของสนาม มูลค่าที่ดินทั้งเมืองเพิ่มเท่านี้ (ราคาซื้อ ซื้อต่อ และค่าเช่า) ค่าอัปเกรดไม่เพิ่ม */
+ arenaUp:.1,
+ /* ชนะทันที: มีแลนด์มาร์กครบ landmarks แห่ง หรือครองที่ดินทุกช่องในด้านเดียวกันของกระดาน (line) */
+ win:{landmarks:3,line:true},
  /* true = เพิ่มฮีโร่ชุดเดิม 8 ตัวกลับมาให้เลือก (มีแต่หน้าตา ไม่มีพลังใน V2) */
  legacyHeroes:false};
 
@@ -60,13 +64,13 @@ const SPECIAL={0:['start','เริ่ม'],3:['card','ภารกิจ'],8:[
 /* ฮีโร่: p พลังติดตัว, a สกิล 2 แบบ (ใช้พลังงาน 40 เลือกใช้ทีละแบบ), u ท่าไม้ตาย (ใช้ 100)
    turns นับเทิร์นของคนที่โดนหรือคนที่ใช้, rounds นับรอบโต๊ะ */
 const HERO={
- zig:{p:{fee:.3},a:[{k:'drone'},{k:'shut',rounds:2}],u:{k:'smash',turns:6}},
+ zig:{p:{fee:.5},a:[{k:'drone'},{k:'shut',rounds:2}],u:{k:'smash',turns:6}},
  aegis:{p:{rage:20},a:[{k:'half',v:.5},{k:'mirror',turns:3,fine:8000}],u:{k:'bill',turns:3}},
  vex:{p:{grab:true},a:[{k:'seize',v:1},{k:'flag',v:.5,turns:3}],u:{k:'raid',v:.6}},
  nova:{p:{zap:5},a:[{k:'plus',v:1},{k:'single'}],u:{k:'fate'}},
  /* duo = ค่าที่ใช้เมื่อเหลือคู่แข่งคนเดียว */
- lux:{p:{interest:.05,max:5000},a:[{k:'loan',v:10000,back:16000,turns:3},{k:'hype',v:.5,turns:3}],u:{k:'tax',v:.15,max:8000,duo:{v:.3,max:16000}}},
- hex:{p:{steal:2000},a:[{k:'box',v:10000,odds:.5,max:3},{k:'swap'}],u:{k:'duel',v:10000}}};
+ lux:{p:{interest:.1,max:10000},a:[{k:'loan',v:10000,back:16000,turns:3},{k:'hype',v:.5,turns:3}],u:{k:'tax',v:.15,max:8000,duo:{v:.3,max:16000}}},
+ hex:{p:{steal:2000},a:[{k:'box',v:8000,odds:.5,max:3},{k:'swap'}],u:{k:'duel',v:10000}}};
 
 /* การ์ดภารกิจ: c หมวด (eco ทอง, tac ฟ้า, dis แดง, cri ม่วง) tac กับ dis เก็บไว้ในมือ */
 const CARDS=[

@@ -7,7 +7,7 @@ const nm=i=>esc(S.P[i].name),tn=t=>`<b>${T[t].n}</b>`,RED='#ff3148',GOLD='#ffb52
 const SC={
  buy:x=>({h:'ซื้อที่ดิน',s:`${tn(x.t)} เป็นของ ${nm(x.p)} แล้ว ใครมาหยุดต้องจ่าย ${f(rentOf(x.t))}`,t:x.t,m:[[x.p,-x.v]],l:'ซื้อแล้ว!',z:'buy',own:1}),
  up:x=>({h:x.l===TOP?'แลนด์มาร์ก!':'อัปเกรดตึก',s:`${tn(x.t)} เป็น ${LV[x.l]} ค่าเช่าใหม่ ${f(rentOf(x.t))}${x.b?.length?' ZIG ได้ค่านายหน้า':''}`,t:x.t,m:[...x.v?[[x.p,-x.v]]:[],...x.b||[]],l:LV[x.l],z:x.l===TOP&&!calm?'max':'build',own:1}),
- take:x=>({h:'ยึดตึก!',s:`${nm(x.p)} บังคับซื้อ ${tn(x.t)} จาก ${nm(x.o)}`,t:x.t,o:x.o,m:[[x.p,-x.v],[x.o,x.v]],l:'เปลี่ยนเจ้าของ!',z:'take',own:1,hit:1,v:'hit'}),
+ take:x=>({h:x.b?'ซื้อต่อจากคู่แข่ง!':'ยึดตึก!',s:`${nm(x.p)} ${x.b?'ซื้อ':'บังคับซื้อ'} ${tn(x.t)} จาก ${nm(x.o)}`,t:x.t,o:x.o,m:[[x.p,-x.v],[x.o,x.v]],l:'เปลี่ยนเจ้าของ!',z:'take',own:1,hit:1,v:'hit'}),
  sell:x=>({h:'ขายตึกใช้หนี้',s:`${nm(x.p)} ขาย ${x.ts.map(tn).join(', ')} คืนครึ่งราคา`,ts:x.ts,m:[[x.p,x.v]],l:'ขายแล้ว',z:'sell',own:1}),
  rent:x=>({h:'จ่ายค่าเช่า',s:`${nm(x.p)} หยุดที่ ${tn(x.t)} ของ ${nm(x.o)}`,t:x.t,o:x.o,m:[[x.p,-x.v],[x.o,x.v]],c:RED,l:'ค่าเช่า '+f(x.v),z:'pay'}),
  share:x=>({h:'แบ่งค่าเช่า',s:`${nm(x.o)} ปักธงที่ ${tn(x.t)} ไว้ จึงได้ส่วนแบ่ง`,a:x.o,t:x.t,o:S.own[x.t].o,m:[[S.own[x.t].o,-x.v],[x.o,x.v]],l:'แบ่งค่าเช่า!',z:'take'}),
@@ -20,6 +20,9 @@ const SC={
  lost:x=>({h:'หลุดมิติ!',s:x.m?esc(x.m):`${nm(x.p)} ตาหน้าต้องรอ 1 เทิร์น หรือจ่าย ${f(CFG.money.bail)}`,c:'#7a3fe0',l:'หลุดมิติ!',z:'lost'}),
  card:x=>{const c=CARDS[x.n];return['tac','dis'].includes(c.c)?null:{h:`การ์ด: ${c.n}`,s:c.d,m:c.k==='fund'?[[x.p,c.v]]:[],c:c.k==='fund'||c.k==='invest'||c.k==='team'?GOLD:RED,z:'card'}},
  abil:x=>({h:'ใช้พลังพื้นที่',s:`${tn(x.t)}: ${x.m||'จั่วการ์ด'}`,t:x.t,m:x.v?[[x.p,x.v]]:[],c:T[x.t].g?G[T[x.t].g]:GOLD,z:'abil',q:1}),
+ arena:x=>({h:'สนามอัปเกรด!',s:`${ARN[x.n]} ที่ดินทั้งเมืองแพงขึ้น ราคาซื้อและค่าเช่า <b>+${pcOf(x.n*CFG.arenaUp)}</b> จากราคาเริ่มต้น`,c:GOLD,arena:x.n}),
+ near:x=>({h:'ระวัง! ใกล้ชนะแล้ว',s:x.w==='lm'?`${nm(x.o)} มีแลนด์มาร์ก ${CFG.win.landmarks-1} แห่ง อีกแห่งเดียวชนะทันที`:`${nm(x.o)} ขาดแค่ ${tn(x.t)} ก็ครองทั้ง${SIDE[x.s]}และชนะทันที`,a:x.o,ts:x.w==='lm'?marksOf(x.o):[x.t],c:RED,l:x.w==='lm'?'แลนด์มาร์ก':'ขาดช่องนี้!',z:'rush'}),
+ champ:x=>({h:'ชนะทันที!',s:x.w==='lm'?`${nm(x.o)} มีแลนด์มาร์กครบ ${CFG.win.landmarks} แห่ง`:`${nm(x.o)} ครองที่ดินทั้ง${SIDE[x.s]}`,a:x.o,ts:x.l,c:GOLD,l:'🏆',z:'double',v:'cheer'}),
  /* ท่าและการ์ดใส่คู่แข่ง */
  off:x=>({h:'ตึกถูกปิด!',s:`${tn(x.t)} ของ ${nm(x.o)} เก็บค่าเช่าไม่ได้ ${x.m} รอบ`,t:x.t,o:x.o,c:RED,l:'ปิด!',z:'zap',hit:1}),
  smash:x=>({h:'ทุบตึก!',s:`${tn(x.t)} ของ ${nm(x.o)} เหลือ ${LV[x.l]} และห้ามอัปเกรดตึก ${x.n} เทิร์น`,t:x.t,o:x.o,c:'#ff5a2b',l:'ทุบ!',z:'boom',hit:1,own:1}),
@@ -65,11 +68,11 @@ async function one(x,s,ok){const nap=timer(),a=s.a??x.p,ts=s.ts||(s.t!=null?[s.t
  const to=os.filter(i=>i!==a),m=(s.m||[]).filter(q=>q[1]);
  e.className='';e.style.setProperty('--c',c);e.innerHTML=`<div class="ro">${chip(a)}${to.length||ts.length?`<i class="ar">➜</i>${ts.length&&!s.hit&&!to.length||ts.length&&s.own?ts.slice(0,3).map(t=>`<span class="tl" style="--g:${G[T[t].g]||'#f2b632'}">${T[t].n}</span>`).join(''):''}${to.map(chip).join('')}`:''}</div><h3>${s.h}</h3><p>${s.s}</p>${m.length?`<div class="am">${m.map(([i,d])=>`<span class="${d<0?'dn':'up'}">${chip(i)}${d<0?'−':'+'}${f(Math.abs(d))}</span>`).join('')}</div>`:''}<small>แตะเพื่อข้าม</small>`;
  e.hidden=false;e.onclick=()=>skip?.();
- V.focus(s.hit?[{i:a},...aim]:[...aim,...ts.length&&!s.own?[{i:a}]:[]]);if(s.v)V.act(a,s.v,1.4);
+ if(s.arena!=null){seen.arena=s.arena;if(!V.stage(s.arena))SFX.play('stage')}else V.focus(s.hit?[{i:a},...aim]:[...aim,...ts.length&&!s.own?[{i:a}]:[]]);if(s.v)V.act(a,s.v,1.4);
  if(s.hit){await nap(650);if(!ok())return;V.act(a,'cheer',.9);await orb({i:a},aim[0],c,nap);if(!ok())return;V.focus(aim)}else await nap(450);
  if(!ok())return;
  /* จังหวะที่ผลเกิด */
- SFX.play(s.z,0);e.classList.add('on');if(s.own){ts.forEach(t=>{const w=S.own[t];V.reown(t,w);if(w)seen.own[t]={...w};else delete seen.own[t]});tallies()}V.marks(tags());if(!S.ev||seen.evn===S.evn){wearNow();banner()}for(const q of aim)V.flash({...q,c,m:s.l});if(s.hit&&!calm)$('game').animate([{translate:'0'},{translate:'-7px 3px'},{translate:'6px -3px'},{translate:'-3px'},{translate:'0'}],{duration:260});
+ SFX.play(s.z,0);e.classList.add('on');if(s.own){ts.forEach(t=>{const w=S.own[t];V.reown(t,w);if(w)seen.own[t]={...w};else delete seen.own[t]});tallies()}V.marks(tags());if(!S.ev||seen.evn===S.evn){wearNow();banner()}if(s.arena!=null)V.prices(grow());else for(const q of aim)V.flash({...q,c,m:s.l});if(s.hit&&!calm)$('game').animate([{translate:'0'},{translate:'-7px 3px'},{translate:'6px -3px'},{translate:'-3px'},{translate:'0'}],{duration:260});
  for(const[i,d]of m){live[i]=(live[i]||0)+1;seen.cash[i]+=d;money(i,d)}
  await nap(Math.max(V.morphing(),(s.q?CFG.show.light:CFG.show.heavy)))}
 /* ลูกพลังพุ่งจากคนทำไปหาเป้า */

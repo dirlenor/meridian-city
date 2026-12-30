@@ -21,18 +21,20 @@ const give=(p,k,v,turns=CFG.buffTurns,x={})=>{if(v>=bv(p,k))p.buff[k]={v,till:tu
 const best=(p,k,...o)=>Math.max(bv(p,k),...o),spend=(p,k,...o)=>{if(p.buff[k]&&bv(p,k)>Math.max(0,...o))delete p.buff[k]};
 
 /* ---------- ราคา ---------- */
-const up=t=>T[t].u,worth=t=>T[t].p+S.own[t].l*up(t),sellv=t=>Math.round(worth(t)*CFG.sell);
+/* สนามยิ่งอัปเกรด ที่ดินทั้งเมืองยิ่งแพง */
+const grow=()=>1+CFG.arenaUp*arenaLv(),r100=v=>Math.round(v/100)*100,price=t=>r100(T[t].p*grow()),baseRent=(t,l)=>r100(T[t].r[l]*grow());
+const up=t=>T[t].u,worth=t=>r100((T[t].p+S.own[t].l*up(t))*grow()),sellv=t=>Math.round(worth(t)*CFG.sell);
 /* หนี้ของ LUX นับในทรัพย์สินด้วย: คนกู้ติดลบ เจ้าหนี้เป็นบวก */
 const loanOf=p=>p.buff.loan&&!S.P[p.buff.loan.by].out?p.buff.loan:null;
 const net=i=>S.P[i].cash+mine(i).reduce((a,t)=>a+worth(t),0)-(S.debt&&i===S.turn?S.debt.amt:0)-(loanOf(S.P[i])?.v||0)+S.P.reduce((a,q)=>a+(!q.out&&loanOf(q)?.by===i?q.buff.loan.v:0),0);
-const buyCost=(p,t)=>Math.round(T[t].p*(1-best(p,'buy'))),upCost=(p,t)=>Math.round(up(t)*(1-best(p,'up')));
-const takeCost=(p,t,far)=>Math.round(worth(t)*((far?HP(p).u.v:HP(p).a[0].v)||1));
+const buyCost=(p,t)=>Math.round(price(t)*(1-best(p,'buy'))),upCost=(p,t)=>Math.round(up(t)*(1-best(p,'up')));
+const takeCost=(p,t,far)=>Math.round(worth(t)*((far?HP(p).u.v:HP(p).a[0].v)||1)),buyout=t=>Math.round(worth(t)*CFG.takeover.price);
 const full=(g,i)=>T.every((x,t)=>x.g!==g||S.own[t]?.o===i);
 const limit=()=>S.mins*MIN,part=x=>S.mins>0&&S.t>=limit()*x,phaseNo=()=>S.mins?CFG.phases.filter(x=>S.t>=limit()*x.at).length-1:0,isRush=()=>part(CFG.phases.at(-1).at),isUp=()=>part(1);
 const isOff=t=>S.own[t]?.off>S.tn;
 /* ค่าเช่า = ฐาน × ครบย่าน × เหตุการณ์ × โค้งสุดท้าย × โบนัสเจ้าของ แล้วค่อยหักส่วนลดของคนจ่าย */
 const rentOf=(t,p)=>{const w=S.own[t],o=S.P[w.o];if(isOff(t))return 0;
- const r=T[t].r[w.l]*(full(T[t].g,w.o)?CFG.rent.district:1)*(isRush()?1+CFG.rush.rent:1)*(1+Math.max(alive(w.boost,o)?.v||0,alive(w.hype,o)?.v||0));
+ const r=baseRent(t,w.l)*(full(T[t].g,w.o)?CFG.rent.district:1)*(isRush()?1+CFG.rush.rent:1)*(1+Math.max(alive(w.boost,o)?.v||0,alive(w.hype,o)?.v||0));
  return Math.round(r*(1-(p?best(p,'cut'):0)))};
 /* ธงของ VEX บนตึกคนอื่น */
 const flagOf=t=>{const g=S.own[t]?.flag;return g&&!S.P[g.by].out&&alive(g,S.P[g.by])?g:null};
@@ -141,18 +143,18 @@ function openBox(p,i){const by=S.box[i];if(by==null||by===S.turn)return;delete S
 const guards=p=>{const l=[];if(!p.played&&has(p,'shield'))l.push('shield');if(skillOk(p,1,'rent'))l.push('a');return l};
 /* แบ่งค่าเช่าให้เจ้าของ และคนที่ปักธงไว้ */
 function credit(t,amt){const w=S.own[t],g=flagOf(t),x=g?Math.round(amt*g.v):0;S.P[w.o].cash+=amt-x;if(x){S.P[g.by].cash+=x;fx('share',{t,o:g.by,v:x})}return x}
-function rent(p){const i=p.pos,w=S.own[i],b=alive(p.buff.bill,p);if(isOff(i))return done(`${T[i].n} เก็บค่าเช่าไม่ได้ตอนนี้ ${p.name} รอดไป`);
+function rent(p){const i=p.pos,w=S.own[i],b=alive(p.buff.bill,p);if(isOff(i))return bid(p,`${T[i].n} เก็บค่าเช่าไม่ได้ตอนนี้ ${p.name} รอดไป`);
  /* โยนบิล: คนที่ถูกเลือกจ่ายแทนเท่าที่มี ที่เหลือ AEGIS จ่ายเอง */
- if(b&&!S.P[b.by].out){const q=S.P[b.by],amt=rentOf(i,p);if(w.o===b.by){fx('bill',{o:b.by,t:i,v:0});return done(`${p.name} โยนบิลคืนเจ้าของ ${q.name} ไม่ได้ค่าเช่า${T[i].n}`)}
-  const x=Math.min(q.cash,amt);if(x>0){q.cash-=x;credit(i,x);fx('bill',{o:b.by,t:i,v:x});const m=`${q.name} จ่ายค่าเช่าแทน ${p.name} ${f(x)}`;if(x>=amt)return done(m);say(m);return pay(p,amt-x,w.o,'rent')}}
+ if(b&&!S.P[b.by].out){const q=S.P[b.by],amt=rentOf(i,p);if(w.o===b.by){fx('bill',{o:b.by,t:i,v:0});return bid(p,`${p.name} โยนบิลคืนเจ้าของ ${q.name} ไม่ได้ค่าเช่า${T[i].n}`)}
+  const x=Math.min(q.cash,amt);if(x>0){q.cash-=x;credit(i,x);fx('bill',{o:b.by,t:i,v:x});const m=`${q.name} จ่ายค่าเช่าแทน ${p.name} ${f(x)}`;if(x>=amt)return bid(p,m);say(m);return pay(p,amt-x,w.o,'rent')}}
  if(S.phase!=='rent'&&guards(p).length){S.phase='rent';S.note=`ค่าเช่า${T[i].n} ${f(rentOf(i,p))} จะป้องกันไหม`;return}
  pay(p,rentOf(i,p),w.o,'rent')}
 /* กองกลาง: S.pot คือรางวัลที่ช่องหอรางวัล S.fund คือยอดที่เข้ากองกลางทั้งเกม ใช้อัปเกรดสนาม ไม่ลดเมื่อมีคนได้รางวัล */
-const toPot=x=>{S.pot+=x;S.fund+=x},arenaLv=()=>CFG.arena.filter(x=>S.fund>=x).length;
+const toPot=x=>{const a=arenaLv();S.pot+=x;S.fund+=x;const b=arenaLv();if(b>a){fx('arena',{n:b});news(`สนามอัปเกรดขั้น ${b} มูลค่าที่ดินทั้งเมือง +${Math.round(b*CFG.arenaUp*100)}%`)}},arenaLv=()=>CFG.arena.filter(x=>S.fund>=x).length;
 function pay(p,amt,to,kind){
  if(p.cash>=amt){p.cash-=amt;const t=p.pos,w=S.own[t];S.debt=null;
   if(kind==='rent'&&w){const o=S.P[to];fx('rent',{t,o:to,v:amt});const x=credit(t,amt);spend(p,'cut');if(alive(w.boost,o)?.v>=(alive(w.hype,o)?.v||0))delete w.boost;
-   charge(HP(o).p.grab?o:p,E.rentPaid);done(`${p.name} จ่ายค่าเช่า ${f(amt)} ให้ ${o.name}${x?` (${S.P[flagOf(t).by].name} แบ่งไป ${f(x)})`:''}`);if(maySeize(p,t)&&skillOk(p,1,'take')){S.phase='take';S.note=`ยึด${T[t].n}ของ ${o.name} ไหม`}}
+   charge(HP(o).p.grab?o:p,E.rentPaid);bid(p,`${p.name} จ่ายค่าเช่า ${f(amt)} ให้ ${o.name}${x?` (${S.P[flagOf(t).by].name} แบ่งไป ${f(x)})`:''}`);}
   else if(to>=0){S.P[to].cash+=amt;fx('repay',{o:to,v:amt});done(`${p.name} ${kind==='loan'?'ใช้หนี้':'จ่าย'} ${f(amt)} ให้ ${S.P[to].name}`)}
   else{toPot(amt);fx('fee',{v:amt});done(`${p.name} จ่าย ${f(amt)} เข้ากองกลาง`)}return}
  const all=mine(S.turn).reduce((a,t)=>a+sellv(t),p.cash);
@@ -161,17 +163,28 @@ function pay(p,amt,to,kind){
  if(S.P.filter(x=>!x.out).length<2)over()}
 /* ยึดได้: ไม่ใช่แลนด์มาร์ก ไม่ใช่หลังสุดท้ายของเจ้าของ และไม่เพิ่งถูกยึด */
 const stealable=(p,t)=>{const w=S.own[t];return !!w&&w.o!==S.P.indexOf(p)&&w.l<=CFG.takeover.maxLevel&&!(w.hold>S.tn)&&mine(w.o).length>1};
-const maySeize=(p,t,far)=>stealable(p,t)&&p.cash>=takeCost(p,t,far),roundsOn=()=>S.P.filter(x=>!x.out).length;
+/* ซื้อต่อ: ใครหยุดที่ตึกคู่แข่งก็ซื้อได้ ยกเว้นแลนด์มาร์ก เสนอหลังจบเรื่องค่าเช่า ท่ายึดกิจการของ VEX คือซื้อต่อแบบลดราคา */
+const rivalLot=(p,t)=>{const w=S.own[t];return !!w&&w.o!==S.P.indexOf(p)&&w.l<TOP},mayBuyout=(p,t)=>rivalLot(p,t)&&p.cash>=buyout(t);
+function bid(p,m){done(m);const t=p.pos;if(p.out||!(mayBuyout(p,t)||skillOk(p,1,'take')))return;S.phase='take';S.note=`ซื้อ${T[t].n}ต่อจาก ${S.P[S.own[t].o].name} ไหม`}
+const maySeize=(p,t,far)=>(far?stealable(p,t):rivalLot(p,t))&&p.cash>=takeCost(p,t,far),roundsOn=()=>S.P.filter(x=>!x.out).length;
 function claim(t){S.own[t]={o:S.turn,l:S.own[t].l,hold:S.tn+CFG.takeover.hold*roundsOn()}}
-function seize(p,t,far){const c=takeCost(p,t,far),o=S.P[S.own[t].o];p.cash-=c;o.cash+=c;const j=S.own[t].o;claim(t);fx('take',{t,o:j,v:c});say(`${p.name} ยึด${T[t].n}จาก ${o.name} จ่าย ${f(c)}`)}
+function seize(p,t,c,b){const o=S.P[S.own[t].o];p.cash-=c;o.cash+=c;const j=S.own[t].o;claim(t);fx('take',{t,o:j,v:c,b});say(`${p.name} ${b?'ซื้อต่อ':'ยึด'}${T[t].n}จาก ${o.name} จ่าย ${f(c)}`)}
 
 /* ---------- จบเกม ---------- */
-function over(){S.phase='over';S.ask=S.cards=S.debt=null;S.rank=S.P.map((_,i)=>i).sort((a,b)=>(S.P[a].out-S.P[b].out)||net(b)-net(a)||S.P[b].cash-S.P[a].cash);
- const w=S.rank[0];S.win=S.rank.filter(i=>!S.P[i].out&&net(i)===net(w)&&S.P[i].cash===S.P[w].cash);say(`${S.win.map(i=>S.P[i].name).join(' และ ')} คือแชมป์ Dice Heroes`)}
+/* ชนะก่อนหมดเวลา: แลนด์มาร์กครบ หรือครองที่ดินทั้งด้าน ด้าน s = ช่อง s*8 ถึง s*8+7 */
+const marksOf=i=>mine(i).filter(t=>S.own[t].l===TOP),lineOf=s=>T.map((_,t)=>t).filter(t=>T[t].k==='prop'&&sideOf(t)===s),lacks=(i,s)=>lineOf(s).filter(t=>S.own[t]?.o!==i);
+function champ(){const n=S.P.length;for(let k=0;k<n;k++){const i=(S.turn+k)%n;if(S.P[i].out)continue;const m=marksOf(i);if(m.length>=CFG.win.landmarks)return{i,k:'lm',l:m};if(CFG.win.line)for(let s=0;s<4;s++)if(!lacks(i,s).length)return{i,k:'line',s,l:lineOf(s)}}return null}
+/* ใครเหลืออีกก้าวเดียว: [{i, k, t ช่องที่ขาด, s}] */
+function almost(){const l=[];S.P.forEach((p,i)=>{if(p.out)return;if(marksOf(i).length===CFG.win.landmarks-1)l.push({i,k:'lm'});if(CFG.win.line)for(let s=0;s<4;s++){const x=lacks(i,s);if(x.length===1)l.push({i,k:'line',s,t:x[0]})}});return l}
+/* เรียกหลังทุกการกระทำ คืน true ถ้าจบเกม เตือนครั้งเดียวต่อเรื่องจนกว่าจะหลุดจากสภาพนั้น */
+function checkWin(){if(S.phase==='over')return true;const c=champ();if(c){fx('champ',{o:c.i,w:c.k,s:c.s,l:c.l});over(c);return true}
+ const l=almost(),id=x=>x.i+x.k+(x.s??''),old=S.near||[];for(const x of l)if(!old.includes(id(x))){fx('near',{o:x.i,w:x.k,s:x.s,t:x.t});news(`ระวัง! ${S.P[x.i].name} เหลืออีก 1 ${x.k==='lm'?'แลนด์มาร์ก':'ช่อง'}จะชนะ`)}S.near=l.map(id);return false}
+function over(by){S.phase='over';S.ask=S.cards=S.debt=null;S.rank=S.P.map((_,i)=>i).sort((a,b)=>(S.P[a].out-S.P[b].out)||net(b)-net(a)||S.P[b].cash-S.P[a].cash);
+ const w=S.rank[0];S.win=S.rank.filter(i=>!S.P[i].out&&net(i)===net(w)&&S.P[i].cash===S.P[w].cash);if(by){S.win=[by.i];S.rank=[by.i,...S.rank.filter(i=>i!==by.i)];S.winBy={k:by.k,s:by.s}}say(`${S.win.map(i=>S.P[i].name).join(' และ ')} คือแชมป์ Dice Heroes`)}
 /* ผู้ตามท้ายคนเดียว (เสมอไม่นับ) */
 const isLast=i=>{const l=S.P.map((_,k)=>k).filter(k=>!S.P[k].out);return l.length>1&&l.every(k=>k===i||net(k)>net(i))};
 function next(){const q=cur();if(!q.out){const late=S.mins?part(E.comebackAt):S.t>=5*MIN;charge(q,E.turn+(late&&isLast(S.turn)?E.comeback:0))}
- evPass();if(isUp())return over();
+ evPass();if(checkWin())return;if(isUp())return over();
  do{S.turn=(S.turn+1)%S.P.length;if(S.turn===S.first)S.round++}while(cur().out);S.tn++;
  const p=cur();S.P.forEach(o=>o.vold=0);p.tc++;p.used=p.played=0;for(const k in p.buff)if(!alive(p.buff[k],p))delete p.buff[k];mine(S.turn).forEach(t=>{const w=S.own[t];for(const k of['boost','hype'])if(w[k]&&!alive(w[k],p))delete w[k]});for(const t in S.own){const w=S.own[t];if(w.off<=S.tn)delete w.off;if(w.hold<=S.tn)delete w.hold;if(w.flag&&!flagOf(+t))delete w.flag}
  S.dbl=0;S.again=false;S.flew=0;S.phase=p.lost?'lost':'roll';S.note=p.lost?'ยังติดอยู่ในมิติ จะรอหรือจ่ายค่าเปิดประตู':`ตาของ ${p.name}`;evStart()}
@@ -236,7 +249,7 @@ const RUN={
  fate(p,j,a){ask('fate2',{n:a.n,o:j,nums:[2,3,4,5,6,7,8,9,10,11,12]},`ให้ ${S.P[j].name} เดินกี่แต้ม`,'roll')},
  fate2(p,v,a){useSkill(p,a.n,{o:a.o});back();if(!aim(p,a.o))return;give(S.P[a.o],'fate',v,null);fx('fate',{o:a.o,v});say(`${p.name} กำหนดแต้มทอยครั้งหน้าของ ${S.P[a.o].name} เป็น ${v}`)},
  flag(p,t,a){const s=skillOf(p,a.n);useSkill(p,a.n,{t});back();if(!aim(p,S.own[t].o))return;S.own[t].flag={by:S.turn,v:s.v,till:p.tc+s.turns};fx('flag',{t,o:S.own[t].o,v:s.v,n:s.turns});say(`${p.name} ปักธง${T[t].n} แบ่งค่าเช่า ${Math.round(s.v*100)}% นาน ${s.turns} เทิร์น`)},
- raid(p,t,a){useSkill(p,a.n,{t});back();if(aim(p,S.own[t].o))seize(p,t,true)},
+ raid(p,t,a){useSkill(p,a.n,{t});back();if(aim(p,S.own[t].o))seize(p,t,takeCost(p,t,true))},
  box(p,t,a){useSkill(p,a.n,{t});back();S.box[t]=S.turn;fx('boxed',{t});say(`${p.name} วางกล่องปริศนาที่${T[t].n}`)},
  swap(p,j,a){useSkill(p,a.n,{o:j});back();if(aim(p,j))swapPos(p,j)},
  /* ท้าดวล: ทอยคนละสองลูก เสมอ = คนท้าชนะ */
@@ -298,12 +311,13 @@ function act(a,v){if(!S||S.phase==='over')return false;const p=cur(),i=p.pos,t=T
  else if(a==='pick'&&ph==='ask'&&(S.ask.tiles||S.ask.players||S.ask.nums).includes(v)){const q=S.ask;S.ask=null;RUN[q.k](p,v,q)}
  else if(a==='back'&&ph==='ask'&&S.ask.from){const o=S.ask.from;S.ask=null;S.phase=o;S.note=o==='roll'?`ตาของ ${p.name}`:'เลือกอีกครั้ง'}
  else if(a==='guard'&&ph==='rent'&&guards(p).includes(v)){
-  if(v==='shield'){useCard(p,card('shield'));fx('shield',{t:i});done(`${p.name} ใช้เกราะพลังงาน ไม่เสียค่าเช่า${t.n}`)}else{skill(p,1);rent(p)}}
+  if(v==='shield'){useCard(p,card('shield'));fx('shield',{t:i});bid(p,`${p.name} ใช้เกราะพลังงาน ไม่เสียค่าเช่า${t.n}`)}else{skill(p,1);rent(p)}}
  else if(a==='yes'&&ph==='rent')rent(p);
  else if(a==='yes'&&ph==='buy'&&!S.own[i]&&p.cash>=buyCost(p,i)){const c=buyCost(p,i);p.cash-=c;spend(p,'buy');S.own[i]={o:S.turn,l:0};fx('buy',{t:i,v:c});done(`${p.name} ซื้อ${t.n}${full(t.g,S.turn)?` ครบ${GN[t.g]} ค่าเช่า ×${CFG.rent.district}`:''}`)}
  else if(a==='up'&&ph==='own'&&mayUp(p,i)){upgrade(p,i,upCost(p,i));done()}
  else if(a==='abil'&&ph==='own'&&mayAbil(i))ability(p,i);
- else if(a==='yes'&&ph==='take'&&maySeize(p,i)){useSkill(p,1,{t:i});if(aim(p,S.own[i].o))seize(p,i);done()}
+ else if(a==='yes'&&ph==='take'&&mayBuyout(p,i)){seize(p,i,buyout(i),1);done()}
+ else if(a==='skill'&&v===1&&ph==='take'&&skillOk(p,1)){useSkill(p,1,{t:i});if(aim(p,S.own[i].o))seize(p,i,takeCost(p,i));done()}
  else if(a==='no'&&['buy','own','take','wheel'].includes(ph))done(ph==='wheel'?`${p.name} จอดยานพักก่อน`:'');
  else if(a==='tile'&&ph==='wheel'&&v!==FLY&&T[v]){S.flew=1;say(`${p.name} บินไปลง${T[v].n}`);glide(p,(v-i+N)%N)}
  else if(a==='card'&&ph==='card'&&S.cards.includes(v))takeCard(p,v);
@@ -316,7 +330,7 @@ function act(a,v){if(!S||S.phase==='over')return false;const p=cur(),i=p.pos,t=T
  else if(a==='auto'&&ph==='debt'){while(S.phase==='debt')act('tile',mine(S.turn)[0])}
  else if(a==='next'&&ph==='end'){if(S.again&&!p.out&&!isUp()){S.again=false;S.phase='roll';S.note=`${p.name} ได้ทอยอีกครั้ง`}else{/* หนี้ LUX ครบกำหนดตอนจบเทิร์น */const l=loanOf(p);if(!p.out&&l&&p.tc>=l.till){delete p.buff.loan;pay(p,l.v,l.by,'loan');if(S.phase==='end'&&!p.out)next()}else next()}}
  else return false;
- return true}
+ checkWin();return true}
 /* หมดเวลาตัดสินใจ: เลือกทางปลอดภัย ไม่ซื้อ ไม่อัปเกรด */
 const safe=()=>{const p=cur();switch(S.phase){case'lost':return['stay'];case'rolled':return['go'];case'rent':return['yes'];case'card':return['card',S.cards[0]];case'discard':return['drop',p.hand.at(-1)];case'station':return['fee'];
  case'ask':return S.ask.from?['back']:['pick',S.ask.tiles[0]];case'debt':return['auto'];case'end':return['next'];case'roll':return['roll'];default:return['no']}};

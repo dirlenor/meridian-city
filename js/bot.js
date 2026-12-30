@@ -3,11 +3,14 @@ const botMove=(()=>{
 const PRI=['fund','team','invest','shield','portal','reroll','blackout','warp','hack','blast','villain','vortex'],pri=id=>PRI.indexOf(CARDS[id].k),top=(l,fn)=>l.reduce((b,x)=>b==null||fn(x)>fn(b)?x:b,null);
 /* ค่าของการหยุดช่องนี้ คิดเป็นเงินโดยประมาณ */
 const val=t=>val0(t)+(ev('rain')?.r[t]||0);
+/* ช่องนี้ทำให้ j ชนะทั้งด้านไหม และตึกคู่แข่งนี้คุ้มซื้อต่อแค่ไหน (คิดเป็นเงิน) */
+const nearWin=(j,t)=>{const l=lacks(j,sideOf(t));return CFG.win.line&&l.length===1&&l[0]===t};
+const want=(p,t)=>{const j=S.own[t].o,me=S.turn,a=lacks(me,sideOf(t)).length,b=lacks(j,sideOf(t)).length;return(nearWin(me,t)?90000:0)+(b<=1?20000:0)+(a<=2?9000:0)+T.filter((y,k)=>k!==t&&y.g===T[t].g&&S.own[k]?.o===me).length*T[t].p*.4+rentOf(t)*.7+(S.own[t].l===TOP-1&&marksOf(me).length>0?9000:0)-(buyout(t)-worth(t))};
 const val0=t=>{const p=cur(),x=T[t],w=S.own[t],c=p.cash;if(x.k==='prop'){
-  if(!w){const n=buyCost(p,t);if(c<n+8000)return 0;return x.p*.55+T.filter((y,k)=>y.g===x.g&&S.own[k]?.o===S.turn).length*x.p*.3}
-  if(w.o===S.turn)return mayUp(p,t)&&c>upCost(p,t)+15000?gain(t)*2:1500;return -rentOf(t,p)}
+  if(!w){const n=buyCost(p,t);if(c<n+8000)return 0;return (nearWin(S.turn,t)?60000:rivals().some(j=>nearWin(j,t))?25000:0)+x.p*.55+T.filter((y,k)=>y.g===x.g&&S.own[k]?.o===S.turn).length*x.p*.3}
+  if(w.o===S.turn)return mayUp(p,t)&&c>upCost(p,t)+15000?gain(t)*2:1500;return -rentOf(t,p)+(w.l<TOP&&c-rentOf(t,p)>=buyout(t)?want(p,t)*.5:0)}
  return{start:0,card:2500,stage:S.pot,wheel:9000,fix:-CFG.station.fee,bolt:-CFG.station.fee,lost:-14000}[x.k]};
-const gain=t=>(T[t].r[S.own[t].l+1]-T[t].r[S.own[t].l])*(full(T[t].g,S.own[t].o)?1.5:1);
+const gain=t=>(S.own[t].l===TOP-1?[4000,14000,90000][Math.min(2,marksOf(S.own[t].o).length)]:0)+(T[t].r[S.own[t].l+1]-T[t].r[S.own[t].l])*(full(T[t].g,S.own[t].o)?1.5:1);
 /* ค่าเฉลี่ยของการทอยจากช่องนี้ */
 const hope=pos=>{let s=0;for(let a=1;a<7;a++)for(let b=1;b<7;b++)s+=val(dest(pos,a+b));return s/36};
 const risk=pos=>{let m=0;for(let n=2;n<13;n++){const t=dest(pos,n),w=S.own[t];if(w&&w.o!==S.turn)m=Math.max(m,rentOf(t,cur()))}return m};
@@ -54,8 +57,8 @@ function choose(p){const c=p.cash,i=p.pos,a=S.ask;switch(S.phase){
  case'rolled':{const at=v=>val(dest(i,stepsOf(p,v))),s=shifts(p),b=top(Object.keys(s).map(Number),v=>at(v)-(s[v]==='skill'?2500:0)),stay=at(0);if(b!=null&&at(b)-(s[b]==='skill'?2500:0)>stay)return['shift',b];return canReroll(p)&&stay<hope(i)-1000?['reroll']:['go']}
  case'rent':{const r=rentOf(i,p),g=guards(p);if(g.includes('shield')&&r>=6000)return['guard','shield'];if(g.includes('a')&&r>=7000)return['guard','a'];return['yes']}
  case'buy':return[c-buyCost(p,i)>=8000?'yes':'no'];
- case'own':return mayUp(p,i)&&c-upCost(p,i)>=15000?['up']:mayAbil(i)?['abil']:['no'];
- case'take':return[c-takeCost(p,i)>=12000&&S.P[S.own[i].o].buff.mirror==null?'yes':'no'];
+ case'own':return mayUp(p,i)&&c-upCost(p,i)>=(S.own[i].l===TOP-1?3000:15000)?['up']:mayAbil(i)?['abil']:['no'];
+ case'take':{const x=want(p,i),need=x>=60000?0:x>=20000?6000:15000;if(skillOk(p,1)&&c-takeCost(p,i)>=Math.min(need,12000)&&S.P[S.own[i].o].buff.mirror==null)return['skill',1];return[mayBuyout(p,i)&&x>0&&c-buyout(i)>=need?'yes':'no']}
  case'wheel':return['tile',top(T.map((_,k)=>k).filter(k=>k!==FLY),val)];
  case'card':return['card',top(S.cards,x=>-pri(x))];case'discard':return['drop',top(p.hand,pri)];
  case'station':return mayPlus(p)&&(T[i].k==='fix'?c>=30000:c>=45000)?['plus']:['fee'];

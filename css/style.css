@@ -255,3 +255,5 @@ dialog button{background:var(--soft)}dialog .char{background:none;padding:6px 0}
 /* ถ้วยกับแลนด์มาร์กบนการ์ดผู้เล่น */
 #pl .p .cp{display:flex;gap:10px;margin-top:3px;overflow:visible;transform-origin:left}#pl .cp i{display:flex;align-items:center;gap:3px;font:600 14px/16px Mitr,sans-serif;font-variant-numeric:tabular-nums}#pl .p .cp svg{width:16px;height:16px;border:0;border-radius:0;background:none;fill:#f5b820}#pl .p.on .cp svg{fill:#b87700}#pl .cp .lm svg{fill:#b48bff}#pl .p.on .cp .lm svg{fill:#7a3fe0}#pl .cp .no{opacity:.5}#pl .out .cp{display:none}
 @media(max-width:859px){#pl:is(.n2,.n4) .p .cp{position:absolute;right:8px;top:6px;gap:6px;margin:0;transform-origin:right}#pl:is(.n2,.n4) .p>span>span:first-child{padding-right:70px}}
+@media(max-width:859px){#pl:is(.n2,.n4) .p>span>span:first-child{padding-right:86px}}
+#pl .cp{white-space:nowrap}
