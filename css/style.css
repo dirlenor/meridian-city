@@ -63,13 +63,11 @@ select,.code{height:44px;border:0;border-radius:10px;background:#fff;color:var(-
 .p.on{background:#fff;color:var(--ink);box-shadow:0 0 0 3px var(--sun)}.p.out{opacity:.45}
 .p em{display:none;font-style:normal}
 #info{display:flex;gap:6px;font-size:14px}#info span{background:var(--deep);border-radius:8px;padding:1px 8px}
-#tools{display:flex;gap:6px;justify-content:center;margin-top:auto}
-#tools button{background:var(--deep);color:#fff;font-size:13px;padding:4px 9px;font-weight:400;white-space:nowrap}
 dialog{border:0;border-radius:20px;padding:20px;max-width:min(480px,92vw);color:var(--ink);background:#fff;max-height:86vh;overflow:auto}
 dialog::backdrop{background:#2a0514b3}dialog h2{font-size:26px}dialog li{margin-block:6px}dialog ul{padding-left:20px}
 dialog table{width:100%;border-collapse:collapse}dialog td{padding:5px 0;border-bottom:1px solid #f0cdd8}dialog td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 dialog button{background:var(--soft)}dialog .char{background:none;padding:6px 0}
-@media(min-width:860px){#game{padding:16px}#pl{width:250px;grid-template-columns:1fr}.p{grid-template-columns:52px 1fr;padding:7px 10px;font-size:15px}.p svg{width:52px;height:52px}.p em{display:block;opacity:.8;font-size:13px}.p b{font-size:19px}#tools{position:absolute;left:16px;bottom:16px}}
+@media(min-width:860px){#game{padding:16px}#pl{width:250px;grid-template-columns:1fr}.p{grid-template-columns:52px 1fr;padding:7px 10px;font-size:15px}.p svg{width:52px;height:52px}.p em{display:block;opacity:.8;font-size:13px}.p b{font-size:19px}}
 /* แผงซ้ายแบบย่อ: จอแคบหรือเตี้ย หรือมี 4 คนขึ้นไป (กดการ์ดเพื่อดูพลังเต็ม) */
 @media(min-width:860px) and (max-width:1199px),(min-width:860px) and (max-height:640px){#pl{width:190px}.p em{display:none}.p{grid-template-columns:40px 1fr;padding:5px 9px}.p svg{width:40px;height:40px}.p b{font-size:17px}}
 @media(min-width:860px){#pl:has(.p:nth-child(4)){width:190px}#pl:has(.p:nth-child(4)) em{display:none}#pl:has(.p:nth-child(4)) .p{grid-template-columns:40px 1fr;padding:5px 9px}#pl:has(.p:nth-child(4)) svg{width:40px;height:40px}#pl:has(.p:nth-child(4)) b{font-size:17px}}
@@ -117,7 +115,7 @@ dialog button{background:var(--soft)}dialog .char{background:none;padding:6px 0}
 #mid.in header h2{animation:midh .5s .22s both}@keyframes midh{0%{transform:scale(2.2);opacity:0}70%{transform:scale(.94);opacity:1}}#mid.in .bd>*{animation:pop .35s .42s both}
 .tb{display:none;position:sticky;top:0;height:6px;background:#e4e6f5}.tb::after{content:"";display:block;height:100%;width:calc(var(--left,1)*100%);background:#e0460f;transition:width .25s linear}.timed #mid:not(.view) .tb{display:block}
 /* ---------- ปุ่มลูกเต๋ามุมขวาล่าง ---------- */
-#act{display:flex;justify-content:flex-end;align-items:flex-end;gap:10px;min-height:132px}
+#act{margin-top:auto;display:flex;justify-content:flex-end;align-items:flex-end;gap:10px;min-height:132px}
 #act .sk{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:end}#act .sk button{padding:5px 6px;font-size:14px;line-height:1.2;min-height:50px;box-shadow:0 3px 0 #0006}#act .sk button:disabled{opacity:1;filter:saturate(.35) brightness(.72)}
 .dicebtn,.endbtn{flex:none;position:relative;width:136px;height:132px;padding:0;border-radius:32px;background:none!important;color:#fff}
 .dicebtn img{display:block;width:100%;height:104px;object-fit:contain;filter:drop-shadow(0 6px 10px #000b);animation:bob 1.5s ease-in-out infinite}@keyframes bob{0%,100%{transform:none}35%{transform:translateY(-8px) rotate(-5deg)}65%{transform:translateY(-3px) rotate(4deg)}}
@@ -127,7 +125,7 @@ dialog button{background:var(--soft)}dialog .char{background:none;padding:6px 0}
 .timed .dicebtn::after,.timed .endbtn::after{content:"";position:absolute;left:10%;right:10%;bottom:-6px;height:6px;border-radius:3px;background:linear-gradient(90deg,#ff6a2b calc(var(--left,1)*100%),#ffffff40 0)}.timed .endbtn::after{bottom:-14px}
 #act .wait{margin:0;display:flex;align-items:center;gap:8px;background:var(--deep);border-radius:16px;padding:7px 14px 7px 8px;font-size:16px}#act .wait svg{width:40px;height:40px;border-radius:50%;border:2px solid var(--c);background:#fff}
 @media(min-width:860px){#news{position:absolute;top:16px;left:50%;translate:-50% 0;width:min(520px,calc(100vw - 560px))}#act{position:absolute;right:20px;bottom:20px}#act .sk{width:300px}#act .sk button{font-size:15px}.dicebtn{width:188px;height:180px}.dicebtn img{height:146px}.dicebtn b{font-size:27px}.endbtn{width:188px;height:88px}#mid{width:460px;top:52%}#mid.low{bottom:20px;top:auto;width:560px}#ev b{font-size:40px}}
-@media(max-width:859px){#pl .rk{left:-4px;top:-4px;min-width:17px;height:17px;font-size:11px;line-height:17px}#tools button{font-size:12px;min-height:34px;padding:2px 8px}}
+@media(max-width:859px){#pl .rk{left:-4px;top:-4px;min-width:17px;height:17px;font-size:11px;line-height:17px}}
 .endbtn b{-webkit-text-stroke:0;color:var(--ink)}
 /* จอเตี้ย: ย่อแถบเหตุการณ์และหัวการ์ด ปุ่มติดขอบล่างของการ์ดเสมอ */
 #mid{pointer-events:auto}#mid .b{position:sticky;bottom:0;background:#fff;padding-top:2px}

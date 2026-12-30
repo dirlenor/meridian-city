@@ -1,7 +1,3 @@
-$('vF').onclick=()=>$('vF').textContent=V.follow()?'กล้อง: ตามเกม':'กล้อง: นิ่ง';
-$('vR').onclick=()=>V.reset();
-$('vC').onclick=()=>$('vC').textContent=V.clay()?'ลงสี':'ดินปั้น';
-$('vL').onclick=()=>$('vL').textContent='เส้น: '+['ไม่มี','บาง','กลาง','หนา'][V.line()];
 function openGame(){show(true);shown={};seen={roll:S.rollId,mv:S.mv?.id,over:0,fx:S.fx?.id,evn:S.ev?S.evn:-1,rush:isRush(),up:isUp()};clk=now();S.P.forEach((p,i)=>shown[i]=p.pos);seen.cash=S.P.map(p=>p.cash);disp=[...seen.cash];live={};for(const k in goalCash)delete goalCash[k];$('fly').textContent='';seen.seq=S.seq;seen.own=JSON.parse(JSON.stringify(S.own));seen.turn=-1;seen.ph=S.phase;seen.out=S.P.filter(p=>p.out).length;seen.lost=S.P.filter(p=>p.lost).length;V.mode('game');V.people(S.P.map(p=>p.ch));V.setDice(S.dice);busy=false;scrollTo(0,0);if($('dlg').open)$('dlg').close();sync()}
 const toks=()=>V.place(S.P.map((p,i)=>shown[i]),S.turn,S.P.map(p=>p.out));
 const READ=2700;/* การ์ดกลางจอต้องค้างอย่างน้อยเท่านี้ (มิลลิวินาที) */
