@@ -259,7 +259,7 @@ let morphEnd=0,spotI=0;
 const cup=(o,k,wait=0)=>{const q={o,on:false,m:mat([0,0,0]),tint:hex(CH[k].c),born:performance.now()+wait,u:null,s:0};props.add(q);return q};
 function badges(own,ps){for(let i=0;i<N;i++){const w=own[i],k=w&&ps[w.o].ch,full=w?.l===3,n=w&&!full?w.l+1:0,b=bad[i]??={k:null,c:[],big:null,mt:0},drop=()=>{b.c.forEach(q=>props.delete(q));b.c=[]};
   if(b.k!==k){drop();b.k=k;if(b.big)props.delete(b.big);b.big=null;b.mt=0}
-  if(full){if(!b.big){b.big=cup('citadel',k);if(b.c.length&&!calm&&mode==='game'){b.mt=performance.now();b.boom=0;b.big.on=false;morphEnd=b.mt+MO[3]*1000;spotI=i;cut('spot');look('home',MO[3]*1000+350)}else drop()}continue}
+  if(full){if(!b.big){b.big=cup('citadel',k);if(b.c.length&&!calm&&mode==='game'){b.mt=performance.now();b.boom=0;b.big.on=false;morphEnd=b.mt+MO[3]*1000;spotI=i;cut('spot');look('home',MO[3]*1000+900)}else drop()}continue}
   if(b.big){props.delete(b.big);b.big=null;b.mt=0;drop()}
   while(b.c.length>n)props.delete(b.c.pop());while(b.c.length<n)b.c.push(cup('trophy',k,b.c.length*110))}}
 /* ท่าโผล่จากพื้น: คืน [ความสูงที่ลอย, ขนาด, ยุบตัว, มุมหมุน] */
@@ -270,7 +270,7 @@ function cups(dt){const now=performance.now(),e=1-Math.exp(-dt*9);for(let i=0;i<
   const[sz,at]=CUP[b.c.length-1];b.c.forEach((q,j)=>{const[x,z]=at[j];if(!q.u||calm){q.u=[x,z];q.s=sz}else{q.u[0]+=(x-q.u[0])*e;q.u[1]+=(z-q.u[1])*e;q.s+=(sz-q.s)*e}
    const t=calm?1:Math.min(1,(now-q.born)/1150);q.on=t>0;if(!q.on)return;const[up,k,sq,r]=rise(t);set(q,q.u[0],q.u[1],up*.75,q.s*k,sq,r);q.glow=t<1?up*.5:0})}}
 /* เลเวลเต็ม: ถ้วยหลอมเป็นลูกพลังงาน (orb, heat) แล้วลูกนั้นคลี่ออกเป็นหอ สองโมเดลสลับกันตอนเป็นลูกกลมเหมือนกันพอดี จึงต่อเนื่อง */
-function morph(b,t,set,c,co,si){const[A,B,E,Z]=MO,q=b.big,lift=ramp(t,0,A)*.62,spin=t<B?t*t*6:B*B*6+(1-Math.pow(1-Math.min(1,(t-B)/(Z-B)),3))*(Math.PI*2*Math.ceil(B*B*6/(Math.PI*2)+1)-B*B*6);
+function morph(b,t,set,c,co,si){const[A,B,E,Z]=MO,q=b.big,lift=ramp(t,0,A)*.75,spin=t<B?t*t*6:B*B*6+(1-Math.pow(1-Math.min(1,(t-B)/(Z-B)),3))*(Math.PI*2*Math.ceil(B*B*6/(Math.PI*2)+1)-B*B*6);
  if(t<B){const u=ramp(t,.1,A),n=b.c.length;b.c.forEach((g,j)=>{const w=j/n*Math.PI*2+t*t*6,r=.34*(1-u)*ramp(t,0,.3),x=g.u[0]*(1-ramp(t,0,.3)),z=g.u[1]*(1-ramp(t,0,.3));g.on=t<A||j===0;g.heat=ramp(t,.25,A);g.orb=ramp(t,A-.1,B);g.glow=0;
    set(g,x+Math.sin(w)*r,z+Math.cos(w)*r+BIGZ*u,lift,g.s*(1-u*.25)+(j===0?ramp(t,A-.05,B)*.42:0),1,spin)})}
  else{if(!b.boom){b.boom=1;b.kk=b.c[0]?b.c[0].s*.75+.42:.68;b.c.forEach(g=>props.delete(g));b.c=[];shine(c.bx+BIGZ*si,c.bz+BIGZ*co,.46,Y,1.7,q.tint)}
@@ -301,7 +301,7 @@ function aim(){const[x0,y0,x1,y1]=region(),w=innerWidth,h=innerHeight,rw=x1-x0,r
  if(mode==='game'&&w>=860){const z=Math.min(...[$('pl'),$('pot')].map(e=>{const a=e.getBoundingClientRect();return(w/2-a.right-6+.89*Math.max(0,(y0+y1)/2-a.bottom))/9.03}));all=Math.min(all,Math.max(z,all*.7))}
  goal.ox=(x0+x1)/w-1;goal.oy=1-(y0+y1)/h;const s=mode==='game'&&follow&&!hits.length?shot:'home';
  if(s==='dice'){goal.zoom=Math.min(rw/5.6,rh/4.9);goal.x=goal.z=0;goal.y=.55}
- else if(s==='spot'){const c=C[spotI];goal.zoom=Math.min(all*(w<860?3:2.3),rh/3.4);goal.x=c.bx;goal.z=c.bz;goal.y=.7}
+ else if(s==='spot'){const c=C[spotI];goal.zoom=Math.min(all*(w<860?4.2:3.6),rh/3.2);goal.x=c.bx;goal.z=c.bz;goal.y=.8}
  else if(s==='walk'&&k){goal.zoom=Math.min(all*(w<860?2.1:1.7),rh/4);goal.x=k.a[0]+(k.b[0]-k.a[0])*k.t;goal.z=k.a[1]+(k.b[1]-k.a[1])*k.t;goal.y=.7}
  else{goal.zoom=all;goal.x=goal.z=0;goal.y=-2/* ฝั่งใกล้ดูใหญ่กว่า จึงมองต่ำลงให้กระดานอยู่กลางกรอบ */}
  if(user){goal.zoom=user.z;goal.x=user.x;goal.z=user.y}return s}
@@ -309,10 +309,13 @@ function moveCam(t,dt){if(next&&t>=next.at)cut(next.s);if(!pt.size&&Math.abs(vy)
  const s=aim();if(calm||frame.snap){Object.assign(view,goal);for(const k in vl)vl[k]=0;if(back){yaw=YAWH;pitch=PIT0;back=false}frame.snap=0;return}
  const T=user?.07:s==='dice'||s==='spot'?.42:s==='walk'?.36:.62;for(const k of['x','y','z','ox','oy'])view[k]=damp(k,view[k],goal[k],T,dt);view.zoom=Math.exp(damp('zoom',Math.log(view.zoom),Math.log(goal.zoom),T,dt));
  if(back){const g=nearYaw();yaw=damp('yaw',yaw,g,.6,dt);pitch=damp('pit',pitch,PIT0,.6,dt);if(Math.abs(g-yaw)+Math.abs(PIT0-pitch)+Math.abs(vl.yaw)+Math.abs(vl.pit)<.001){yaw=YAWH;pitch=PIT0;back=false}}else vl.yaw=vl.pit=0}
+/* ระหว่าง morph ตัวละครบนช่องนั้นขยับไปข้าง ๆ ไม่ให้บัง (เฉพาะสองด้านใกล้กล้อง ซึ่งตัวละครยืนหน้าตึก) */
+let asideU=0;const aside=k=>{const c=C[spotI],m=c.dir===0?[-.95,.1]:c.dir===1?[.1,-.95]:null;if(!m||Math.abs(k.b[0]-c.lx)>.5||Math.abs(k.b[1]-c.lz)>.5)return[0,0];return[m[0]*asideU,m[1]*asideU]};
 function frame(t){requestAnimationFrame(frame);if(document.hidden||!gl||gl.isContextLost())return;if(mode==='off')return;const dt=Math.min(.1,(t-last)/1000);last=t;
  const q=Math.min(2,devicePixelRatio||1),w=Math.round(innerWidth*q),h=Math.round(innerHeight*q);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
  moveCam(t,dt);prep(t);cups(dt);
- let cp=null;toks.forEach((k,i)=>{k.t=Math.min(1,k.t+dt/k.dur);const u=k.t,x=k.a[0]+(k.b[0]-k.a[0])*u,z=k.a[1]+(k.b[1]-k.a[1])*u,far=Math.hypot(k.b[0]-k.a[0],k.b[1]-k.a[1])>.3,on=i===curT&&mode==='game',mv=far&&u<1;if(mv)k.go=t;const go=!calm&&(mv||far&&t-(k.go||-999)<90&&k.m.st!=='warp');
+ {const on=morphEnd-performance.now()>-650&&mode==='game'&&!calm?1:0;asideU+=(on-asideU)*(1-Math.exp(-dt*7));if(!on&&asideU<.002)asideU=0}
+ let cp=null;toks.forEach((k,i)=>{k.t=Math.min(1,k.t+dt/k.dur);const u=k.t,sd=asideU?aside(k):[0,0],x=k.a[0]+(k.b[0]-k.a[0])*u+sd[0],z=k.a[1]+(k.b[1]-k.a[1])*u+sd[1],far=Math.hypot(k.b[0]-k.a[0],k.b[1]-k.a[1])>.3,on=i===curT&&mode==='game',mv=far&&u<1;if(mv)k.go=t;const go=!calm&&(mv||far&&t-(k.go||-999)<90&&k.m.st!=='warp');
   if(mv){let d=Math.atan2(k.b[0]-k.a[0],k.b[1]-k.a[1])-k.r;d=Math.atan2(Math.sin(d),Math.cos(d));k.r+=d*Math.min(1,dt*16)}else if(!go){let d=yaw-k.r;d=Math.atan2(Math.sin(d),Math.cos(d));k.r+=d*Math.min(1,dt*7)}
   k.m.on=!k.out;if(k.out)return;k.m.pose(x,Y+.02,z,k.r,go,mv?u:0,t,dt,on?1.12:1,on);if(on)cp=[x,k.m.m[13],z]});
  arrow.on=!!cp;if(cp)arrow.set(cp[0],cp[1]+1.45+Math.sin(t/220)*.07,cp[2],t/700);
