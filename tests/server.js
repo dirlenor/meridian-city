@@ -1,0 +1,22 @@
+/* ทดสอบเซิร์ฟเวอร์จริงผ่าน HTTP: ไฟล์ ห้อง ส่งสด กันข้อมูลเก่าทับ จำกัดขนาด และเปิดใหม่แล้วห้องไม่หาย */
+const{spawn}=require('child_process'),fs=require('fs'),os=require('os'),path=require('path'),http=require('http'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'dh-'));let bad=0,n=0,pr,url;
+const eq=(a,b,m)=>{n++;if(JSON.stringify(a)!==JSON.stringify(b)){bad++;console.log('ผิด',m,JSON.stringify(a),'ต้องเป็น',JSON.stringify(b))}},wait=ms=>new Promise(r=>setTimeout(r,ms));
+const up=()=>new Promise(r=>{pr=spawn(process.execPath,[path.join(__dirname,'../server.js')],{env:{...process.env,PORT:'0',HOST:'127.0.0.1',DATA:dir}});pr.stderr.on('data',d=>console.log(String(d)));pr.stdout.on('data',d=>{url=/http:\S+/.exec(d)[0];r()})}),down=()=>new Promise(r=>{pr.on('close',r);pr.kill('SIGTERM')});
+const api=async(op,p,data,h={'content-type':'application/json'})=>{const r=await fetch(url+'/api',{method:'POST',headers:h,body:JSON.stringify({op,path:p,data})});return[r.status,(await r.json()).v]};
+const raw=(p,h={})=>new Promise(r=>http.get(url,{path:p,headers:h},x=>{const b=[];x.on('data',d=>b.push(d));x.on('end',()=>r({s:x.statusCode,h:x.headers,b:Buffer.concat(b)}))}));
+const g=(gid,seq,x)=>({stage:'play',seq,s:JSON.stringify({gid,seq,x})});
+(async()=>{await up();
+ let r=await raw('/');eq([r.s,r.h['content-type'],/START|menu/.test(r.b)],[200,'text/html; charset=utf-8',true],'หน้าแรก');
+ r=await raw('/js/config.js',{'accept-encoding':'gzip'});eq([r.s,r.h['content-encoding']],[200,'gzip'],'บีบอัด');eq((await raw('/js/config.js',{'if-none-match':r.h.etag})).s,304,'ไม่โหลดซ้ำ');
+ r=await raw('/music/daydream.mp3',{range:'bytes=10-19'});eq([r.s,r.b.length,r.h['content-range'].slice(0,12)],[206,10,'bytes 10-19/'],'เพลงเป็นช่วง');
+ for(const p of['/server.js','/package.json','/.git/config','/js/../server.js','/js/%2e%2e/server.js','/js/..%2fserver.js','/data/rooms.json','/tests/rules.js','/CLAUDE.md','//'])eq((await raw(p)).s>=400,true,'ห้ามอ่าน '+p);
+ const R='mrooms/1234';eq(await api('get',R),[200,null],'ยังไม่มีห้อง');eq((await api('update',R,{a:1}))[0],404,'แก้ห้องที่ไม่มี');await api('set',R,{stage:'lobby',mins:20});await api('update',R,{mins:30});eq(await api('get',R),[200,{stage:'lobby',mins:30}],'สร้างและแก้ห้อง');
+ await api('set',R+'/players/a',{name:'เอ',at:1});await api('set',R+'/players/b',{name:'บี',at:2});await api('update',R+'/players/b',{ch:'zig'});eq(await api('list',R+'/players'),[200,[['a',{name:'เอ',at:1}],['b',{name:'บี',at:2,ch:'zig'}]]],'ผู้เล่น');
+ const got=[],es=http.get(url+'/api/live?room=1234',x=>x.on('data',d=>String(d).split('\n').filter(l=>l.startsWith('data: ')).forEach(l=>got.push(JSON.parse(l.slice(6))))));es.on('error',()=>{});await wait(150);eq([got[0]?.room.mins,got[0]?.players.length],[30,2],'เปิดฟังได้ของล่าสุดทันที');
+ await api('delete',R+'/players/b');await api('set',R,g('x',5,'ก'));await wait(100);eq([got[1],got[2]?.room.seq],[{players:[['a',{name:'เอ',at:1}]]},5],'ส่งสดทันที');
+ await api('set',R,g('x',4,'เก่า'));await api('set',R,g('x',5,'ซ้ำ'));eq(JSON.parse((await api('get',R))[1].s).x,'ก','ของเก่าไม่ทับ');await api('set',R,g('x',6,'ใหม่'));await api('set',R,g('y',1,'เกมใหม่'));eq(JSON.parse((await api('get',R))[1].s).x,'เกมใหม่','เกมใหม่ทับได้');
+ for(let i=0;i<7;i++)await api('set',`${R}/players/p${i}`,{});eq((await api('set',R+'/players/z',{}))[0],409,'ห้องเต็ม');
+ for(const p of['mrooms/12','mrooms/1234/x','users/1',R+'/players/__proto__',''])eq((await api('set',p,{}))[0],400,'path ผิด '+p);eq((await api('set',R,null))[0],400,'ข้อมูลผิด');eq((await api('set',R,{x:'ก'.repeat(40000)}))[0],413,'ใหญ่เกิน');eq((await api('get',R,0,{'content-type':'text/plain'}))[0],415,'เว็บอื่นยิงเข้ามาไม่ได้');
+ await down();await up();eq([JSON.parse((await api('get',R))[1].s).x,(await api('list',R+'/players'))[1].length],['เกมใหม่',8],'เปิดใหม่ห้องไม่หาย');
+ const l=await Promise.all(Array.from({length:260},()=>api('get',R)));eq(l.some(x=>x[0]===429),true,'จำกัดความถี่');
+ await down();fs.rmSync(dir,{recursive:true});console.log(`เซิร์ฟเวอร์ ${n} ข้อ ผิด ${bad}`);process.exit(bad?1:0)})().catch(e=>{console.log(e);pr?.kill();process.exit(1)});

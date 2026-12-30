@@ -135,5 +135,5 @@ $('bExit').onclick=()=>{const d=dialog(`<h2>ออกจากเกม</h2><p>$
 /* ---------- เริ่ม ---------- */
 window.claude?.hot?.snapshot?.(()=>({S:mode==='local'&&S?(lapse(),S):null,room,seats,opt}));
 async function start(d={}){if(!V.ok){$('menu').innerHTML='<div class="sheet"><div class="wrap"><h2>เครื่องนี้แสดงภาพ 3D ไม่ได้</h2><p>ลองเปิดด้วยเบราว์เซอร์รุ่นใหม่ หรือเล่นเวอร์ชัน 2D แทน</p></div></div>';return}d=d||{};if(d.seats)seats=d.seats.filter(x=>CK.includes(x.ch));if(seats.length<2)seats=[{name:'ผู้เล่น 1',ch:'zig'},{name:'บอท LUX',ch:'lux',bot:true}];if(d.opt)opt={...DEF,...d.opt};home();
- if(d.S?.v===CFG.version){S=d.S;openGame()}else{const c=d.room||mem.get('mc-room');if(c)try{await getDb();const r=await db.doc('mrooms/'+c).get();if(r.exists&&!S&&!room&&$('mL'))join(c)}catch(e){}}}
+ if(d.S?.v===CFG.version){S=d.S;openGame()}else{const c=d.room||mem.get('mc-room');if(c)try{await getDb();const r=await db.doc('mrooms/'+c).get();if(r.exists&&!S&&!room&&($('mS')||$('mL')))join(c)}catch(e){}}}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
