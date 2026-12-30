@@ -48,7 +48,7 @@
 
 - เพิ่มหรือแทนทีละตัว: `python3 tools/convert.py island=island.glb@2048` ลบ: `python3 tools/convert.py -island` ตัวอื่นใน `models.js` คงเดิม (ต้องมี numpy, Pillow และ scipy ถ้ามีกระดูก) จำกัด 65,535 จุดต่อโมเดล
 - `V.model()` รับโมเดล, `zigHero()` ผสมท่า idle, walking, running, `boneMix()` คำนวณกระดูก
-- ลูกเต๋า `die` เป็นหน้าเปล่า จุดแต้มวาดใน `mkDie()` ให้ตรงกับ `dieSet()` ห้ามใช้จุดจาก texture
+- ลูกเต๋า `die` เป็นหน้าเปล่า จุดแต้มวาดใน `pips()` ของ shader ให้ตรงกับ `dieSet()` ห้ามใช้จุดจาก texture
 - พลัง Zig: `p.rsv = {t, left}` คือช่องที่จอง, `p.vold` คือกำลังแปลงร่าง
 
 ## ข้อจำกัดตอนนี้

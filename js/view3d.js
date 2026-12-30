@@ -112,8 +112,10 @@ function drawAtlas(){const c=document.createElement('canvas');c.width=1536;c.hei
  send();document.fonts&&document.fonts.load('600 40px Mitr','กข1').then(send,()=>{})}
 /* ลูกเต๋า */
 const PV=[[],[[0,0]],[[-1,-1],[1,1]],[[-1,-1],[0,0],[1,1]],[[-1,-1],[1,-1],[-1,1],[1,1]],[[-1,-1],[1,-1],[-1,1],[1,1],[0,0]],[[-1,-1],[1,-1],[-1,0],[1,0],[-1,1],[1,1]]];
-/* ตัวเต๋าเป็นโมเดล die (หน้าเปล่า) จุดแต้มวาดด้วยโค้ดจึงตรงกับแต้มเสมอ body = เต๋าสำรองระหว่างรอโหลด */
-function mkDie(){const m=new Mesh();m.body=new Mesh();m.body.add(RB([DS,DS,DS],DS*.27,6),'#ffffff',[0,0,0],1,undefined,-4).up();m.prop={o:'die',on:false,m:m.m,gloss:1};props.add(m.prop);[[1,1,1],[6,1,-1],[2,2,1],[5,2,-1],[3,0,1],[4,0,-1]].forEach(([v,ax,s])=>PV[v].forEach(([a,b])=>{const p=[0,0,0],z=[v===1?.28:.19,v===1?.28:.19,v===1?.28:.19].map(x=>x*DS);p[ax]=s*DS*.488;p[(ax+1)%3]=a*DS*.23;p[(ax+2)%3]=b*DS*.23;z[ax]=DS*.06;m.add(SPH,'#1d2150',p,z,undefined,-4)}));/* จุดแต้มไม่มีเส้นขอบ ไม่อย่างนั้นเส้นจะทะลุผิวเต๋าเป็นจุดเปรอะ */for(let i=0;i<m.d.length;i+=A)m.d[i+6]=m.d[i+7]=m.d[i+8]=0;return m.up()}
+/* ตัวเต๋าเป็นโมเดล die (หน้าเปล่า) จุดแต้มวาดใน pips() ของ shader ตามตำแหน่งเดียวกับ PV ด้านล่าง จึงตรงกับแต้มเสมอ
+   คืน Mesh ว่างไว้ถือตำแหน่ง body = เต๋าสำรองระหว่างรอโหลด และเป็นไส้ในหลังโหลดเสร็จ หน้า: 1 +y, 6 -y, 2 +z, 5 -z, 3 +x, 4 -x */
+function mkDie(){const m=new Mesh(),B=m.body=new Mesh();B.add(RB([DS,DS,DS],DS*.27,6),'#ffffff',[0,0,0],1,undefined,-4);m.prop={o:'die',on:false,m:m.m,gloss:1};props.add(m.prop);
+ [[1,1,1],[6,1,-1],[2,2,1],[5,2,-1],[3,0,1],[4,0,-1]].forEach(([v,ax,s])=>PV[v].forEach(([a,b])=>{const p=[0,0,0],k=DS*(v===1?.26:.19),z=[k,k,k];p[ax]=s*DS*.488;p[(ax+1)%3]=a*DS*.23;p[(ax+2)%3]=b*DS*.23;z[ax]=DS*.06;B.add(SPH,'#14a0ff',p,z,undefined,GLOW)}));B.up();return m}
 const DR={1:[0,0],2:[-Math.PI/2,0],5:[Math.PI/2,0],6:[Math.PI,0],3:[-Math.PI/2,1],4:[-Math.PI/2,1]};
 function dieSet(m,v,x,z){/* หมุนให้หน้าที่ทอยได้หงายขึ้น */const U={1:[0,1,0],6:[0,-1,0],2:[0,0,1],5:[0,0,-1],3:[1,0,0],4:[-1,0,0]}[v],k=U.findIndex(a=>a);let M;if(k===1)M=U[1]>0?[1,0,0,0,1,0,0,0,1]:[1,0,0,0,-1,0,0,0,-1];else if(k===2)M=U[2]>0?[1,0,0,0,0,-1,0,1,0]:[1,0,0,0,0,1,0,-1,0];else M=U[0]>0?[0,1,0,-1,0,0,0,0,1]:[0,-1,0,1,0,0,0,0,1];m.m=[M[0],M[1],M[2],0,M[3],M[4],M[5],0,M[6],M[7],M[8],0,x,PY+.02+DS/2,z,1]}
 /* WebGL */
@@ -122,13 +124,21 @@ const lightM=(()=>{const r=[L[2],0,-L[0]],l=Math.hypot(...r);r.forEach((_,i)=>r[
 const mkP=(v,f)=>{const p=gl.createProgram();[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]].forEach(([t,s])=>{const h=gl.createShader(t);gl.shaderSource(h,'#version 300 es\nprecision highp float;precision highp sampler2DShadow;\n'+s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(h));gl.attachShader(p,h)});gl.linkProgram(p);const o={p};for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++){const n=gl.getActiveUniform(p,i).name;o[n]=gl.getUniformLocation(p,n)}return o};
 function init(){gl=cv.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'low-power'});if(!gl)return false;
  const inp='layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in vec3 h;layout(location=3)in vec3 c;layout(location=4)in vec2 t;uniform mat4 M;';
- const VS=`uniform mat4 VP,LM;uniform vec2 px;uniform float hull;out vec3 vn,vc,vs,wp;out vec2 vt;void main(){vec4 w=M*vec4(p,1.);vn=mat3(M)*n;wp=w.xyz;vc=c;vt=t;vs=(LM*vec4(w.xyz+normalize(vn)*.035,1.)).xyz*.5+.5;gl_Position=VP*w;if(hull>0.){vec4 e=VP*vec4(mat3(M)*h,0.);float k=gl_Position.w;vec2 d=(e.xy*k-gl_Position.xy*e.w)/px;float l=length(d);gl_Position.xy+=(l>1e-5?d/l:vec2(0))*hull*px*k;gl_Position.z+=${(.1*FAR*NEAR/(FAR-NEAR)).toFixed(5)}/max(k,1.);if(t.x>=0.)gl_Position=vec4(2.,2.,2.,1.);}}`,FS=`in vec3 vn,vc,vs,wp;in vec2 vt;uniform sampler2D tx;uniform sampler2DShadow sh;uniform float hull,clay,glow,lift,gloss;uniform vec3 L,eye;out vec4 o;void main(){if(hull>0.){o=vec4(vc*.16+vec3(.03,.03,.07),1.);return;}
+ const VS=`uniform mat4 VP,LM;uniform vec2 px;uniform float hull;out vec3 vn,vc,vs,wp,op;out vec2 vt;void main(){vec4 w=M*vec4(p,1.);op=p;vn=mat3(M)*n;wp=w.xyz;vc=c;vt=t;vs=(LM*vec4(w.xyz+normalize(vn)*.035,1.)).xyz*.5+.5;gl_Position=VP*w;if(hull>0.){vec4 e=VP*vec4(mat3(M)*h,0.);float k=gl_Position.w;vec2 d=(e.xy*k-gl_Position.xy*e.w)/px;float l=length(d);gl_Position.xy+=(l>1e-5?d/l:vec2(0))*hull*px*k;gl_Position.z+=${(.1*FAR*NEAR/(FAR-NEAR)).toFixed(5)}/max(k,1.);if(t.x>=0.)gl_Position=vec4(2.,2.,2.,1.);}}`,FS=`in vec3 vn,vc,vs,wp,op;in vec2 vt;uniform mat4 M;uniform sampler2D tx;uniform sampler2DShadow sh;uniform float hull,clay,glow,lift,gloss;uniform vec3 L,eye;out vec4 o;
+ /* จุดแต้ม: คืนระยะจากจุดที่ใกล้สุดเป็นเวกเตอร์ในพิกัดเต๋า และรัศมีของจุด */
+ vec4 pips(vec3 p){vec3 a=abs(p);int ax=a.x>a.y&&a.x>a.z?0:a.y>a.z?1:2;bool ps=p[ax]>0.;int v=ax==0?(ps?3:4):ax==1?(ps?1:6):(ps?2:5);vec2 u=ax==0?p.yz:ax==1?p.zx:p.xy,e=vec2(9.);const float g=.23;
+  if(v>3)e=u-sign(u)*g;else if(v>1)e=u-vec2(sign(u.x+u.y)*g);if(v%2==1&&length(u)<length(e))e=u;if(v==6){vec2 k=u-vec2(sign(u.x)*g,0.);if(length(k)<length(e))e=k;}
+  return vec4(ax==0?vec3(0.,e):ax==1?vec3(e.y,0.,e.x):vec3(e,0.),v==1?.13:.093);}
+ void main(){if(hull>0.){o=vec4(vc*.16+vec3(.03,.03,.07),1.);return;}
  vec3 n=normalize(vn),E=normalize(eye-wp),b=vc;if(vt.x>=0.){vec4 q=texture(tx,vt);b=vc*(1.-q.a)+q.rgb;}b*=lift;b=mix(b,vec3(.8,.77,.75),vt.x>=0.?clay*.7:clay);
  float mt=clay>.5?0.:-vt.x,s=0.;if(all(lessThan(abs(vs.xy-.5),vec2(.49)))){for(int y=-1;y<2;y++)for(int x=-1;x<2;x++)s+=texture(sh,vec3(vs.xy+vec2(x,y)*.0011,vs.z-.0016));s/=9.;}else s=1.;
  float d=max(dot(n,L),0.),df=smoothstep(.0,.75,d)*s;vec3 H=normalize(L+E),am=mix(vec3(.46,.42,.56),vec3(.72,.72,.84),n.y*.5+.5);
  if(n.y<.6&&wp.y>.2)am*=mix(.72,1.,smoothstep(0.,.45,wp.y-.27));vec3 c=b*(am*.92+vec3(.5,.45,.36)*df);float sp=max(dot(n,H),0.);
  if(mt>3.5)c+=smoothstep(.955,.985,sp)*.2*s+pow(1.-max(dot(n,E),0.),3.)*.12;else if(mt>2.5)c=b*(am*.8+.35*df)+vec3(1.,.85,.5)*(pow(sp,18.)*.55+.12);else if(mt>1.5)c=b*1.08+vec3(.05,.03,0.);
  if(gloss>0.&&vt.x>=0.){float au=smoothstep(.25,.6,b.r-b.b);c+=gloss*mix(vec3(smoothstep(.93,.985,sp)*.22*s+pow(1.-max(dot(n,E),0.),3.)*.14),vec3(1.,.82,.42)*(pow(sp,14.)*.6+pow(1.-max(dot(n,E),0.),2.)*.3),au);}
+ if(gloss>0.){vec4 k=pips(op);float l=length(k.xyz)/k.w,aa=length(fwidth(op))/k.w;vec3 up=normalize(vec3(0.,1.,0.)-E*E.y),q=normalize(mat3(M)*vec3(1.,0.,0.))*k.x+normalize(mat3(M)*vec3(0.,1.,0.))*k.y+normalize(mat3(M)*vec3(0.,0.,1.))*k.z;
+  float dn=-dot(q,up)/k.w;c=mix(c,vec3(.72,.93,1.),.75*exp(-max(l-1.,0.)*5.)*smoothstep(1.9,1.,l));
+  vec3 pc=mix(vec3(.0,.27,.8),vec3(.0,.56,1.),smoothstep(-.75,.1,dn));pc=mix(pc,vec3(.22,.86,1.),smoothstep(1.,.0,length(vec2(l*.75,(dn-.42)*1.1))));c=mix(c,pc,smoothstep(1.+aa,1.-aa,l));}
  c+=glow*(pow(1.-max(dot(n,E),0.),2.)*vec3(1.,.55,.1)+vec3(.12,.05,0.));o=vec4(c,1.);}`,DS='uniform mat4 LM;void main(){gl_Position=LM*M*vec4(p,1.);}';
  prog=mkP(inp+VS,FS);dep=mkP(inp+DS,'void main(){}');
  /* รุ่นสำหรับโมเดลจากไฟล์: ถอดพิกัดที่บีบไว้ และขยับตามกระดูก */
@@ -232,7 +242,7 @@ function frame(t){requestAnimationFrame(frame);if(document.hidden||!gl||gl.isCon
   k.m.on=!k.out;if(k.out)return;k.m.pose(x,Y+.02,z,k.r,go,mv?u:0,t,dt,on?1.12:1,on);if(on)cp=[x,k.m.m[13],z]});
  arrow.on=!!cp;if(cp)arrow.set(cp[0],cp[1]+1.45+Math.sin(t/220)*.07,cp[2],t/700);
  if(shake>0){shake=(shakeEnd-t)/1000;dice.forEach((d,i)=>{const u=1-Math.max(0,shake)/.7;d.on=true;d.set(DX(i)-(1-u)*1.1,PY+DS*.62+Math.abs(Math.sin(u*Math.PI*2.5))*(1-u)*2.2,DZ(i)+(1-u)*.9,u*9+i,u*15+i*2)});if(shake<=0)setDice()}
- dice.forEach(d=>{const r=!!models.die?.ready;d.prop.on=d.on&&r;d.prop.m=mul(d.m,mat([0,0,0],[0,0,0],[DS,DS,DS]));d.body.on=d.on&&!r;d.body.m=d.m});
+ dice.forEach(d=>{const r=!!models.die?.ready;d.prop.on=d.on&&r;d.prop.m=mul(d.m,mat([0,0,0],[0,0,0],[DS,DS,DS]));/* โหลดแล้วย่อ body เป็นไส้ในอุดรอยแยกของโมเดล */d.body.on=d.on;d.body.m=r?mul(d.m,mat([0,0,0],[0,0,0],[.94,.94,.94])):d.m});
  if(hits.length&&!calm){const o=.07+Math.sin(t/200)*.05;land.m[13]=0;hot.on=true;hot.m[13]=o}else hot.on=hits.length>0;
  const eachM=(PP,set)=>props.forEach(q=>{const o=models[q.o];if(!q.on||!o?.ready||!o.v)return;const P=PP[o.J?1:0];gl.useProgram(P.p);set(P);gl.uniformMatrix4fv(P.M,false,q.m);gl.uniform4f(P.lo,...o.lo,o.sc);if(o.J)gl.uniform4fv(P['B[0]'],q.bones);if(P.glow){gl.uniform1f(P.glow,q.glow||0);gl.uniform1f(P.gloss,q.gloss||0);gl.uniform1f(P.lift,o.J?1.45:1)}if(P.tx){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,o.t)}gl.bindVertexArray(o.v);gl.drawElements(gl.TRIANGLES,o.I.length,gl.UNSIGNED_SHORT,0)});
  const each=(P,f)=>batches.forEach(b=>{if(!b.on||!b.n)return;gl.uniformMatrix4fv(P.M,false,b.m);gl.bindVertexArray(b.v);gl.drawArrays(gl.TRIANGLES,0,b.n)});
