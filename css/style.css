@@ -231,3 +231,24 @@ dialog button{background:var(--soft)}dialog .char{background:none;padding:6px 0}
 #ev .nx{font-size:14px;line-height:1.35;margin-top:4px;background:#0008;border-radius:9px;padding:3px 8px}#ev.boss .nx b{display:inline;font:700 14px/1.35 Mitr,sans-serif;color:#ffb0a6}#ev .nx i{font-style:normal;color:var(--sun);white-space:nowrap}#ev.boss .nx.ok b{color:#7fd0ff}
 /* มือถือ: ตอนการ์ดกลางจอเปิด แถบบอสเหลือแค่เลือดกับท่าถัดไป การ์ดจะได้มีที่พอ (p ใช้ height ไม่ใช้ display แอนิเมชันจะได้ไม่เริ่มใหม่) */
 @media(max-width:859px){#game:has(#mid:not([hidden],.low)) #ev.boss{padding:4px 12px}#game:has(#mid:not([hidden],.low)) #ev.boss>b,#game:has(#mid:not([hidden],.low)) #ev.boss .q{display:none}#game:has(#mid:not([hidden],.low)) #ev.boss p{height:0}#game:has(#mid:not([hidden],.low)) #ev.boss .nx{margin-top:2px;font-size:13px;padding:1px 6px}}
+
+/* การ์ดเล่าเรื่อง (story.js): ใครทำอะไรใส่ใคร ผลคืออะไร */
+#tell{--c:#f2b632;position:absolute;left:50%;bottom:14px;translate:-50% 0;z-index:14;width:min(460px,calc(100vw - 20px));background:var(--deep);border:4px solid var(--c);border-radius:22px;padding:9px 16px 7px;text-align:center;box-shadow:0 0 44px color-mix(in srgb,var(--c) 60%,transparent);cursor:pointer;animation:tellin .32s cubic-bezier(.2,1.4,.4,1)}
+@keyframes tellin{from{transform:translateY(60px) scale(.9);opacity:0}}
+#tell .ro{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:6px 9px}#tell .fc{width:44px;height:44px;border-radius:50%;overflow:hidden;border:3px solid var(--c);background:#fff;flex:none;display:block}#tell .fc svg,#tell .fc img{width:100%;height:100%;display:block}
+#tell .ar{font:normal 800 26px/1 Mitr,sans-serif;color:var(--sun)}#tell .tl{background:#fff;color:var(--ink);border-top:7px solid var(--g);border-radius:8px;padding:3px 10px;font-weight:700;font-size:15px}
+#tell h3{margin:2px 0 0;font:italic 800 28px/1.3 Kanit,Mitr,sans-serif;color:var(--sun)}#tell p{margin:0;font-size:17px;line-height:1.45}#tell p b{color:#fff}
+#tell .am{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 14px;margin-top:6px;opacity:.25;transition:opacity .2s}#tell.on .am{opacity:1;animation:hitam .4s}@keyframes hitam{40%{transform:scale(1.14)}}
+#tell .am span{display:flex;align-items:center;gap:6px;font:800 21px/1 Mitr,sans-serif}#tell .am .fc{width:30px;height:30px;border-width:2px}#tell .up{color:#6ff09a}#tell .dn{color:#ff8b80}#tell small{display:block;font-size:12px;opacity:.7;margin-top:4px}
+#tell.big{bottom:auto;top:50%;translate:-50% -50%;padding:16px 20px 12px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 70%,#000),#14162a)}#tell.big .ic{display:block;font:normal 62px/1.15 sans-serif;animation:evic .7s cubic-bezier(.2,1.6,.4,1)}@keyframes evic{from{transform:scale(0) rotate(-40deg)}}
+#tell.big h3{font-size:38px}#tell.big p{font-size:19px;font-weight:600}#tell.big .how{margin-top:8px;background:#0007;border-radius:12px;padding:6px 12px;font-size:16px;font-weight:400;color:#ffe9a8}#tell .wh{display:grid;gap:5px;margin-top:9px;justify-items:center}#tell .wh span{display:flex;align-items:center;gap:7px;font-size:17px}#tell .wh .fc{width:32px;height:32px;border-width:2px}
+.telling #act,.telling #log{visibility:hidden}
+.orb{position:absolute;left:-17px;top:-17px;width:34px;height:34px;border-radius:50%;background:radial-gradient(#fff 25%,var(--c) 60%);box-shadow:0 0 26px 9px var(--c)}
+.fx .wear{font-size:38px;-webkit-text-stroke:0;animation:wear 1s ease-in-out infinite alternate}@keyframes wear{to{transform:translateY(-7px) scale(1.12)}}
+.fx .mark.gold{background:#ffc62e;color:#1b1c2b;font-size:13px}.fx .mark.green{background:#0b9a6b}
+#mid .what{margin:0 0 6px;font-size:15px;line-height:1.45;text-align:center;opacity:.85}
+@media(max-width:859px) and (max-height:740px){#tell:not(.big){padding:5px 12px}#tell .fc{width:34px;height:34px}#tell h3{font-size:23px}#tell p{font-size:15px}#tell.big h3{font-size:31px}#tell.big .ic{font-size:48px}#tell.big p{font-size:16px}}
+@media(prefers-reduced-motion:reduce){#tell,#tell .ic,.fx .wear{animation:none!important}}
+#ev .nx b{display:inline;font:800 19px/1.4 Mitr,sans-serif;color:#fff}#ev:not(.boss) .nx{font-size:16px}#ev .nx:empty{display:none}#tell p,#ev p,#tell h3{text-wrap:balance}
+@media(max-width:859px){#ev:not(.boss) small,#ev:not(.boss) p{display:none}#ev:not(.boss) b{font-size:26px}#ev:not(.boss) .nx b{font-size:17px}#ev:not(.boss) .nx{font-size:14px}}
+@media(max-width:859px){#game:has(#mid:not([hidden],.low)) #ev:not(.boss){padding:3px 12px}#game:has(#mid:not([hidden],.low)) #ev:not(.boss)>b,#game:has(#mid:not([hidden],.low)) #ev:not(.boss) .q{display:none}#game:has(#mid:not([hidden],.low)) #ev:not(.boss) .nx{margin-top:0}}

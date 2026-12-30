@@ -50,7 +50,7 @@ const EX={
 const face=k=>`<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="${CH[k].c}33"/><path d="M8 64q0-18 24-18t24 18z" fill="${CH[k].c}"/>${EX[k]()}</svg>`;
 
 /* {v} ในคำอธิบายการ์ดและเหตุการณ์ = ค่า v ใน config.js */
-for(const x of[...CARDS,...EVENTS])x.d=x.d.replace('{v}',x.v<1?pc(x.v):x.v>=1000?f(x.v):x.v);
+for(const x of[...CARDS,...EVENTS])for(const k of['d','t'])if(x[k])x[k]=x[k].replace(/\{(\w+)\}/g,(_,a)=>x[a]<1?pc(x[a]):x[a]>=1000?f(x[a]):x[a]);
 /* ---------- กระดาน ---------- */
 const G={A:'#58b368',B:'#5f8fe8',C:'#e0564f',D:'#e79a2e',E:'#4a5fd0',F:'#35b3d6',G:'#9a5fe0'},GN={A:'ย่านชุมชน',B:'ย่านเรียนรู้',C:'ย่านการค้า',D:'ย่านการเงิน',E:'ย่านบันเทิง',F:'ย่านชายทะเล',G:'ย่านพลังงาน'};
 /* กระดาน 32 ช่อง สร้างจาก LAND และ SPECIAL ใน config.js: p ราคา, u อัปเกรดต่อขั้น, r ค่าเช่า 4 เลเวล, a, v พลังพื้นที่, m ชนิดตึก */

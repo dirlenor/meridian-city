@@ -98,19 +98,20 @@ sect('Phase 2: การ์ดและช่องพิเศษ');
 
 sect('Phase 3: เวลา เหตุการณ์ จบเกม');
 { const go=()=>{S.phase='end';act('next')};
- {game(['zig','lux','vex']);for(let k=0;k<7;k++)go();advance(9*MIN);ok(!S.ev,'เทิร์นที่ 7 ยังไม่มี และเวลาไม่มีผล');eq(evLeft(),1,'อีก 1 เทิร์น');go();ok(S.ev,'เริ่มเทิร์นที่ 8');eq(S.ev.q,[2,0,1],'ทุกคนคนละเทิร์น เริ่มจากคนที่ถึงตา');
-  advance(2.5*MIN);ok(S.ev&&S.ev.q.length===3,'ลากเวลาไม่ทำให้จบ');S.again=true;go();eq(S.ev.q,[2,0,1],'แต้มคู่ยังนับเป็นเทิร์นเดิม');go();eq(S.ev.q,[0,1],'เหลือ 2 คน');S.P[0].out=true;go();ok(!S.ev||S.evn===1,'ข้ามคนล้มละลาย');}
- {game();let c=0;for(let i=0;i<40;i++){const e=S.evn;go();if(S.evn>e)c++}eq(c,5,'40 เทิร์น เกิด 5 ครั้ง')}
+ const V6=CFG.events.every;
+ {game(['zig','lux','vex']);S.evk='boss';for(let k=0;k<V6-1;k++)go();advance(9*MIN);ok(!S.ev,'ก่อนถึงรอบยังไม่มี และเวลาไม่มีผล');eq(evLeft(),1,'อีก 1 เทิร์น');go();ok(S.ev&&S.ev.k!=='boss','เริ่มตามรอบ');
+  S.ev={k:'frenzy',q:[0,1,2]};S.turn=0;advance(2.5*MIN);ok(S.ev.q.length===3,'ลากเวลาไม่ทำให้จบ');S.again=true;go();eq(S.ev.q,[0,1,2],'แต้มคู่ยังนับเป็นเทิร์นเดิม');go();eq(S.ev.q,[1,2],'เหลือ 2 คน');S.P[1].out=true;S.turn=2;go();ok(!S.ev,'ข้ามคนล้มละลาย');}
+ {for(const n of[2,3,4]){game(['zig','lux','vex','nova'].slice(0,n));let last=0,on=0;for(let i=0;i<120;i++){const e=S.evn;go();if(S.evn>e){ok(S.tn-last>=V6,'ห่างกันอย่างน้อย '+V6);last=S.tn;on++}}ok(on>=12,n+' คน เกิด '+on+' ครั้ง')}}
  /* บอส */
- {const B=(n=3)=>{const P=game(['zig','lux','vex','nova'].slice(0,n));S.evk='x';const o=RNG;RNG=()=>0;S.tn=7;S.turn=n-1;S.phase='end';act('next');RNG=o;return P};
+ {const B=(n=3)=>{const P=game(['zig','lux','vex','nova'].slice(0,n));S.evk='x';const o=RNG;RNG=()=>0;S.tn=CFG.events.every-1;S.turn=n-1;S.phase='end';act('next');RNG=o;return P};
   let[p,q,r]=B();eq([S.ev.k,S.ev.hp,S.ev.q.length,S.turn],['boss',BOSS.hp*3,3,0],'บอสมา เลือดตามจำนวนเทิร์น');
   at(0,0);roll(1,2);eq([S.ev.hp,S.ev.dmg[0]],[BOSS.hp*3-3,3],'แต้มทอยคือดาเมจ');p.en=50;S.phase='end';{const f=force(6,6);ok(act('strike'),'โจมตีเสริม');f()}eq([p.en,S.ev.dmg[0],S.phase,p.pos],[50-BOSS.cost,15,'end',3],'จ่ายพลัง ไม่เดิน');ok(act('strike')===false,'เทิร์นละครั้ง');
   S.phase='end';act('next');q.en=BOSS.cost-1;ok(act('strike')===false,'พลังไม่พอ');S.ev.hp=5;const c=[p.cash,q.cash,r.cash];S.ev.dmg=[18,10,0];at(1,20);S.own[27]=undefined;delete S.own[27];roll(4,3);eq(S.ev,null,'ล้มแล้วเหตุการณ์จบ');
   eq([p.cash-c[0],q.cash-c[1],r.cash-c[2]],[Math.round(BOSS.reward*3*18/(BOSS.hp*3)/100)*100,Math.round(BOSS.reward*3*15/(BOSS.hp*3)/100)*100+BOSS.last,0],'แบ่งตามดาเมจ คนปิดฉากได้เพิ่ม');ok(S.bossEnd.win&&S.bossEnd.by===1,'บันทึกผล')}
- {const B=n=>{const P=game(['zig','lux','vex','nova'].slice(0,n));S.evk='x';const o=RNG;RNG=()=>0;S.tn=7;S.turn=n-1;S.phase='end';act('next');RNG=o;return P};
+ {const B=n=>{const P=game(['zig','lux','vex','nova'].slice(0,n));S.evk='x';const o=RNG;RNG=()=>0;S.tn=CFG.events.every-1;S.turn=n-1;S.phase='end';act('next');RNG=o;return P};
   const P=B(2);eq(S.ev.q,[0,1,0,1],'สองคนได้คนละ 2 เทิร์น');P[1].cash=3000;const pot=S.pot;advance(5*MIN);ok(S.ev,'ลากเวลาไม่มีผล');for(let i=0;i<4;i++){S.ev.next={k:'roar'};S.phase='end';S.again=false;act('next')}eq([S.ev,P[0].cash,P[1].cash,S.pot-pot,S.bossEnd.win],[null,100000-BOSS.fine,0,BOSS.fine+3000,false],'ไม่ล้ม จ่ายเท่าที่มี เข้ากองกลาง')}
  /* บอสโจมตีท้ายเทิร์น */
- {const B=x=>{const P=game(['zig','lux','vex']);S.evk='x';const o=RNG;RNG=()=>0;S.tn=7;S.turn=2;S.phase='end';act('next');RNG=o;S.ev.next=x;return P},E=()=>{S.phase='end';S.again=false;act('next')};
+ {const B=x=>{const P=game(['zig','lux','vex']);S.evk='x';const o=RNG;RNG=()=>0;S.tn=CFG.events.every-1;S.turn=2;S.phase='end';act('next');RNG=o;S.ev.next=x;return P},E=()=>{S.phase='end';S.again=false;act('next')};
   B({k:'smash',t:5});own(5,1,2);E();eq([S.own[5].l,S.ev.q.length,!!S.ev.next,S.ev.next.k!=='smash'],[1,2,true,true],'ทุบลง 1 ขั้น แล้วเลือกท่าใหม่ไม่ซ้ำ');
   B({k:'smash',t:5});own(5,1);E();ok(S.own[5].l===0&&isOff(5),'LV1 โดนปิด');for(let i=0;i<2;i++){S.ev.next={k:'roar'};E()}ok(isOff(5),'ปิดครบหนึ่งรอบ');E();ok(!isOff(5),'ครบรอบแล้วเปิด');
   B({k:'smash',t:5});own(5,1,TOP);E();eq([S.own[5].l,!!S.own[5].off],[TOP,false],'แลนด์มาร์กไม่โดน');
@@ -118,9 +119,22 @@ sect('Phase 3: เวลา เหตุการณ์ จบเกม');
   let P=B({k:'rob',o:1});P[1].cash=4000;const pot=S.pot;E();eq([P[1].cash,S.pot-pot],[0,4000],'ปล้นเท่าที่มี');P=B({k:'roar'});P.forEach(p=>p.en=30);P[1].en=5;E();eq([P[1].en,P[2].en],[0,30-BOSS.moves.roar.v],'คำรามลดพลัง');
   P=B({k:'toss',o:2});P[2].pos=4;const c=P[2].cash;E();ok(P[2].pos!==4&&P[2].pos!==LOST&&P[2].cash===c&&S.phase==='roll','เหวี่ยงไม่ทำงานช่อง');
   P=B({k:'rob',o:1});at(0,0);roll(6,5);eq(S.ev.stun,0,'ยังไม่ถึง');P[0].en=50;S.phase='end';act('strike');eq(S.ev.stun,1,'รวมสองครั้งถึงเกณฑ์');E();eq([P[1].cash,S.ev.stun,S.ev.hit],[100000,0,0],'เสียจังหวะแล้วไม่โดน เริ่มนับใหม่')}
- {game();const n={};let prev='',rep=0;for(let i=0;i<7000;i++){const k=pickEvent().k;if(k===prev)rep++;prev=k;n[k]=(n[k]||0)+1}eq([rep,Object.keys(n).length],[0,EVENTS.length],'สุ่มครบทุกแบบ ไม่ซ้ำติดกัน');ok(n.boss>n.boom*1.4,'บอสออกบ่อยกว่า')}
- const E1=(k,g)=>S.ev={k,g:g||null,q:[0,1,0,1]};
- {const[p]=game(['lux','vex']);own(5,1);E1('villain','B');eq(rentOf(5,p),0,'วายร้ายหยุดเก็บเช่า');E1('villain','A');eq(rentOf(5,p),3200,'ย่านอื่นปกติ');E1('boom');eq(rentOf(5,p),3680,'บูม +15%');S.t=15*MIN;eq(rentOf(5,p),4232,'บูมกับโค้งสุดท้าย');S.ev=null;eq(rentOf(5,p),3680,'โค้งสุดท้าย +15%');S.t=0;E1('crash');eq(buyCost(p,1),6400,'ตลาดร่วง');give(p,'buy',.3,null);eq(buyCost(p,1),5600,'ใช้ส่วนลดสูงสุด');E1('festival');eq(upCost(p,5),4480,'เทศกาลก่อสร้าง');E1('storm');S.dice=[2,3];eq(stepsOf(p),6,'พายุ +1');S.dice=[6,6];eq(stepsOf(p),12,'ไม่เกิน 12');E1('overflow');S.phase='end';act('next');eq(p.en,15,'พลังล้น')}
+ {game();const n={};let prev='',rep=0;for(let i=0;i<7000;i++){const k=pickEvent().k;if(k===prev)rep++;prev=k;n[k]=(n[k]||0)+1}eq([rep,Object.keys(n).length,n.swap||0],[0,EVENTS.length-1,0],'สุ่มครบ ไม่ซ้ำติดกัน ไม่มีตึกไม่ออกสลับโฉนด');ok(n.boss>n.bomb*1.4,'บอสออกบ่อยกว่า')}
+ {const[p]=game(['lux','vex']);own(5,1);eq(rentOf(5,p),3200,'ค่าเช่าปกติ');S.t=15*MIN;eq(rentOf(5,p),3680,'โค้งสุดท้าย +15%')}
+ /* เหตุการณ์ใหม่ X(ชนิด, ค่าเพิ่ม) = เปิดเหตุการณ์ให้สามคน คนละเทิร์น */
+ const X=(k,x,chs=['zig','lux','vex'])=>{const P=game(chs);S.ev={k,q:P.map((_,i)=>i),...x};S.evAt=99;return P},kinds=()=>S.fxs.map(x=>x.k),last=k=>S.fxs.findLast(x=>x.k===k);
+ {/* สลับโฉนด */const P=X('swap',{d:{0:5,1:6}});own(5,0,1);own(6,1);S.own[5].off=99;go();go();eq([S.own[5].o,S.own[6].o],[0,1],'ยังไม่ถึงเวลา');go();eq([S.own[5],S.own[6],S.ev],[{o:1,l:1},{o:2,l:0},null],'ส่งให้คนถัดไป เลเวลเดิม ล้างผลที่ติดตึก')}
+ {const P=X('swap',{d:{0:5,1:6}});own(5,0,1);own(6,1);const c=keepCost(5),pot=S.pot;eq(c,Math.round(worth(5)/2),'ครึ่งมูลค่า');ok(act('keep'),'จ่ายเก็บไว้');eq([P[0].cash,S.pot-pot,S.ev.d],[100000-c,c,{1:6}],'หักเงินเข้ากองกลาง');ok(act('keep')===false,'จ่ายซ้ำไม่ได้');S.own[6].l=TOP;go();go();go();eq([S.own[5].o,S.own[6].o],[0,1],'จ่ายแล้วหรือเป็นแลนด์มาร์กไม่ถูกส่ง')}
+ {const P=X('swap',{d:{0:5}});own(5,0);P[0].cash=10;ok(act('keep')===false,'เงินไม่พอ');P[1].out=true;go();S.turn=2;go();eq(S.own[5].o,2,'ข้ามคนล้มละลาย')}
+ {/* ระเบิดเวลา */const P=X('bomb',{o:0});at(0,2);at(1,4);at(2,20);roll(1,2);eq([S.ev.o,!!last('pass')],[1,true],'เดินผ่านแล้วส่งต่อ');X('bomb',{o:1});at(0,2);at(1,4);at(2,20);roll(1,2);eq(S.ev.o,0,'เดินผ่านคนถือก็ติดมา');
+  X('bomb',{o:2});at(0,2);at(1,4);at(2,20);roll(1,2);eq(S.ev.o,2,'ผ่านคนไม่ถือไม่มีผล');X('bomb',{o:0});at(0,2);at(1,3);at(2,4);roll(1,2);eq(S.ev.o,1,'เปลี่ยนมือครั้งเดียวต่อการเดิน')}
+ {const P=X('bomb',{o:1});P[1].cash=4000;const pot=S.pot;go();go();go();eq([P[1].cash,S.pot-pot,S.ev,!!last('blast')],[0,4000,null,true],'ระเบิด หักเท่าที่มี')}
+ {/* ล่าค่าหัว */const v=EVT('bounty').v;let P=X('bounty',{o:1});at(0,2);at(1,4);at(2,20);const c=P[0].cash;roll(1,2);eq([P[1].cash,P[0].cash,S.ev.got],[100000-v,c+v,1],'ผ่านแล้วได้ค่าหัว');P[0].en=100;S.phase='roll';headhunt(P[0],1);eq(P[1].cash,100000-v,'เทิร์นละครั้ง');go();go();go();eq([P[1].cash,S.ev],[100000-v,null],'ถูกเก็บแล้วไม่ได้รางวัลรอด');
+  P=X('bounty',{o:1});go();go();go();eq(P[1].cash,100000+EVT('bounty').win,'ไม่มีใครเก็บ ได้รางวัล');P=X('bounty',{o:1},['nova','lux','vex']);P[0].en=100;act('skill',3);act('pick',1);eq(P[1].cash,100000-v,'ใช้ท่าใส่ก็ได้')}
+ {/* พลังคลั่ง */const P=X('frenzy',{},['nova','lux','vex']);P[0].en=100;act('skill',3);act('pick',1);eq([P[0].en,P[0].used],[80,1],'ครึ่งราคา');act('skill',3);act('pick',2);eq([P[0].en,P[0].used],[60,2],'ท่าที่สอง');ok(!skillOk(P[0],2)&&act('skill',2)===false,'ครบ 2 ท่า')}
+ {/* ย้อนศร */const P=X('reverse',{});at(0,2);at(1,20);at(2,21);roll(1,2);eq([P[0].pos,S.mv.path,P[0].cash],[31,[1,0,31],120000],'ถอยหลัง ผ่านจุดเริ่มได้เงิน');eq([dest(5,3,1),dest(5,3,0)],[2,2],'ทำนายช่อง');S.ev.q=[0];eq(dest(5,3,1),8,'คนที่เล่นไปแล้วกลับไปเดินปกติ')}
+ {/* ฝนเงิน */const P=X('rain',{r:{3:4000,5:7000,9:3000}});at(0,2);const c=P[0].cash;roll(1,2);eq([P[0].cash-c,S.ev.r],[11000,{9:3000}],'ผ่านและหยุดได้เงิน');P[0].cash-=0;S.ev.r={};S.phase='end';act('next');eq(S.ev,null,'หมดแล้วจบเลย')}
+ {game();S.evk='x';for(let i=0;i<200;i++){S.ev=null;S.evAt=0;S.own={5:{o:0,l:0},6:{o:1,l:TOP},9:{o:1,l:0}};S.evk='x';evStart();const e=S.ev;if(e.k==='rain')ok(Object.keys(e.r).length===EVT('rain').tiles&&!e.r[LOST]&&!e.r[S.P[0].pos]&&Object.values(e.r).every(v=>v>=3000&&v<=10000&&v%1000===0),'ฝนถูกช่อง');if(e.k==='swap')eq(e.d,{0:5,1:9},'ไม่เลือกแลนด์มาร์ก')}}
  {const[p,q]=game();S.t=5*MIN;q.cash=90000;S.phase='end';act('next');eq(p.en,10,'ผู้นำไม่ได้โบนัส');S.phase='end';act('next');eq(q.en,15,'ผู้ตามท้าย +5');p.cash=q.cash;p.en=0;S.phase='end';act('next');eq(p.en,10,'เสมอไม่ได้โบนัส')}
  {const[p,q]=game();advance(20*MIN);ok(S.phase!=='over','จบเทิร์นก่อน');roll(1,2);act('card',S.cards[0]);while(S.phase!=='end'&&S.phase!=='over')act('timeout');act('next');eq(S.phase,'over','ไม่เริ่มเทิร์นใหม่')}
  {game();advance(20*MIN);S.again=true;S.phase='end';act('next');eq(S.phase,'over','หมดเวลาไม่ให้ทอยซ้ำ')}

@@ -355,7 +355,9 @@ function region(){const w=innerWidth,h=innerHeight;if(mode==='hero'){const a=doc
 let shot='home',next=null;const vl={x:0,y:0,z:0,ox:0,oy:0,zoom:0,yaw:0,pit:0};
 const damp=(k,v,to,T,dt)=>{const o=2/T,x=o*dt,e=1/(1+x+.48*x*x+.235*x*x*x),c=v-to,q=(vl[k]+o*c)*dt;vl[k]=(vl[k]-o*q)*e;return to+(c+q)*e};
 function look(s,ms=0){if(calm||s===shot&&!next)return;next={s,at:performance.now()+ms}}
-function cut(s){shot=s;next=null;user=null;vy=0;back=true}
+function cut(s){if(calm&&s!=='home')return;shot=s;next=null;user=null;vy=0;back=true}
+/* กล้องไปดูคนหรือช่องที่กำลังเล่าอยู่ ให้เห็นครบทุกจุด l = [{i ผู้เล่น}|{t ช่อง}] */
+let pts=[];const spotOf=q=>q.t!=null?[(C[q.t].bx+C[q.t].lx)/2,(C[q.t].bz+C[q.t].lz)/2]:toks[q.i]?.b,focus=l=>{const p=l.map(spotOf).filter(Boolean);if(p.length&&mode==='game'){pts=p;cut('duo')}};
 const nearYaw=()=>YAWH+Math.round((yaw-YAWH)/(2*Math.PI))*2*Math.PI;
 function aim(){const[x0,y0,x1,y1]=region(),w=innerWidth,h=innerHeight,rw=x1-x0,rh=Math.max(120,y1-y0),k=toks[curT];let all=Math.min(rw/17.6,rh/(bossOn()?17:12.8));
  /* จอกว้าง: เกาะอยู่กลางจอเสมอ ย่อลงเท่าที่จำเป็นให้ขอบซ้ายของเกาะ (ลาดเฉียง) พ้นแผงผู้เล่น */
@@ -365,12 +367,13 @@ function aim(){const[x0,y0,x1,y1]=region(),w=innerWidth,h=innerHeight,rw=x1-x0,r
  else if(s==='boss'){goal.zoom=Math.min(rw/9,rh/9.5);goal.x=-Math.sin(YAWH)*BD*.72;goal.z=-Math.cos(YAWH)*BD*.72;goal.y=1.1}
  else if(s==='arena'){goal.zoom=Math.min(rw/7.6,rh/5.4);goal.x=goal.z=0;goal.y=.4}
  else if(s==='spot'){const c=C[spotI];goal.zoom=Math.min(all*(w<860?4.2:3.6),rh/3.2);goal.x=c.bx;goal.z=c.bz;goal.y=.8}
+ else if(s==='duo'){const X=pts.map(p=>p[0]),Z=pts.map(p=>p[1]),a=Math.min(...X),b=Math.max(...X),c=Math.min(...Z),d=Math.max(...Z),far=Math.hypot(b-a,d-c);goal.zoom=Math.max(all,Math.min(all*(w<860?2.9:2.5),rw/(far+4.2),rh/(far*.8+4)));goal.x=(a+b)/2;goal.z=(c+d)/2;goal.y=.7}
  else if(s==='walk'&&k){goal.zoom=Math.min(all*(w<860?2.1:1.7),rh/4);goal.x=k.a[0]+(k.b[0]-k.a[0])*k.t;goal.z=k.a[1]+(k.b[1]-k.a[1])*k.t;goal.y=.7}
  else{goal.zoom=all;goal.x=goal.z=0;goal.y=bossOn()?.9:-2/* มีบอส: ย่อและจัดให้เห็นทั้งเกาะและบอสข้างหลัง ไม่มี: ฝั่งใกล้ดูใหญ่กว่า จึงมองต่ำลงให้กระดานอยู่กลางกรอบ */}
  if(user){goal.zoom=user.z;goal.x=user.x;goal.z=user.y}return s}
 function moveCam(t,dt){if(next&&t>=next.at)cut(next.s);if(!pt.size&&Math.abs(vy)>.01){turn(vy,0);vy*=Math.exp(-dt*5)}
  const s=aim();if(calm||frame.snap||mode==='hero'){Object.assign(view,goal);for(const k in vl)vl[k]=0;if(back||mode==='hero'){yaw=YAWH;pitch=mode==='hero'?.2:PIT0;back=mode==='hero'}frame.snap=0;return}
- const T=user?.07:s==='dice'||s==='spot'||s==='arena'?.42:s==='walk'?.36:.62;for(const k of['x','y','z','ox','oy'])view[k]=damp(k,view[k],goal[k],T,dt);view.zoom=Math.exp(damp('zoom',Math.log(view.zoom),Math.log(goal.zoom),T,dt));
+ const T=user?.07:s==='dice'||s==='spot'||s==='arena'||s==='duo'?.42:s==='walk'?.36:.62;for(const k of['x','y','z','ox','oy'])view[k]=damp(k,view[k],goal[k],T,dt);view.zoom=Math.exp(damp('zoom',Math.log(view.zoom),Math.log(goal.zoom),T,dt));
  if(back){const g=nearYaw();yaw=damp('yaw',yaw,g,.6,dt);pitch=damp('pit',pitch,PIT0,.6,dt);if(Math.abs(g-yaw)+Math.abs(PIT0-pitch)+Math.abs(vl.yaw)+Math.abs(vl.pit)<.001){yaw=YAWH;pitch=PIT0;back=false}}else vl.yaw=vl.pit=0}
 /* ระหว่าง morph ตัวละครบนช่องนั้นขยับไปข้าง ๆ ไม่ให้บัง (เฉพาะสองด้านใกล้กล้อง ซึ่งตัวละครยืนหน้าตึก) */
 let asideU=0;const aside=k=>{const c=C[spotI],m=c.dir===0?[-.95,.1]:c.dir===1?[.1,-.95]:null;if(!m||Math.abs(k.b[0]-c.lx)>.5||Math.abs(k.b[1]-c.lz)>.5)return[0,0];return[m[0]*asideU,m[1]*asideU]};
@@ -405,7 +408,11 @@ let was=null;function board(own,ps,hit){was=[JSON.parse(JSON.stringify(own)),ps]
 function people(chs){marks([]);toks.forEach(t=>t.m.kill());toks=chs.map(k=>({m:person(k),k,a:[0,0],b:[0,0],t:1,dur:.16,r:Math.PI/4,out:false}))}
 function place(pos,cur,out=[]){curT=cur;const by={};pos.forEach((p,i)=>{toks[i].out=!!out[i];if(!out[i])(by[p]??=[]).push(i)});for(const p in by){const l=by[p],c=C[p],n=l.length;l.forEach((i,k)=>{const cols=n>4?3:n>1?2:1,rw=Math.ceil(n/cols),g=c.cor?.44:.4,b=[c.lx+(k%cols-(cols-1)/2)*g,c.lz+((k/cols|0)-(rw-1)/2)*g],o=toks[i];if(o.b[0]!==b[0]||o.b[1]!==b[1]){o.a=o.fresh===undefined?b:[o.a[0]+(o.b[0]-o.a[0])*o.t,o.a[1]+(o.b[1]-o.a[1])*o.t];o.b=b;o.t=0;o.dur=place.fast?.1:.26}o.fresh=0})}}
 /* ป้ายสถานะบนช่อง เช่น ไฟดับ: l = [[ช่อง, ข้อความ]] */
-const mk={};function marks(l){const w=Object.fromEntries(l);for(const t in mk)if(w[t]!==mk[t].s){unpop(mk[t].o);delete mk[t]}for(const t in w)if(!mk[t]){const c=C[t];mk[t]={s:w[t],o:pop(esc(w[t]),()=>[c.bx,Y+.55,c.bz],'mark')}}}
+const mk={};function marks(l){const w=Object.fromEntries(l);for(const t in mk)if(w[t]!==mk[t].s){unpop(mk[t].o);delete mk[t]}for(const t in w)if(!mk[t]){const c=C[t];mk[t]={s:w[t],o:pop(esc(w[t]),()=>[c.bx,Y+.55,c.bz],/^฿/.test(w[t])?'mark gold':/^➜/.test(w[t])?'mark green':'mark')}}}
+/* ของติดหัวผู้เล่น เช่น ระเบิด เป้าค่าหัว: i = ผู้เล่น (null = ไม่มี) */
+let worn=null;function wear(i,s){if(worn&&(worn.i!==i||worn.s!==s||!pops.has(worn.o))){unpop(worn.o);worn=null}if(i!=null&&!worn)worn={i,s,o:pop(s,()=>{const p=head(i)();return p&&[p[0],p[1]+.35,p[2]]},'wear')}}
+const whereIs=q=>{const c=q.t!=null&&C[q.t],p=c?[c.bx,Y+.5,c.bz]:head(q.i)(),s=p&&VM&&project(VM,p);return s||[innerWidth/2,innerHeight/2]};
+/* อัปเดตช่องเดียวบนกระดานระหว่างเล่าเรื่อง */function reown(t,w){if(!was)return;const o=was[0];if(w)o[t]=JSON.parse(JSON.stringify(w));else delete o[t];board(o,was[1],[])}
 /* แสงกับข้อความของสกิล พลังพื้นที่ และการ์ด: t ช่อง หรือ i ผู้เล่น */
 function flash({t,i,c,m}){if(mode!=='game')return;const col=hex(c),p=()=>t!=null?[C[t].bx,Y+.9,C[t].bz]:head(i),a=t!=null?[C[t].bx,C[t].bz]:toks[i]?.b;if(!a)return;shine(a[0],a[1],t!=null?.44:.4,Y,1.5,col);if(m)pop(esc(m),p,'skill',1900)}
 /* lie = ที่ที่เต๋าหยุดหลังทอยครั้งล่าสุด ถ้าแต้มตรงกันจะคงไว้ตรงนั้น */
@@ -430,6 +437,6 @@ cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListene
 const ok=init();if(ok){decor();buildCraft();buildBoss();dice=[mkDie(),mkDie()];requestAnimationFrame(frame)}
 /* ท่าพิเศษของผู้เล่น i ถ้าสั่ง zoom กล้องตามเข้าไปดูจนจบท่า และบอทจะรอ */
 function act(i,clip,sec,zoom){const ms=toks[i]?.m.play?.(clip,sec)||0;if(ms&&zoom){curT=i;cut('walk');look('home',ms+150);actEnd=performance.now()+ms+150}return ms}
-return{ok,model,act,stage,hero,boss:bossDo,spin:d=>spin.to+=d,has:k=>!RIG[k]||!!models[k]?.ready,/* เลิกไฮไลต์ช่อง โดยยังไม่เผยผลใหม่บนกระดาน */calmBoard(){if(was&&hits.length)board(was[0],was[1],[])},morphing:()=>Math.max(0,Math.max(morphEnd,actEnd)-performance.now()),marks,flash,vold(i,on){if(toks[i])toks[i].m.vold=on},board,people,place,cash,screen,total,count,reset(){back=true;vy=0;user=null},roll,setDice,fast:b=>place.fast=b,run(i,n){if(toks[i])toks[i].m.far=n;look('walk')},look,mode(m){if(m!==mode)frame.snap=1;mode=m;cut('home');if(m!=='home')clearInterval(this.iv);fx.hidden=m==='off';setDice()},free(){user=null},
+return{ok,model,act,stage,hero,boss:bossDo,spin:d=>spin.to+=d,has:k=>!RIG[k]||!!models[k]?.ready,/* เลิกไฮไลต์ช่อง โดยยังไม่เผยผลใหม่บนกระดาน */calmBoard(){if(was&&hits.length)board(was[0],was[1],[])},morphing:()=>Math.max(0,Math.max(morphEnd,actEnd)-performance.now()),marks,flash,vold(i,on){if(toks[i])toks[i].m.vold=on},board,people,place,cash,screen,focus,at:whereIs,wear,reown,total,count,reset(){back=true;vy=0;user=null},roll,setDice,fast:b=>place.fast=b,run(i,n){if(toks[i])toks[i].m.far=n;look('walk')},look,mode(m){if(m!==mode)frame.snap=1;mode=m;cut('home');if(m!=='home')clearInterval(this.iv);fx.hidden=m==='off';setDice()},free(){user=null},
  home(){this.mode('home');stage(4,true);count();people(CK);const p=[1,30,4,28,6,9,2,10,29,12,27,14,0,20].slice(0,CK.length);place(p,-1);board({5:{o:4,l:1},10:{o:0,l:0},14:{o:1,l:3},17:{o:2,l:2},20:{o:3,l:1},23:{o:5,l:0},26:{o:1,l:2},31:{o:3,l:1}},CK.map(ch=>({ch})),[]);clearInterval(this.iv);this.iv=setInterval(()=>{if(mode!=='home'||document.hidden||calm)return;const i=R(CK.length),free=(p[i]+1)%N;p[i]=free;place(p,-1)},420)},
  clay(){clay=1-clay;return clay},line(){return line=(line+1)%4},follow(){follow=!follow;user=null;return follow}}})();

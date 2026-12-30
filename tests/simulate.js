@@ -4,11 +4,12 @@
 const load=require('./load'),n=+process.argv[2]||600,from=+process.argv[3]||1,duel=+process.argv[4]||0;
 load(`
 const PACE={roll:8500,end:1500,x:4000},st={games:0,endless:0,bust:0,ko:0,min:0,turns:0,rounds:0,cash:[],own:0,lm:0,come:0,comeN:0,skill:{},cards:0,rent:0,rentN:0,ev:0},H={},duo={};
+const n2=x=>x>=90||S.ev?.k==='frenzy'&&x===50;
 const H0=k=>H[k]??={g:0,w:0,a:0,u:0};
 function play(chs,mins){newGame(chs.map((c,i)=>({id:'x'+i,name:c,ch:c,bot:true})),mins);let k=0,half=null;
  while(S.phase!=='over'){if(++k>30000){st.endless++;return null}advance(PACE[S.phase]||PACE.x);if(S.phase==='over')break;const p=cur(),ph=S.phase,en=p.en,u=p.used,h=p.played,c=p.cash,r=S.turn;
   if(botMove()===false)throw Error('ค้างที่ '+ph+' '+JSON.stringify(S.ask));
-  if(!u&&p.used&&ph!=='end'){H0(p.ch)[en>=100&&en-p.en>=90?'u':'a']++}if(!h&&p.played&&ph!=='end')st.cards++;
+  if(p.used>u&&ph!=='end'&&cur()===p){H0(p.ch)[en>=100&&n2(en-p.en)?'u':'a']++}if(!h&&p.played&&ph!=='end')st.cards++;
   for(const q of S.P)if(q.cash<0||!Number.isInteger(q.cash)||q.en<0||q.en>100||q.hand.length>3)throw Error('ค่าผิด '+JSON.stringify(q));
   if(JSON.stringify(S)!==JSON.stringify(JSON.parse(JSON.stringify(S))))throw Error('S ไม่เป็น JSON');
   if(!half&&S.mins&&S.t>=limit()/2)half=S.P.map((_,i)=>i).sort((a,b)=>net(b)-net(a))}

@@ -2,20 +2,21 @@
 const botMove=(()=>{
 const PRI=['fund','team','invest','shield','portal','reroll','blackout','warp','hack','blast','villain','vortex'],pri=id=>PRI.indexOf(CARDS[id].k),top=(l,fn)=>l.reduce((b,x)=>b==null||fn(x)>fn(b)?x:b,null);
 /* ค่าของการหยุดช่องนี้ คิดเป็นเงินโดยประมาณ */
-const val=t=>{const p=cur(),x=T[t],w=S.own[t],c=p.cash;if(x.k==='prop'){
+const val=t=>val0(t)+(ev('rain')?.r[t]||0);
+const val0=t=>{const p=cur(),x=T[t],w=S.own[t],c=p.cash;if(x.k==='prop'){
   if(!w){const n=buyCost(p,t);if(c<n+8000)return 0;return x.p*.55+T.filter((y,k)=>y.g===x.g&&S.own[k]?.o===S.turn).length*x.p*.3}
   if(w.o===S.turn)return mayUp(p,t)&&c>upCost(p,t)+15000?gain(t)*2:1500;return -rentOf(t,p)}
  return{start:0,card:2500,stage:S.pot,wheel:9000,fix:-CFG.station.fee,bolt:-CFG.station.fee,lost:-14000}[x.k]};
 const gain=t=>(T[t].r[S.own[t].l+1]-T[t].r[S.own[t].l])*(full(T[t].g,S.own[t].o)?1.5:1);
 /* ค่าเฉลี่ยของการทอยจากช่องนี้ */
-const hope=pos=>{let s=0;for(let a=1;a<7;a++)for(let b=1;b<7;b++)s+=val((pos+a+b)%N);return s/36};
-const risk=pos=>{let m=0;for(let n=2;n<13;n++){const t=(pos+n)%N,w=S.own[t];if(w&&w.o!==S.turn)m=Math.max(m,rentOf(t,cur()))}return m};
+const hope=pos=>{let s=0;for(let a=1;a<7;a++)for(let b=1;b<7;b++)s+=val(dest(pos,a+b));return s/36};
+const risk=pos=>{let m=0;for(let n=2;n<13;n++){const t=dest(pos,n),w=S.own[t];if(w&&w.o!==S.turn)m=Math.max(m,rentOf(t,cur()))}return m};
 const rich=l=>top(l,j=>net(j)+S.P[j].en*200);
 /* ---- เลือกใช้ท่า: คืน [คะแนน, เป้าหมาย] ของแต่ละท่า คิดเป็นเงินโดยประมาณ ---- */
 const lead=j=>1+.5*Math.max(0,Math.min(1,(net(j)-net(S.turn))/60000)),own1=t=>S.own[t].o,bestOf=(l,fn)=>{const x=top(l,fn);return x==null?[0]:[fn(x),x]};
 /* โอกาสคร่าว ๆ ที่คู่แข่งของเจ้าของตึกจะมาหยุดในหนึ่งรอบ */
 const hits=t=>{let s=0;S.P.forEach((q,j)=>{if(q.out||j===own1(t))return;const d=(t-q.pos+N)%N;s+=d>=2&&d<=12?(6-Math.abs(d-7))/36:.06});return s};
-const fee=(p,j)=>S.P[j].buff.mirror?-9000:0;
+const fee=(p,j)=>S.P[j].buff.mirror?-9000:ev('bounty')?.o===j&&S.ev.at!==S.tn?EVT('bounty').v:0;
 const MOVE={
  drone:p=>p.cash>45000?bestOf(AIM.drone(p).tiles,t=>gain(t)*.7):[0],
  shut:p=>bestOf(AIM.shut(p).tiles,t=>rentOf(t)*hits(t)*2*lead(own1(t))+fee(p,own1(t))),
@@ -34,21 +35,23 @@ const MOVE={
  tax:p=>[rivals().reduce((a,j)=>{const s=rivals().length<2?HP(p).u.duo:HP(p).u;return a+(S.P[j].buff.mirror?0:Math.min(s.max,S.P[j].cash*s.v))},0)*1.2]};
 const FN=[2,3,4,5,6,7,8,9,10,11,12];
 /* ถ้าคู่แข่ง j เดิน n ช่อง เสียหายเท่าไร และเข้ากระเป๋าเราเท่าไร */
-const doom=(j,n)=>{const q=S.P[j],t=(q.pos+n)%N,w=S.own[t],x=T[t];if(S.box[t]===S.turn)return 5000;if(x.k==='lost')return 7000;if(!w)return x.k==='prop'?-2000:x.k==='stage'?-S.pot:x.k==='fix'||x.k==='bolt'?5000:0;return w.o===j?-3000:rentOf(t,q)*(w.o===S.turn?1.8:.8)};
+const doom=(j,n)=>{const q=S.P[j],t=dest(q.pos,n,j),w=S.own[t],x=T[t];if(S.box[t]===S.turn)return 5000;if(x.k==='lost')return 7000;if(!w)return x.k==='prop'?-2000:x.k==='stage'?-S.pot:x.k==='fix'||x.k==='bolt'?5000:0;return w.o===j?-3000:rentOf(t,q)*(w.o===S.turn?1.8:.8)};
 function plan(p){/* ท่าและการ์ดก่อนทอย: สลับช่วงใช้สกิลกับช่วงเก็บพลังไว้ให้ไม้ตาย */
  if(skillOk(p,2)&&MOVE[HP(p).u.k](p)[0]>6500)return['skill',2];
- if(p.en>=95||(p.tc+S.turn*5)%18<7){const l=[1,3].filter(n=>skillOk(p,n)).map(n=>[MOVE[skillOf(p,n).k]?.(p)[0]||0,n]).sort((a,b)=>b[0]-a[0]);if(l.length&&l[0][0]>3500)return['skill',l[0][1]]}
+ if(p.en>=95||ev('frenzy')||(p.tc+S.turn*5)%18<7){const l=[1,3].filter(n=>skillOk(p,n)).map(n=>[MOVE[skillOf(p,n).k]?.(p)[0]||0,n]).sort((a,b)=>b[0]-a[0]);if(l.length&&l[0][0]>3500)return['skill',l[0][1]]}
  for(const id of p.hand)if(cardOk(p,id)){const k=CARDS[id].k;if(k==='portal'&&[-5,-4,-3,-2,-1,1,2,3,4,5].some(n=>val((p.pos+n+N)%N)>hope(p.pos)+5000))return['use',id];
   if(k==='blackout'&&risk(p.pos)>8000)return['use',id];if(k==='hack'&&rivals().some(j=>S.P[j].en>=30))return['use',id];if(k==='warp'&&rivals().some(j=>hope(S.P[j].pos)>hope(p.pos)+2000))return['use',id]}
  return['roll']}
 /* ตีบอสเสริมเมื่อยังมีหวังล้มได้หรือขัดจังหวะท่าของมันได้ และไม่ได้กำลังจะครบพลังไม้ตาย */
 const blow=p=>strikeOk(p)&&p.en<85&&(S.ev.hp<=S.ev.q.length*14||!S.ev.stun);
+/* สลับโฉนด: จ่ายเก็บไว้เมื่อเงินเหลือพอ และตึกมีค่าจริง */
+const hold=p=>{if(!keepOk(p))return false;const t=S.ev.d[S.turn];return p.cash-keepCost(t)>=25000&&(S.own[t].l>0||full(T[t].g,S.turn))};
 function choose(p){const c=p.cash,i=p.pos,a=S.ask;switch(S.phase){
- case'roll':return blow(p)?['strike']:plan(p);
+ case'roll':return hold(p)?['keep']:blow(p)?['strike']:plan(p);
  case'ask':if(MOVE[a.k]){const x=MOVE[a.k](p)[1],l=a.tiles||a.players;return['pick',l.includes(x)?x:l[0]]}switch(a.k){case'team':case'fix':return['pick',top(a.tiles,gain)];case'fate2':return['pick',top(a.nums,n=>doom(a.o,n))];
    case'portal':return['pick',top(a.nums,n=>val((i+n+N)%N))];case'blackout':return['pick',top(a.tiles,t=>rentOf(t,p)*((t-i+N)%N<13&&(t-i+N)%N>1?3:1))];
    case'warp':return['pick',top(a.players,j=>hope(S.P[j].pos))];default:return['pick',rich(a.players)]}
- case'rolled':{const at=v=>val((i+stepsOf(p,v))%N),s=shifts(p),b=top(Object.keys(s).map(Number),v=>at(v)-(s[v]==='skill'?2500:0)),stay=at(0);if(b!=null&&at(b)-(s[b]==='skill'?2500:0)>stay)return['shift',b];return canReroll(p)&&stay<hope(i)-1000?['reroll']:['go']}
+ case'rolled':{const at=v=>val(dest(i,stepsOf(p,v))),s=shifts(p),b=top(Object.keys(s).map(Number),v=>at(v)-(s[v]==='skill'?2500:0)),stay=at(0);if(b!=null&&at(b)-(s[b]==='skill'?2500:0)>stay)return['shift',b];return canReroll(p)&&stay<hope(i)-1000?['reroll']:['go']}
  case'rent':{const r=rentOf(i,p),g=guards(p);if(g.includes('shield')&&r>=6000)return['guard','shield'];if(g.includes('a')&&r>=7000)return['guard','a'];return['yes']}
  case'buy':return[c-buyCost(p,i)>=8000?'yes':'no'];
  case'own':return mayUp(p,i)&&c-upCost(p,i)>=15000?['up']:mayAbil(i)?['abil']:['no'];
