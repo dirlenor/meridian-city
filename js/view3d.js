@@ -124,7 +124,7 @@ function drawAtlas(){const c=document.createElement('canvas');c.width=AW;c.heigh
  const icon=(k,px,py,z=1)=>{x.save();x.translate(px,py);x.scale(z,z);ICON[k](x);x.restore()};
  const send=()=>{x.clearRect(0,0,AW,AH);T.forEach((t,i)=>{const[X,Yy,w]=SLOT[i],m=X+w/2;
    if(C[i].cor){const o=m+(i%16?18:-18);icon(t.k,o,Yy+168,1.15);put(t.n,o,Yy+338,62,400)}
-   else if(t.p){x.fillStyle=G[t.g];x.fillRect(X,Yy,w,100);x.fillStyle=LINE;x.fillRect(X,Yy+98,w,4);put(t.n,m,Yy+172,52);put('฿'+t.p,m,Yy+444,48,224,500)}
+   else if(t.p){x.fillStyle=G[t.g];x.fillRect(X,Yy,w,100);x.fillStyle=LINE;x.fillRect(X,Yy+98,w,4);put(t.n,m,Yy+206,52);put('฿'+t.p,m,Yy+444,48,224,500)}
    else{put(t.n,m,Yy+82,52);icon(t.k==='card'?'card':t.n==='ค่าไฟ'?'bolt':'fix',m,Yy+(t.k==='card'?250:236));if(t.k==='tax')put('฿'+TAX,m,Yy+444,48,224,500)}
    x.strokeStyle=LINE;x.lineWidth=7;x.strokeRect(X,Yy,w,480)});
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.bindTexture(gl.TEXTURE_2D,atlas);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D)};
@@ -141,12 +141,12 @@ const lightM=(()=>{const r=[L[2],0,-L[0]],l=Math.hypot(...r);r.forEach((_,i)=>r[
 const mkP=(v,f)=>{const p=gl.createProgram();[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]].forEach(([t,s])=>{const h=gl.createShader(t);gl.shaderSource(h,'#version 300 es\nprecision highp float;precision highp sampler2DShadow;\n'+s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(h));gl.attachShader(p,h)});gl.linkProgram(p);const o={p};for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++){const n=gl.getActiveUniform(p,i).name;o[n]=gl.getUniformLocation(p,n)}return o};
 function init(){gl=cv.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'low-power'});if(!gl)return false;
  const inp='layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in vec3 h;layout(location=3)in vec3 c;layout(location=4)in vec2 t;uniform mat4 M;';
- const VS=`uniform mat4 VP,LM;uniform vec2 px;uniform float hull;out vec3 vn,vc,vs,wp,op;out vec2 vt;void main(){vec4 w=M*vec4(p,1.);op=p;vn=mat3(M)*n;wp=w.xyz;vc=c;vt=t;vs=(LM*vec4(w.xyz+normalize(vn)*.035,1.)).xyz*.5+.5;gl_Position=VP*w;if(hull>0.){vec4 e=VP*vec4(mat3(M)*h,0.);float k=gl_Position.w;vec2 d=(e.xy*k-gl_Position.xy*e.w)/px;float l=length(d);gl_Position.xy+=(l>1e-5?d/l:vec2(0))*hull*px*k;gl_Position.z+=${(.1*FAR*NEAR/(FAR-NEAR)).toFixed(5)}/max(k,1.);if(t.x>=0.)gl_Position=vec4(2.,2.,2.,1.);}}`,FS=`in vec3 vn,vc,vs,wp,op;in vec2 vt;uniform mat4 M;uniform sampler2D tx;uniform sampler2DShadow sh;uniform float hull,clay,glow,lift,gloss;uniform vec4 tint;uniform vec3 L,eye;out vec4 o;
+ const VS=`uniform mat4 VP,LM;uniform vec2 px;uniform float hull;out vec3 vn,vc,vs,wp,op;out vec2 vt;void main(){vec4 w=M*vec4(p,1.);op=p;vn=mat3(M)*n;wp=w.xyz;vc=c;vt=t;vs=(LM*vec4(w.xyz+normalize(vn)*.035,1.)).xyz*.5+.5;gl_Position=VP*w;if(hull>0.){vec4 e=VP*vec4(mat3(M)*h,0.);float k=gl_Position.w;vec2 d=(e.xy*k-gl_Position.xy*e.w)/px;float l=length(d);gl_Position.xy+=(l>1e-5?d/l:vec2(0))*hull*px*k;gl_Position.z+=${(.1*FAR*NEAR/(FAR-NEAR)).toFixed(5)}/max(k,1.);if(t.x>=0.)gl_Position=vec4(2.,2.,2.,1.);}}`,FS=`in vec3 vn,vc,vs,wp,op;in vec2 vt;uniform mat4 M;uniform sampler2D tx;uniform sampler2DShadow sh;uniform float hull,clay,glow,lift,gloss;uniform vec4 tint;uniform float heat;uniform vec3 L,eye;out vec4 o;
  /* จุดแต้ม: คืนระยะจากจุดที่ใกล้สุดเป็นเวกเตอร์ในพิกัดเต๋า และรัศมีของจุด */
  vec4 pips(vec3 p){vec3 a=abs(p);int ax=a.x>a.y&&a.x>a.z?0:a.y>a.z?1:2;bool ps=p[ax]>0.;int v=ax==0?(ps?3:4):ax==1?(ps?1:6):(ps?2:5);vec2 u=ax==0?p.yz:ax==1?p.zx:p.xy,e=vec2(9.);const float g=.23;
   if(v>3)e=u-sign(u)*g;else if(v>1)e=u-vec2(sign(u.x+u.y)*g);if(v%2==1&&length(u)<length(e))e=u;if(v==6){vec2 k=u-vec2(sign(u.x)*g,0.);if(length(k)<length(e))e=k;}
   return vec4(ax==0?vec3(0.,e):ax==1?vec3(e.y,0.,e.x):vec3(e,0.),v==1?.13:.093);}
- void main(){if(hull>0.){o=vec4(vc*.16+vec3(.03,.03,.07),1.);return;}
+ void main(){if(hull>0.){o=vec4(mix(vc*.16+vec3(.03,.03,.07),tint.rgb,heat),1.);return;}
  vec3 n=normalize(vn),E=normalize(eye-wp),b=vc;if(vt.x>=0.){vec4 q=texture(tx,vt);b=vc*(1.-q.a)+q.rgb;
   /* tint = สีผู้เล่น: หินม่วงและเส้นฟ้าของโมเดลเปลี่ยนเป็นสีนั้น ส่วนทองกับขาวคงเดิม */
   if(tint.a>0.){float lu=dot(b,vec3(.3,.5,.2)),st=smoothstep(.04,.16,b.b-b.g)*smoothstep(-.02,.1,b.b-b.r),cy=smoothstep(.12,.3,b.b-b.r)*smoothstep(-.05,.12,b.g-b.r);b=mix(b,tint.rgb*(.5+lu*1.35),st);b=mix(b,mix(tint.rgb,vec3(1.),.45)*(.45+lu),cy);}}b*=lift;b=mix(b,vec3(.8,.77,.75),vt.x>=0.?clay*.7:clay);
@@ -158,11 +158,11 @@ function init(){gl=cv.getContext('webgl2',{antialias:true,alpha:false,powerPrefe
  if(gloss>0.){vec4 k=pips(op);float l=length(k.xyz)/k.w,aa=length(fwidth(op))/k.w;vec3 up=normalize(vec3(0.,1.,0.)-E*E.y),q=normalize(mat3(M)*vec3(1.,0.,0.))*k.x+normalize(mat3(M)*vec3(0.,1.,0.))*k.y+normalize(mat3(M)*vec3(0.,0.,1.))*k.z;
   float dn=-dot(q,up)/k.w;c=mix(c,vec3(.72,.93,1.),.75*exp(-max(l-1.,0.)*5.)*smoothstep(1.9,1.,l));
   vec3 pc=mix(vec3(.0,.27,.8),vec3(.0,.56,1.),smoothstep(-.75,.1,dn));pc=mix(pc,vec3(.22,.86,1.),smoothstep(1.,.0,length(vec2(l*.75,(dn-.42)*1.1))));c=mix(c,pc,smoothstep(1.+aa,1.-aa,l));}
- c+=glow*(pow(1.-max(dot(n,E),0.),2.)*vec3(1.,.55,.1)+vec3(.12,.05,0.));o=vec4(c,1.);}`,DS='uniform mat4 LM;void main(){gl_Position=LM*M*vec4(p,1.);}';
+ c+=glow*(pow(1.-max(dot(n,E),0.),2.)*vec3(1.,.55,.1)+vec3(.12,.05,0.));if(heat>0.){float fr=1.-max(dot(n,E),0.);c=mix(c,mix(vec3(1.),tint.rgb*1.1+.12,smoothstep(.15,.85,fr)),heat);}o=vec4(c,1.);}`,DS='uniform mat4 LM;void main(){gl_Position=LM*M*vec4(p,1.);}';
  prog=mkP(inp+VS,FS);dep=mkP(inp+DS,'void main(){}');
  /* รุ่นสำหรับโมเดลจากไฟล์: ถอดพิกัดที่บีบไว้ และขยับตามกระดูก */
- const inM=sk=>'layout(location=0)in vec3 p0;layout(location=1)in vec3 n0;layout(location=2)in vec3 h0;layout(location=4)in vec2 t;'+(sk?'layout(location=5)in vec4 jn;layout(location=6)in vec4 wt;uniform vec4 B[84];':'')+'uniform mat4 M;uniform vec4 lo;const vec3 c=vec3(.35);',
-  un=sk=>'void main(){vec3 p=lo.xyz+p0*lo.w,n=n0,h=h0;'+(sk?'vec4 r0=vec4(0.),r1=r0,r2=r0;for(int k=0;k<4;k++){int b=int(jn[k]+.5)*3;r0+=wt[k]*B[b];r1+=wt[k]*B[b+1];r2+=wt[k]*B[b+2];}vec4 q=vec4(p,1.);p=vec3(dot(r0,q),dot(r1,q),dot(r2,q));n=vec3(dot(r0.xyz,n),dot(r1.xyz,n),dot(r2.xyz,n));h=vec3(dot(r0.xyz,h),dot(r1.xyz,h),dot(r2.xyz,h));':'');
+ const inM=sk=>'layout(location=0)in vec3 p0;layout(location=1)in vec3 n0;layout(location=2)in vec3 h0;layout(location=4)in vec2 t;'+(sk?'layout(location=5)in vec4 jn;layout(location=6)in vec4 wt;uniform vec4 B[84];':'')+'uniform mat4 M;uniform vec4 lo;uniform float orb;const vec3 c=vec3(.35);',
+  un=sk=>'void main(){vec3 p=lo.xyz+p0*lo.w,n=n0,h=h0;'+(sk?'vec4 r0=vec4(0.),r1=r0,r2=r0;for(int k=0;k<4;k++){int b=int(jn[k]+.5)*3;r0+=wt[k]*B[b];r1+=wt[k]*B[b+1];r2+=wt[k]*B[b+2];}vec4 q=vec4(p,1.);p=vec3(dot(r0,q),dot(r1,q),dot(r2,q));n=vec3(dot(r0.xyz,n),dot(r1.xyz,n),dot(r2.xyz,n));h=vec3(dot(r0.xyz,h),dot(r1.xyz,h),dot(r2.xyz,h));':/* orb = หลอมรูปทรงเป็นลูกกลม 0–1 */'if(orb>0.){vec3 d=normalize(p+vec3(1e-4));p=mix(p,d*.36,orb);n=normalize(mix(n,d,orb));h=mix(h,d,orb);}');
  mprog=[0,1].map(sk=>mkP(inM(sk)+VS.replace('void main(){',un(sk)).replace('if(t.x>=0.)gl_Position=vec4(2.,2.,2.,1.);',''),FS));mdep=[0,1].map(sk=>mkP(inM(sk)+DS.replace('void main(){',un(sk)),'void main(){}'));Object.values(models).forEach(upModel);
  atlas=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,atlas);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,8);
  smap=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,smap);gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,SM,SM);for(const[a,b]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);
@@ -216,16 +216,18 @@ function initSky(){
  quadV=gl.createVertexArray();gl.bindVertexArray(quadV);at(0,2,0,0,0);cloudV=gl.createVertexArray();gl.bindVertexArray(cloudV);at(0,2,0,0,0);cloudB=buf(cloudD);at(1,4,20,0,1);at(2,1,20,16,1);gl.bindVertexArray(null);
  const T1=x=>Math.tan(x*Math.PI/180),se=Math.sin(PIT0),ce=Math.cos(PIT0),P=[],Q=[],Ca=[],Cb=[];PLANETS.forEach((o,i)=>{const w=YAW0+o.q*Math.PI/2,S1=Math.sin(w),C1=Math.cos(w),x=T1(o.x),y=T1(o.y),c=[-S1*ce+C1*x-S1*se*y,-se+ce*y,-C1*ce-S1*x-C1*se*y],l=Math.hypot(...c);P.push(...c.map(v=>v/l),T1(o.r));Q.push(o.k,o.ring||0,i*.37,0);Ca.push(...hex(o.a));Cb.push(...hex(o.b))});
  gl.useProgram(sky.p);gl.uniform4fv(sky['P[0]'],P);gl.uniform4fv(sky['Q[0]'],Q);gl.uniform3fv(sky['A[0]'],Ca);gl.uniform3fv(sky['B[0]'],Cb)}
-/* กำแพงแสงรอบลานทอยตอนได้แต้มคู่: ทรงกระบอกโปร่งบวกแสง พุ่งขึ้น ค้าง แล้วจาง (beamT = เวลาเริ่ม) */
-const BEAM=2300,BN=72;let beam,beamV,beamT=-1e9;
-function initBeam(){beam=mkP('layout(location=0)in vec2 p;uniform mat4 VP;uniform vec3 g;out vec2 q;out float f;void main(){float r=g.x*(1.+p.y*.05);q=p;f=p.x*6.2831853;gl_Position=VP*vec4(sin(f)*r,g.y+p.y*g.z,cos(f)*r,1.);}',
- `in vec2 q;in float f;uniform sampler2D tx;uniform float t,a;out vec4 o;void main(){float y=q.y,s=texture(tx,vec2(q.x*5.,y*.22-t*.55)).r,s2=texture(tx,vec2(q.x*13.,y*.12-t*.9)).r;
+/* กำแพงแสงรอบลานทอยตอนได้แต้มคู่: ทรงกระบอกโปร่งบวกแสง พุ่งขึ้น ค้าง แล้วจาง */
+const BEAM=2300,BN=72;let beam,beamV;
+function initBeam(){beam=mkP('layout(location=0)in vec2 p;uniform mat4 VP;uniform vec3 g;uniform vec2 ct;out vec2 q;out float f;void main(){float r=g.x*(1.+p.y*.05);q=p;f=p.x*6.2831853;gl_Position=VP*vec4(ct.x+sin(f)*r,g.y+p.y*g.z,ct.y+cos(f)*r,1.);}',
+ `in vec2 q;in float f;uniform sampler2D tx;uniform float t,a;uniform vec3 col;out vec4 o;void main(){float y=q.y,s=texture(tx,vec2(q.x*5.,y*.22-t*.55)).r,s2=texture(tx,vec2(q.x*13.,y*.12-t*.9)).r;
   float ray=smoothstep(.42,.8,s)*.9+smoothstep(.55,.85,s2)*.7,fall=pow(1.-y,1.5),base=exp(-y*16.),ring=smoothstep(.035,0.,abs(fract(y*1.6-t*1.1)-.5))*.35;
-  float k=(.2+ray+ring)*fall+base*1.3;vec3 c=mix(vec3(.16,.62,1.),vec3(1.,.78,.25),smoothstep(.45,.75,s2)*.75);c=mix(c,vec3(1.),base*.6);o=vec4(c*k*a,0.);}`);
+  float k=(.2+ray+ring)*fall+base*1.3;vec3 c=mix(col,vec3(1.,.78,.25),smoothstep(.45,.75,s2)*.75);c=mix(c,vec3(1.),base*.6);o=vec4(c*k*a,0.);}`);
  const d=[];for(let i=0;i<=BN;i++)d.push(i/BN,0,i/BN,1);const b=gl.createBuffer();beamV=gl.createVertexArray();gl.bindVertexArray(beamV);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.bindVertexArray(null)}
-function drawBeam(VPm){const e=performance.now()-beamT;if(e<0||e>BEAM||mode!=='game')return;const u=calm?1:Math.min(1,e/420),up=1-Math.pow(1-u,3),a=Math.min(1,e/(calm?400:90))*Math.min(1,(BEAM-e)/800);
- gl.useProgram(beam.p);gl.uniform1i(beam.tx,0);gl.uniform1f(beam.t,calm?0:e/1000);gl.uniformMatrix4fv(beam.VP,false,VPm);gl.bindVertexArray(beamV);
- /* สองชั้น: ชั้นในสว่าง ชั้นนอกบางและสูงกว่า */for(const[r,h,k]of[[PR+.02,2.5,.75],[PR+.2,3.3,.35]]){gl.uniform3f(beam.g,r,PY,h*up);gl.uniform1f(beam.a,a*k);gl.drawArrays(gl.TRIANGLE_STRIP,0,BN*2+2)}}
+/* beams = แสงที่กำลังเล่น {x, z, r รัศมี, y ฐาน, h สูง, c สี, t0} */
+const beams=[],shine=(x,z,r,y,h,c)=>beams.push({x,z,r,y,h,c,t0:performance.now()});
+function drawBeam(VPm){const now=performance.now();while(beams[0]&&now-beams[0].t0>BEAM)beams.shift();if(!beams.length||mode!=='game')return;gl.useProgram(beam.p);gl.uniform1i(beam.tx,0);gl.uniformMatrix4fv(beam.VP,false,VPm);gl.bindVertexArray(beamV);
+ for(const b of beams){const e=now-b.t0,u=calm?1:Math.min(1,e/420),up=1-Math.pow(1-u,3),a=Math.min(1,e/(calm?400:90))*Math.max(0,Math.min(1,(BEAM-e)/800));if(e<0)continue;gl.uniform1f(beam.t,calm?0:e/1000);gl.uniform2f(beam.ct,b.x,b.z);gl.uniform3fv(beam.col,b.c);
+  /* สองชั้น: ชั้นในสว่าง ชั้นนอกบางและสูงกว่า */for(const[r,h,k]of[[b.r,b.h,.75],[b.r*1.1,b.h*1.32,.35]]){gl.uniform3f(beam.g,r,b.y,h*up);gl.uniform1f(beam.a,a*k);gl.drawArrays(gl.TRIANGLE_STRIP,0,BN*2+2)}}}
 /* วาดหลังของทึบ: ท้องฟ้าลงเฉพาะพิกเซลที่ยังว่าง แล้วตามด้วยเมฆโปร่งเรียงจากไกลมาใกล้ */
 function drawSky(cam,VPm,t,h){const T1=calm?0:t/1000;gl.disable(gl.CULL_FACE);gl.depthFunc(gl.LEQUAL);gl.depthMask(false);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,noise);
  gl.useProgram(sky.p);gl.uniform1i(sky.tx,0);gl.uniform3fv(sky.R,cam.R);gl.uniform3fv(sky.U,cam.U);gl.uniform3fv(sky.F,cam.F);gl.uniform4f(sky.pr,cam.a,cam.b,view.ox,view.oy);gl.uniform1f(sky.t,T1);gl.uniform1f(sky.px,2/(cam.b*h)*Math.max(1,h/innerHeight*.8));gl.bindVertexArray(quadV);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
@@ -248,20 +250,38 @@ const ground=(px,py,lim=1e6)=>{const c=camera(innerWidth,innerHeight),x=(px/inne
 const fx=$('fx'),pops=new Set(),bad={};
 const pop=(html,at3,cls,ms)=>{const e=document.createElement('div');e.className='fx';e.innerHTML=`<span class="${cls}">${html}</span>`;fx.append(e);const o={e,at3};pops.add(o);if(ms)setTimeout(()=>unpop(o),ms);return o},unpop=o=>{if(o){pops.delete(o);o.e.remove()}};
 const head=i=>()=>{const t=toks[i];return t?[t.m.m[12],t.m.m[13]+1.15,t.m.m[14]]:null};
-/* ถ้วยเจ้าของที่: จำนวนถ้วย = เลเวล (l 0–3 = 1–4 ถ้วย) สีตามผู้เล่น เรียงบนแถบสีฝั่งในของช่อง
+/* ถ้วยเจ้าของที่: จำนวนถ้วย = เลเวล (l 0–2 = 1–3 ถ้วย) สีตามผู้เล่น เรียงบนแถบสีฝั่งในของช่อง เลเวลเต็ม (l 3) เป็นหอ citadel หลังเดียว
    ถ้วยใหม่หมุนพุ่งขึ้นจากช่องแล้วตั้งลง (born) ถ้วยเดิมเลื่อนไปที่ใหม่ */
-const CUP=[[.46,[[0,0]]],[.41,[[-.22,0],[.22,0]]],[.35,[[-.31,.03],[0,-.05],[.31,.03]]],[.3,[[-.355,.05],[-.12,-.06],[.12,.05],[.355,-.06]]]];
-function badges(own,ps){for(let i=0;i<N;i++){const w=own[i],k=w&&ps[w.o].ch,n=w?w.l+1:0,b=bad[i]??={k:null,c:[]};if(b.k!==k){b.c.forEach(q=>props.delete(q));b.c=[];b.k=k}
-  while(b.c.length>n)props.delete(b.c.pop());while(b.c.length<n){const q={o:'trophy',on:false,m:mat([0,0,0]),tint:hex(CH[k].c),born:performance.now()+(b.c.length*110),u:null,s:0};props.add(q);b.c.push(q)}}}
-function cups(dt){const now=performance.now(),e=1-Math.exp(-dt*9);for(let i=0;i<N;i++){const b=bad[i];if(!b||!b.c.length)continue;const c=C[i],[sz,at]=CUP[b.c.length-1],a=c.dir*Math.PI/2,co=Math.cos(a),si=Math.sin(a);
-  b.c.forEach((q,j)=>{const[x,z]=at[j];if(!q.u||calm){q.u=[x,z];q.s=sz}else{q.u[0]+=(x-q.u[0])*e;q.u[1]+=(z-q.u[1])*e;q.s+=(sz-q.s)*e}
-   const t=calm?1:Math.min(1,(now-q.born)/1150);q.on=t>0;if(!q.on)return;const inn=1-Math.pow(1-Math.min(1,t/.35),3),up=t<1?Math.sin(Math.PI*Math.min(1,t/.86))*.95:0,sq=t>.86&&t<1?1-Math.sin((t-.86)/.14*Math.PI)*.22:1,k=q.s*inn*(1+up*.95),spin=(1-t)*(1-t)*Math.PI*7;
-   q.m=mat([c.bx+q.u[0]*co+q.u[1]*si,Y+.004+up*.75+k*sq*.5,c.bz-q.u[0]*si+q.u[1]*co],[0,a+spin,0],[k*(2-sq),k*sq,k*(2-sq)]);q.glow=t<1?up*.5:0})}}
+const CUP=[[.46,[[0,0]]],[.41,[[-.22,0],[.22,0]]],[.35,[[-.31,.03],[0,-.05],[.31,.03]]]],BIG=.7,BIGZ=.14;
+/* ช่วงเวลา morph เป็นวินาที: ถ้วยวนเข้าหากัน → หลอมเป็นลูกพลังงาน → คลี่เป็นหอ → ตั้งลง */
+const MO=[1.1,1.55,2.2,2.75],ease=u=>u*u*(3-2*u),ramp=(t,a,b)=>ease(Math.max(0,Math.min(1,(t-a)/(b-a))));
+let morphEnd=0,spotI=0;
+const cup=(o,k,wait=0)=>{const q={o,on:false,m:mat([0,0,0]),tint:hex(CH[k].c),born:performance.now()+wait,u:null,s:0};props.add(q);return q};
+function badges(own,ps){for(let i=0;i<N;i++){const w=own[i],k=w&&ps[w.o].ch,full=w?.l===3,n=w&&!full?w.l+1:0,b=bad[i]??={k:null,c:[],big:null,mt:0},drop=()=>{b.c.forEach(q=>props.delete(q));b.c=[]};
+  if(b.k!==k){drop();b.k=k;if(b.big)props.delete(b.big);b.big=null;b.mt=0}
+  if(full){if(!b.big){b.big=cup('citadel',k);if(b.c.length&&!calm&&mode==='game'){b.mt=performance.now();b.boom=0;b.big.on=false;morphEnd=b.mt+MO[3]*1000;spotI=i;cut('spot');look('home',MO[3]*1000+350)}else drop()}continue}
+  if(b.big){props.delete(b.big);b.big=null;b.mt=0;drop()}
+  while(b.c.length>n)props.delete(b.c.pop());while(b.c.length<n)b.c.push(cup('trophy',k,b.c.length*110))}}
+/* ท่าโผล่จากพื้น: คืน [ความสูงที่ลอย, ขนาด, ยุบตัว, มุมหมุน] */
+const rise=t=>{const up=t<1?Math.sin(Math.PI*Math.min(1,t/.86))*.95:0;return[up,(1-Math.pow(1-Math.min(1,t/.35),3))*(1+up*.95),t>.86&&t<1?1-Math.sin((t-.86)/.14*Math.PI)*.22:1,(1-t)*(1-t)*Math.PI*7]};
+function cups(dt){const now=performance.now(),e=1-Math.exp(-dt*9);for(let i=0;i<N;i++){const b=bad[i];if(!b||!b.c.length&&!b.big)continue;const c=C[i],a=c.dir*Math.PI/2,co=Math.cos(a),si=Math.sin(a),set=(q,x,z,y,k,sq,ry)=>q.m=mat([c.bx+x*co+z*si,Y+.004+y+k*sq*.5,c.bz-x*si+z*co],[0,a+ry,0],[k*(2-sq),k*sq,k*(2-sq)]);
+  if(b.mt){morph(b,(now-b.mt)/1000,set,c,co,si);continue}
+  if(b.big){const q=b.big,t=calm?1:Math.min(1,(now-q.born)/1150);q.on=t>0;const[up,k,sq,r]=rise(t);set(q,0,BIGZ,up*.5,BIG*(1+(k-1)*.4)*Math.min(1,k),sq,r);continue}
+  const[sz,at]=CUP[b.c.length-1];b.c.forEach((q,j)=>{const[x,z]=at[j];if(!q.u||calm){q.u=[x,z];q.s=sz}else{q.u[0]+=(x-q.u[0])*e;q.u[1]+=(z-q.u[1])*e;q.s+=(sz-q.s)*e}
+   const t=calm?1:Math.min(1,(now-q.born)/1150);q.on=t>0;if(!q.on)return;const[up,k,sq,r]=rise(t);set(q,q.u[0],q.u[1],up*.75,q.s*k,sq,r);q.glow=t<1?up*.5:0})}}
+/* เลเวลเต็ม: ถ้วยหลอมเป็นลูกพลังงาน (orb, heat) แล้วลูกนั้นคลี่ออกเป็นหอ สองโมเดลสลับกันตอนเป็นลูกกลมเหมือนกันพอดี จึงต่อเนื่อง */
+function morph(b,t,set,c,co,si){const[A,B,E,Z]=MO,q=b.big,lift=ramp(t,0,A)*.62,spin=t<B?t*t*6:B*B*6+(1-Math.pow(1-Math.min(1,(t-B)/(Z-B)),3))*(Math.PI*2*Math.ceil(B*B*6/(Math.PI*2)+1)-B*B*6);
+ if(t<B){const u=ramp(t,.1,A),n=b.c.length;b.c.forEach((g,j)=>{const w=j/n*Math.PI*2+t*t*6,r=.34*(1-u)*ramp(t,0,.3),x=g.u[0]*(1-ramp(t,0,.3)),z=g.u[1]*(1-ramp(t,0,.3));g.on=t<A||j===0;g.heat=ramp(t,.25,A);g.orb=ramp(t,A-.1,B);g.glow=0;
+   set(g,x+Math.sin(w)*r,z+Math.cos(w)*r+BIGZ*u,lift,g.s*(1-u*.25)+(j===0?ramp(t,A-.05,B)*.42:0),1,spin)})}
+ else{if(!b.boom){b.boom=1;b.kk=b.c[0]?b.c[0].s*.75+.42:.68;b.c.forEach(g=>props.delete(g));b.c=[];shine(c.bx+BIGZ*si,c.bz+BIGZ*co,.46,Y,1.7,q.tint)}
+  const v=Math.min(1,(t-B)/(E-B)),el=1-Math.exp(-5*v)*Math.cos(v*9)*(1-v),pop=BIG*1.3,down=ramp(t,E+.1,Z-.12),land=t>Z-.12&&t<Z?1-Math.sin((t-Z+.12)/.12*Math.PI)*.16:1;
+  q.on=true;q.orb=Math.max(0,1-el);q.heat=1-ramp(t,B+.25,E+.15);set(q,0,BIGZ,lift*(1-down),(b.kk+(pop-b.kk)*Math.min(1.08,el))*(1-down)+BIG*down,land,spin);
+  if(t>=Z){q.orb=q.heat=0;q.born=-1e9;b.mt=0}}}
 const chain=[];function cash(i,n){const now=performance.now(),d=Math.max(0,(chain[i]||0)-now);chain[i]=now+d+550;setTimeout(()=>pop((n>0?'+':'−')+f(Math.abs(n)),head(i),n>0?'cash up':'cash dn',1700),d);return d}
 let VM=null;const screen=i=>{const p=head(i)(),s=p&&VM&&project(VM,p);if(!s)return[innerWidth/2,innerHeight/2];return[Math.max(20,Math.min(innerWidth-20,s[0])),Math.max(130,Math.min(innerHeight-160,s[1]))]};
 /* เลขแต้มเด้งเหนือเต๋าทันทีที่ลูกนั้นหยุด (said) แล้วค่อยขึ้นผลรวม แต้มคู่มีกำแพงแสงรอบลาน */
 let said=[0,0];const say1=(v,i)=>{said[i]=1;SFX.play('num'+i);pop(v,()=>[dice[i].m[12],PY+DS+.3,dice[i].m[14]],'num',900)};
-function total(d){const two=d[0]===d[1];let w=260;d.forEach((v,i)=>{if(!said[i]){setTimeout(()=>say1(v,i),i*130);w=560}});setTimeout(()=>{SFX.play(two?'double':'sum');if(two){beamT=performance.now();SFX.play('beam')}pop(`${d[0]+d[1]}${two?'<small>แต้มคู่!</small>':''}`,()=>[0,PY+DS+.6,0],'num sum',1000)},w)}
+function total(d){const two=d[0]===d[1];let w=260;d.forEach((v,i)=>{if(!said[i]){setTimeout(()=>say1(v,i),i*130);w=560}});setTimeout(()=>{SFX.play(two?'double':'sum');if(two){shine(0,0,PR+.02,PY,2.5,[.16,.62,1]);SFX.play('beam')}pop(`${d[0]+d[1]}${two?'<small>แต้มคู่!</small>':''}`,()=>[0,PY+DS+.6,0],'num sum',1000)},w)}
 let cnt=null;function count(i,n){if(!n){unpop(cnt);cnt=null;return}unpop(cnt);cnt=pop(n,head(i),'cnt')}
 /* ป้ายย่อขยายตามระยะเล็กน้อย ให้เข้ากับตึกที่มันเกาะ */
 function drawFx(M,dist){pops.forEach(o=>{const p=o.at3();if(!p)return;const s=project(M,p);o.e.style.visibility=s?'':'hidden';if(s)o.e.style.transform=`translate(${s[0].toFixed(1)}px,${s[1].toFixed(1)}px) scale(${Math.max(.85,Math.min(1.2,dist/s[2])).toFixed(3)})`})}
@@ -269,7 +289,7 @@ function turn(dx,dy){yaw-=dx*.0085;pitch=Math.max(.42,Math.min(1.15,pitch+dy*.00
 function region(){const w=innerWidth,h=innerHeight;if(mode==='home'){const b=document.querySelector('.hero')?.offsetHeight||h;return[0,w<760?80:125,w,b]}
  const a=$('pl').getBoundingClientRect(),b=$('panel').getBoundingClientRect(),wide=w>=860;/* แผงคำสั่งสูงต่ำตามปุ่ม ใช้ค่าคงที่ไว้ก่อน ภาพรวมจะได้ไม่ขยับทุกครั้งที่แผงเปลี่ยน */return wide?[0,20,w,h-20]:[0,a.bottom,w,Math.min(h-150,b.top+70)]}
 /* ---------- ผู้กำกับกล้อง ----------
-   shot: home = ภาพรวมทั้งเกาะ, dice = ซูมลานทอย, walk = ตามตัวละคร  look(ช็อต, หน่วง) สั่งจาก game.js
+   shot: home = ภาพรวมทั้งเกาะ, dice = ซูมลานทอย, walk = ตามตัวละคร, spot = ดูช่องที่เพิ่งเลเวลเต็ม  look(ช็อต, หน่วง) สั่งจาก game.js
    ทุกค่าวิ่งด้วยสปริงหน่วงพอดี (damp) มีความเร็วต่อเนื่อง เปลี่ยนเป้ากลางทางจึงไม่กระตุก */
 let shot='home',next=null;const vl={x:0,y:0,z:0,ox:0,oy:0,zoom:0,yaw:0,pit:0};
 const damp=(k,v,to,T,dt)=>{const o=2/T,x=o*dt,e=1/(1+x+.48*x*x+.235*x*x*x),c=v-to,q=(vl[k]+o*c)*dt;vl[k]=(vl[k]-o*q)*e;return to+(c+q)*e};
@@ -281,12 +301,13 @@ function aim(){const[x0,y0,x1,y1]=region(),w=innerWidth,h=innerHeight,rw=x1-x0,r
  if(mode==='game'&&w>=860){const z=Math.min(...[$('pl'),$('pot')].map(e=>{const a=e.getBoundingClientRect();return(w/2-a.right-6+.89*Math.max(0,(y0+y1)/2-a.bottom))/9.03}));all=Math.min(all,Math.max(z,all*.7))}
  goal.ox=(x0+x1)/w-1;goal.oy=1-(y0+y1)/h;const s=mode==='game'&&follow&&!hits.length?shot:'home';
  if(s==='dice'){goal.zoom=Math.min(rw/5.6,rh/4.9);goal.x=goal.z=0;goal.y=.55}
+ else if(s==='spot'){const c=C[spotI];goal.zoom=Math.min(all*(w<860?3:2.3),rh/3.4);goal.x=c.bx;goal.z=c.bz;goal.y=.7}
  else if(s==='walk'&&k){goal.zoom=Math.min(all*(w<860?2.1:1.7),rh/4);goal.x=k.a[0]+(k.b[0]-k.a[0])*k.t;goal.z=k.a[1]+(k.b[1]-k.a[1])*k.t;goal.y=.7}
  else{goal.zoom=all;goal.x=goal.z=0;goal.y=-2/* ฝั่งใกล้ดูใหญ่กว่า จึงมองต่ำลงให้กระดานอยู่กลางกรอบ */}
  if(user){goal.zoom=user.z;goal.x=user.x;goal.z=user.y}return s}
 function moveCam(t,dt){if(next&&t>=next.at)cut(next.s);if(!pt.size&&Math.abs(vy)>.01){turn(vy,0);vy*=Math.exp(-dt*5)}
  const s=aim();if(calm||frame.snap){Object.assign(view,goal);for(const k in vl)vl[k]=0;if(back){yaw=YAWH;pitch=PIT0;back=false}frame.snap=0;return}
- const T=user?.07:s==='dice'?.42:s==='walk'?.36:.62;for(const k of['x','y','z','ox','oy'])view[k]=damp(k,view[k],goal[k],T,dt);view.zoom=Math.exp(damp('zoom',Math.log(view.zoom),Math.log(goal.zoom),T,dt));
+ const T=user?.07:s==='dice'||s==='spot'?.42:s==='walk'?.36:.62;for(const k of['x','y','z','ox','oy'])view[k]=damp(k,view[k],goal[k],T,dt);view.zoom=Math.exp(damp('zoom',Math.log(view.zoom),Math.log(goal.zoom),T,dt));
  if(back){const g=nearYaw();yaw=damp('yaw',yaw,g,.6,dt);pitch=damp('pit',pitch,PIT0,.6,dt);if(Math.abs(g-yaw)+Math.abs(PIT0-pitch)+Math.abs(vl.yaw)+Math.abs(vl.pit)<.001){yaw=YAWH;pitch=PIT0;back=false}}else vl.yaw=vl.pit=0}
 function frame(t){requestAnimationFrame(frame);if(document.hidden||!gl||gl.isContextLost())return;if(mode==='off')return;const dt=Math.min(.1,(t-last)/1000);last=t;
  const q=Math.min(2,devicePixelRatio||1),w=Math.round(innerWidth*q),h=Math.round(innerHeight*q);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
@@ -298,13 +319,13 @@ function frame(t){requestAnimationFrame(frame);if(document.hidden||!gl||gl.isCon
  if(rolling){const T=(t-rolling.t0)/1000,p=DICE.at(rolling,T);dice.forEach((d,i)=>{d.on=mode==='game';d.m=DICE.matrix(p[i])});while(rolling.hits[0]?.[0]<=T){const h=rolling.hits.shift();if(mode==='game')SFX.play('dice',h)}rolling.stop.forEach((e,i)=>{if(!said[i]&&T>=e&&mode==='game')say1(rolling.v[i],i)});if(T>=rolling.dur){lie=rolling.end.map((p,i)=>({v:rolling.v[i],p}));rolling=null;setDice()}}
  dice.forEach(d=>{const r=!!models.die?.ready;d.prop.on=d.on&&r;d.prop.m=mul(d.m,mat([0,0,0],[0,0,0],[DS,DS,DS]));/* โหลดแล้วย่อ body เป็นไส้ในอุดรอยแยกของโมเดล */d.body.on=d.on;d.body.m=r?mul(d.m,mat([0,0,0],[0,0,0],[.94,.94,.94])):d.m});
  if(hits.length&&!calm){const o=.07+Math.sin(t/200)*.05;land.m[13]=0;hot.on=true;hot.m[13]=o}else hot.on=hits.length>0;
- let hullNow=0;const eachM=(PP,set)=>props.forEach(q=>{const o=models[q.o];if(!q.on||!o?.ready||!o.v)return;const P=PP[o.J?1:0];gl.useProgram(P.p);set(P);gl.uniformMatrix4fv(P.M,false,q.m);gl.uniform4f(P.lo,...o.lo,o.sc);if(o.J)gl.uniform4fv(P['B[0]'],q.bones);if(P.glow){gl.uniform1f(P.glow,q.glow||0);gl.uniform1f(P.gloss,q.gloss||0);gl.uniform4f(P.tint,...(q.tint||[0,0,0]),q.tint?1:0);gl.uniform1f(P.lift,o.J?1.45:q.tint?1.3:1)}if(q.tint&&P.hull)gl.uniform1f(P.hull,hullNow*.5);if(P.tx){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,o.t)}gl.bindVertexArray(o.v);gl.drawElements(gl.TRIANGLES,o.I.length,gl.UNSIGNED_SHORT,0)});
+ let hullNow=0;const eachM=(PP,set)=>props.forEach(q=>{const o=models[q.o];if(!q.on||!o?.ready||!o.v)return;const P=PP[o.J?1:0];if(q.heat>.05&&P.hull&&hullNow>0)return;/* ตอนเรืองแสงไม่มีเส้นขอบ */gl.useProgram(P.p);set(P);gl.uniformMatrix4fv(P.M,false,q.m);gl.uniform4f(P.lo,...o.lo,o.sc);if(P.orb)gl.uniform1f(P.orb,q.orb||0);if(o.J)gl.uniform4fv(P['B[0]'],q.bones);if(P.glow){gl.uniform1f(P.glow,q.glow||0);gl.uniform1f(P.gloss,q.gloss||0);gl.uniform4f(P.tint,...(q.tint||[0,0,0]),q.tint?1:0);gl.uniform1f(P.heat,q.heat||0);gl.uniform1f(P.lift,o.J?1.45:q.tint?1.3:1)}if(q.tint&&P.hull)gl.uniform1f(P.hull,hullNow*.5);if(P.tx){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,o.t)}gl.bindVertexArray(o.v);gl.drawElements(gl.TRIANGLES,o.I.length,gl.UNSIGNED_SHORT,0)});
  const each=(P,f)=>batches.forEach(b=>{if(!b.on||!b.n)return;gl.uniformMatrix4fv(P.M,false,b.m);gl.bindVertexArray(b.v);gl.drawArrays(gl.TRIANGLES,0,b.n)});
  gl.bindFramebuffer(gl.FRAMEBUFFER,sfb);gl.viewport(0,0,SM,SM);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(dep.p);gl.cullFace(gl.BACK);gl.uniformMatrix4fv(dep.LM,false,lightM);each(dep);eachM(mdep,P=>gl.uniformMatrix4fv(P.LM,false,lightM));
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);const bg=hex(SKY);gl.clearColor(...bg,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(prog.p);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,smap);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,atlas);
  const cam=camera(innerWidth,innerHeight),VPm=vp(cam);VM=VPm;drawFx(VPm,cam.dist);const hw=[0,1.1,2,3.2][line]*q*Math.min(1.25,Math.max(.6,view.zoom/48));
  const set=hull=>P=>{gl.uniform1i(P.tx,0);gl.uniform1i(P.sh,1);gl.uniform1f(P.clay,clay);gl.uniform3fv(P.L,L);gl.uniform3fv(P.eye,cam.eye);gl.uniformMatrix4fv(P.VP,false,VPm);gl.uniformMatrix4fv(P.LM,false,lightM);gl.uniform2f(P.px,2/w,2/h);gl.uniform1f(P.hull,hull)};
- const pass=hull=>{hullNow=hull*.55;gl.useProgram(prog.p);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,atlas);set(hull)(prog);gl.uniform1f(prog.glow,0);gl.uniform4f(prog.tint,0,0,0,0);gl.uniform1f(prog.lift,1);each(prog);eachM(mprog,set(hull*.55))};
+ const pass=hull=>{hullNow=hull*.55;gl.useProgram(prog.p);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,atlas);set(hull)(prog);gl.uniform1f(prog.glow,0);gl.uniform4f(prog.tint,0,0,0,0);gl.uniform1f(prog.heat,0);gl.uniform1f(prog.lift,1);each(prog);eachM(mprog,set(hull*.55))};
  pass(0);if(line){gl.cullFace(gl.FRONT);pass(hw);gl.cullFace(gl.BACK)}drawSky(cam,VPm,t,h)}
 const hot=new Mesh();let key='';
 const PAPER='#e9e5dc';
@@ -337,6 +358,6 @@ const end=e=>{if(pt.delete(e.pointerId)&&moved<=8&&e.type==='pointerup'&&!pt.siz
 const zoom=k=>{const u=grab();u.z=Math.max(18,Math.min(170,u.z*k))};cv.addEventListener('wheel',e=>{if(mode==='game'){e.preventDefault();zoom(Math.exp(-e.deltaY*.0015))}},{passive:false});
 cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListener('webglcontextrestored',init);
 const ok=init();if(ok){decor();dice=[mkDie(),mkDie()];requestAnimationFrame(frame)}
-return{ok,model,reserve,board,people,place,cash,screen,total,count,reset(){back=true;vy=0;user=null},roll,setDice,fast:b=>place.fast=b,run(i,n){if(toks[i])toks[i].m.far=n;look('walk')},look,mode(m){if(m!==mode)frame.snap=1;mode=m;cut('home');if(m!=='home')clearInterval(this.iv);fx.hidden=m==='off';setDice()},free(){user=null},
+return{ok,model,morphing:()=>Math.max(0,morphEnd-performance.now()),reserve,board,people,place,cash,screen,total,count,reset(){back=true;vy=0;user=null},roll,setDice,fast:b=>place.fast=b,run(i,n){if(toks[i])toks[i].m.far=n;look('walk')},look,mode(m){if(m!==mode)frame.snap=1;mode=m;cut('home');if(m!=='home')clearInterval(this.iv);fx.hidden=m==='off';setDice()},free(){user=null},
  home(){this.mode('home');count();reserve([]);for(const i in rv){unpop(rv[i].o);delete rv[i]}people(CK);const p=[1,2,4,30,29,6,27,9,0];place(p,-1);board({5:{o:4,l:1},10:{o:0,l:0},14:{o:1,l:3},17:{o:2,l:2},20:{o:3,l:1},23:{o:5,l:0},26:{o:6,l:2},31:{o:7,l:1}},CK.map(ch=>({ch})),[]);clearInterval(this.iv);this.iv=setInterval(()=>{if(mode!=='home'||document.hidden||calm)return;const i=R(CK.length),free=(p[i]+1)%N;p[i]=free;place(p,-1)},420)},
  clay(){clay=1-clay;return clay},line(){return line=(line+1)%4},follow(){follow=!follow;user=null;return follow}}})();

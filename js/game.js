@@ -15,7 +15,7 @@ async function sync(){clearTimeout(timer);clearTimeout(helpT);help=0;if(busy){ag
  }while(again&&S);
  busy=false;V.look('home',420);if(!S)return;paint();
  if(S.phase==='over'){if(!seen.over){seen.over=1;result()}return}
- if(cur().bot&&runsBots())timer=setTimeout(()=>{if(S&&!$('game').hidden&&cur().bot&&!busy){botMove();commit()}},S.phase==='end'?1100:850);
+ if(cur().bot&&runsBots())timer=setTimeout(()=>{if(S&&!$('game').hidden&&cur().bot&&!busy){botMove();commit()}},(S.phase==='end'?1100:850)+V.morphing());
  else if(mode==='online'&&cur().id!==me)helpT=setTimeout(()=>{help=1;paint()},25000)}
 function paint(){const hitW=canAct()&&S.phase==='wheel',hitD=canAct()&&S.phase==='debt',hitR=canAct()&&S.phase==='reserve';
  const hit=T.map((_,i)=>i).filter(i=>hitW&&i!==FLY||hitD&&S.own[i]?.o===S.turn||hitR&&canReserve(i));V.board(S.own,S.P,hit);V.reserve(S.P);S.P.forEach((p,i)=>{const d=p.cash-seen.cash[i];if(d){live[i]=(live[i]||0)+1;money(i,d)}seen.cash[i]=p.cash});
