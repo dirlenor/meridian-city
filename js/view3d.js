@@ -131,7 +131,61 @@ function init(){gl=cv.getContext('webgl2',{antialias:true,alpha:false,powerPrefe
  atlas=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,atlas);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,8);
  smap=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,smap);gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,SM,SM);for(const[a,b]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);
  sfb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,sfb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,smap,0);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
- gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);batches.forEach(b=>{b.b=b.v=null;b.load()});drawAtlas();return true}
+ gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);batches.forEach(b=>{b.b=b.v=null;b.load()});drawAtlas();initSky();return true}
+/* ---------- ฉากอวกาศ ----------
+   ท้องฟ้าวาดเต็มจอตามทิศของสายตา จึงหมุนตามกล้องแต่ไม่ขยับเมื่อเลื่อนหรือซูม
+   PLANETS: q = เสี้ยวที่มองเห็น (0 = มุมเริ่มต้น), x, y = องศาจากกลางจอ, r = รัศมีเป็นองศา, k = 0 โลกมีเมฆ 1 ลายแถบ 2 หิน, ring = มีวงแหวน */
+const PLANETS=[
+ {q:0,x:19,y:17,r:11.5,k:0,a:'#1f56c4',b:'#5f9fe6'},{q:0,x:-8.5,y:12.5,r:1.9,k:1,a:'#f0a35c',b:'#ffe0a8',ring:1},{q:0,x:-19,y:4,r:1.1,k:2,a:'#8d86b8',b:'#cfc8ee'},
+ {q:1,x:-12,y:14,r:5.5,k:1,a:'#8a4fd0',b:'#f08ac8',ring:1},{q:1,x:12,y:12,r:1.5,k:2,a:'#7f8fc0',b:'#cfe0ff'},
+ {q:2,x:12,y:14.5,r:6,k:2,a:'#5b5190',b:'#9486c4'},{q:2,x:-9,y:12,r:1.8,k:0,a:'#1f9e9a',b:'#c8fff0'},
+ {q:3,x:-14,y:15,r:7.5,k:1,a:'#d8604a',b:'#ffc27a'},{q:3,x:10,y:12,r:2,k:0,a:'#4a58d8',b:'#d5c8ff'}],NP=PLANETS.length;
+let sky,cloud,noise,quadV,cloudV,cloudB;
+const rnd=(n=>()=>{n=n*16807%2147483647;return n/2147483647})(7);
+/* เมฆ: กลุ่มก้อนนุ่มลอยช้า ๆ สองวง วงในอยู่ใต้ขอบเกาะ วงนอกอยู่ไกลออกไป เว้นระยะไม่ให้ตัดกับหน้าผา
+   u = ระยะแผ่ตามแนวนอนของจอ เมฆจึงแบนกว้างเสมอไม่ว่าหมุนไปทางไหน */
+const PUFFS=[];for(let i=0;i<17;i++){const far=i>8,a0=(far?i-9:i)/(far?8:9)*Math.PI*2+rnd()*.4,r=far?17+rnd()*4:11.2+rnd()*1.6,y=far?-5.5+rnd()*3:-5.2-rnd()*1.6,k=far?1.35:1,n=5+(rnd()*3|0);
+ for(let j=0;j<n;j++){const u=(j/(n-1)-.5)*2;PUFFS.push({a:a0,u:u*(far?3.4:2.1),r:r+(rnd()-.5)*.8,y:y+(1-u*u)*.55*k+(rnd()-.5)*.25,s:(1.05+(1-u*u)*.95+rnd()*.3)*k,v:far?.006:.01,t:rnd()})}}
+const cloudD=new Float32Array(PUFFS.length*5);
+function initSky(){
+ const N=256,o=new Uint8Array(N*N*4),v=new Float32Array(N*N);for(let c=4,w=.5;c<=64;c*=2,w/=2){const g=Array.from({length:c*c},rnd),e=t=>t*t*(3-2*t);for(let y=0;y<N;y++)for(let x=0;x<N;x++){const X=x/N*c,Z=y/N*c,i=X|0,j=Z|0,u=e(X-i),q=e(Z-j),i1=(i+1)%c,j1=(j+1)%c;v[y*N+x]+=w*((g[j*c+i]*(1-u)+g[j*c+i1]*u)*(1-q)+(g[j1*c+i]*(1-u)+g[j1*c+i1]*u)*q)}}
+ v.forEach((x,i)=>{o[i*4]=o[i*4+1]=o[i*4+2]=Math.max(0,Math.min(255,x*263));o[i*4+3]=255});
+ noise=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,noise);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,o);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+ sky=mkP('layout(location=0)in vec2 p;uniform vec3 R,U,F;uniform vec4 pr;out vec3 d;void main(){gl_Position=vec4(p,1.,1.);vec2 q=(p-pr.zw)/pr.xy;d=F+R*q.x+U*q.y;}',
+ `in vec3 d;uniform sampler2D tx;uniform float t,px;uniform vec4 P[${NP}],Q[${NP}];uniform vec3 A[${NP}],B[${NP}];out vec4 o;
+ float ns(vec3 v,float k){vec3 w=v*v;return texture(tx,v.yz*k).r*w.x+texture(tx,v.zx*k+.37).r*w.y+texture(tx,v.xy*k+.71).r*w.z;}
+ vec3 h3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
+ float stars(vec3 v,float n,float den,float big){vec3 a=abs(v);float f;vec2 q;if(a.x>a.y&&a.x>a.z){q=v.yz/a.x;f=v.x>0.?1.:2.;}else if(a.y>a.z){q=v.zx/a.y;f=v.y>0.?3.:4.;}else{q=v.xy/a.z;f=v.z>0.?5.:6.;}
+  q*=n;vec2 c=floor(q);vec3 h=h3(vec3(c+n,f*17.+n));if(h.z>den)return 0.;vec2 e=(q-c-.2-.6*h.xy)/(n*px);float m=h.z/den,s=mix(.7,1.5,m*m)*big,l=length(e),g=exp(-l*l/(s*s));
+  if(big>1.2)g+=.55*m*max(0.,1.-l/(s*7.))*exp(-min(abs(e.x),abs(e.y))*1.6/s);return g*mix(.35,1.,m)*(.78+.22*sin(t*(1.+h.x*2.)+h.y*40.));}
+ void main(){vec3 v=normalize(d);float e=clamp(-v.y,0.,1.);vec3 c=mix(vec3(.045,.06,.2),vec3(.125,.09,.33),smoothstep(.1,.95,e));
+  float a=ns(v,.55),b=ns(v.zxy+.13,1.3),w=smoothstep(.42,.8,a*.72+b*.36);c+=w*mix(vec3(.08,.16,.48),vec3(.44,.13,.5),smoothstep(.35,.65,ns(v.yzx,.4)))*.75;c*=.82+.36*b;
+  float st=stars(v,34.,.5,.9)*.8+stars(v,13.,.3,1.7);c+=st*mix(vec3(.75,.88,1.),vec3(1.,.9,.78),b);
+  for(int i=0;i<${NP};i++){vec3 C=P[i].xyz;float r=P[i].w,q=dot(v,C);if(q<.7)continue;vec3 p=(v/q-C)/r;float l=length(p);if(l>2.6)continue;
+   vec3 u=normalize(vec3(0.,1.,0.)-C*C.y),x=cross(C,u),S=normalize(u*.62-x*.62-C*.5);vec2 s=vec2(dot(p,x),dot(p,u));float aa=px*1.2/r,k=Q[i].x;
+   vec3 gc=mix(A[i],B[i],.45);c+=gc*exp(-max(l-1.,0.)*(k>1.5?16.:9.))*smoothstep(1.6,1.,l)*(k>1.5?.16:.5)*smoothstep(-.9,.5,dot(p,S));
+   vec2 g=vec2(s.x*.94+s.y*.34,(s.y*.94-s.x*.34)*3.3);float gr=length(g),rg=Q[i].y*smoothstep(1.4,1.4+aa*3.,gr)*smoothstep(2.15,2.15-aa*3.,gr)*(.62+.38*smoothstep(-.4,.4,sin(gr*24.)));vec3 rc=mix(B[i],vec3(1.),.25)*.9;
+   if(g.y>0.)c=mix(c,rc*.8,rg*.85);
+   if(l<1.+aa){float z=sqrt(max(0.,1.-l*l));vec3 n=p-C*z;vec2 m=s/(1.+z);float f;
+    if(k<.5){float y=texture(tx,m*.33+Q[i].z+vec2(t*.0012,0.)).r;f=smoothstep(.5,.72,y+.12*texture(tx,m*1.3+Q[i].z).r-.06);}
+    else if(k<1.5){float y=dot(s,vec2(-.34,.94));f=.5+.5*sin(y*11.+4.*texture(tx,vec2(m.x*.25,y*.5)+Q[i].z).r);f=smoothstep(.15,.85,f);}
+    else{float y=texture(tx,m*.5+Q[i].z).r;f=smoothstep(.36,.62,y);}
+    vec3 col=mix(A[i],B[i],f*.85);float L=dot(n,S);col*=.2+.95*smoothstep(-.25,.75,L);col=mix(col,vec3(.12,.09,.32),.35*smoothstep(.3,-.4,L));
+    col+=mix(B[i],vec3(.6,.85,1.),.5)*pow(1.-z,3.)*(k>1.5?.1:.4)*smoothstep(-.4,.5,L);c=mix(c,col,smoothstep(1.+aa,1.-aa,l));}
+   if(g.y<=0.)c=mix(c,rc,rg);}
+  o=vec4(c,1.);}`);
+ cloud=mkP('layout(location=0)in vec2 p;layout(location=1)in vec4 c;layout(location=2)in float s;uniform mat4 VP;uniform vec3 R,U;out vec2 q;out float k;void main(){q=p;k=s;gl_Position=VP*vec4(c.xyz+(R*p.x+U*p.y*.86)*c.w,1.);}',
+ `in vec2 q;in float k;uniform sampler2D tx;uniform float t;out vec4 o;void main(){float l=length(q),n=texture(tx,q*.17+k+vec2(t*.002,0.)).r,a=smoothstep(1.,.35,l+(n-.5)*.75);a*=smoothstep(1.,.85,l);if(a<.004)discard;float h=smoothstep(-.8,.75,q.y+(n-.5)*.9);vec3 c=mix(vec3(.3,.27,.62),vec3(.8,.82,1.),h);a*=.8;o=vec4(c*a,a);}`);
+ const buf=d=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW);return b},q=buf(new Float32Array([-1,-1,1,-1,-1,1,1,1])),at=(i,n,st,of,dv)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,st,of);gl.vertexAttribDivisor(i,dv)};
+ quadV=gl.createVertexArray();gl.bindVertexArray(quadV);at(0,2,0,0,0);cloudV=gl.createVertexArray();gl.bindVertexArray(cloudV);at(0,2,0,0,0);cloudB=buf(cloudD);at(1,4,20,0,1);at(2,1,20,16,1);gl.bindVertexArray(null);
+ const T1=x=>Math.tan(x*Math.PI/180),se=Math.sin(PIT0),ce=Math.cos(PIT0),P=[],Q=[],Ca=[],Cb=[];PLANETS.forEach((o,i)=>{const w=YAW0+o.q*Math.PI/2,S1=Math.sin(w),C1=Math.cos(w),x=T1(o.x),y=T1(o.y),c=[-S1*ce+C1*x-S1*se*y,-se+ce*y,-C1*ce-S1*x-C1*se*y],l=Math.hypot(...c);P.push(...c.map(v=>v/l),T1(o.r));Q.push(o.k,o.ring||0,i*.37,0);Ca.push(...hex(o.a));Cb.push(...hex(o.b))});
+ gl.useProgram(sky.p);gl.uniform4fv(sky['P[0]'],P);gl.uniform4fv(sky['Q[0]'],Q);gl.uniform3fv(sky['A[0]'],Ca);gl.uniform3fv(sky['B[0]'],Cb)}
+/* วาดหลังของทึบ: ท้องฟ้าลงเฉพาะพิกเซลที่ยังว่าง แล้วตามด้วยเมฆโปร่งเรียงจากไกลมาใกล้ */
+function drawSky(cam,VPm,t,h){const T1=calm?0:t/1000;gl.disable(gl.CULL_FACE);gl.depthFunc(gl.LEQUAL);gl.depthMask(false);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,noise);
+ gl.useProgram(sky.p);gl.uniform1i(sky.tx,0);gl.uniform3fv(sky.R,cam.R);gl.uniform3fv(sky.U,cam.U);gl.uniform3fv(sky.F,cam.F);gl.uniform4f(sky.pr,cam.a,cam.b,view.ox,view.oy);gl.uniform1f(sky.t,T1);gl.uniform1f(sky.px,2/(cam.b*h)*Math.max(1,h/innerHeight*.8));gl.bindVertexArray(quadV);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+ const F=cam.F;PUFFS.map(p=>{const a=p.a+T1*p.v,x=Math.cos(a)*p.r+cam.R[0]*p.u,z=Math.sin(a)*p.r+cam.R[2]*p.u,y=p.y+Math.sin(T1*.35+p.t*6)*.1;return[x,y,z,p.s,p.t,x*F[0]+y*F[1]+z*F[2]]}).sort((a,b)=>b[5]-a[5]).forEach((p,i)=>{for(let k=0;k<5;k++)cloudD[i*5+k]=p[k]});
+ gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(cloud.p);gl.uniform1i(cloud.tx,0);gl.uniform1f(cloud.t,T1);gl.uniformMatrix4fv(cloud.VP,false,VPm);gl.uniform3fv(cloud.R,cam.R);gl.uniform3fv(cloud.U,cam.U);gl.bindBuffer(gl.ARRAY_BUFFER,cloudB);gl.bufferSubData(gl.ARRAY_BUFFER,0,cloudD);gl.bindVertexArray(cloudV);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,PUFFS.length);
+ gl.disable(gl.BLEND);gl.depthMask(true);gl.depthFunc(gl.LESS);gl.enable(gl.CULL_FACE);gl.bindVertexArray(null)}
 /* กล้อง perspective แบบอ่อน: มุมรับภาพ FOV วัดตามด้านสั้นของจอ มือถือกับจอใหญ่จึงลึกเท่ากัน
    view.zoom = พิกเซลต่อหน่วย ณ จุดที่มอง, DMIN = เข้าใกล้สุดเท่านี้ ซูมเกินนั้นมุมรับภาพจะแคบลงแทน กล้องจึงไม่ทะลุตึก
    ox/oy เลื่อนภาพทั้งแผ่นโดยไม่บิดมุมมอง */
@@ -179,7 +233,7 @@ function frame(t){requestAnimationFrame(frame);if(document.hidden||!gl||gl.isCon
  const cam=camera(innerWidth,innerHeight),VPm=vp(cam);VM=VPm;drawFx(VPm,cam.dist);const hw=[0,1.1,2,3.2][line]*q*Math.min(1.25,Math.max(.6,view.zoom/48));
  const set=hull=>P=>{gl.uniform1i(P.tx,0);gl.uniform1i(P.sh,1);gl.uniform1f(P.clay,clay);gl.uniform3fv(P.L,L);gl.uniform3fv(P.eye,cam.eye);gl.uniformMatrix4fv(P.VP,false,VPm);gl.uniformMatrix4fv(P.LM,false,lightM);gl.uniform2f(P.px,2/w,2/h);gl.uniform1f(P.hull,hull)};
  const pass=hull=>{gl.useProgram(prog.p);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,atlas);set(hull)(prog);gl.uniform1f(prog.glow,0);gl.uniform1f(prog.lift,1);each(prog);eachM(mprog,set(hull*.55))};
- pass(0);if(line){gl.cullFace(gl.FRONT);pass(hw);gl.cullFace(gl.BACK)}}
+ pass(0);if(line){gl.cullFace(gl.FRONT);pass(hw);gl.cullFace(gl.BACK)}drawSky(cam,VPm,t,h)}
 const hot=new Mesh();let key='';
 const TC={A:'#93d67f',B:'#a9c6fa',C:'#f58f86',D:'#f8c065',E:'#8fa2f5',F:'#83d8ee',G:'#c49df5',card:'#7a4fd0',tax:'#d8434a'};
 function tile(m,i,hit,own){const c=C[i],t=T[i],w=c.x1-c.x0,d=c.z1-c.z0,x=(c.x0+c.x1)/2,z=(c.z0+c.z1)/2,col=hit?'#ffe14d':TC[t.g||t.k]||'#f7b733',k=own?.17:.09;
