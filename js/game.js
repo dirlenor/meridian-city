@@ -6,7 +6,7 @@ function openGame(){show(true);shown={};seen={roll:S.rollId,mv:S.mv?.id,over:0};
 const toks=()=>V.place(S.P.map((p,i)=>shown[i]),S.turn,S.P.map(p=>p.out));
 async function sync(){clearTimeout(timer);clearTimeout(helpT);help=0;if(busy){again=true;return}busy=true;
  do{again=false;const g=S.gid;
-  if(S.rollId!==seen.roll){seen.roll=S.rollId;panel(true);if(S.dice[1]){SFX.play('roll');V.roll();V.setDice(S.dice);if(!calm)await wait(730);if(!S||S.gid!==g)break;V.total(S.dice);await wait(calm?500:1500)}}
+  if(S.rollId!==seen.roll){seen.roll=S.rollId;panel(true);if(S.dice[1]){const ms=V.roll(S.dice);if(!ms)SFX.play('roll');V.setDice(S.dice);if(ms)await wait(ms+60);if(!S||S.gid!==g)break;V.total(S.dice);await wait(calm?500:1500)}}
   if(!S||S.gid!==g)break;V.setDice(S.dice);
   if(S.mv&&S.mv.id!==seen.mv){seen.mv=S.mv.id;panel(true);const k=S.P.findIndex(p=>p.id===S.mv.pid),path=S.mv.path;toks();if(!calm){await wait(200);V.fast(path.length>12);V.run(k,path.length);let left=path.length;for(const x of path){if(!S)break;shown[k]=x;toks();SFX.play('step',path.length-left);V.count(k,left--);await wait(path.length>12?105:265)}V.count();}}
   if(S)S.P.forEach((p,i)=>shown[i]=p.pos)

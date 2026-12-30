@@ -4,6 +4,6 @@
   "private": true,
   "scripts": {
     "start": "python3 -m http.server 8080",
-    "test": "node tests/simulate.js 2000"
+    "test": "node tests/simulate.js 2000 && node tests/dice.js"
   }
 }

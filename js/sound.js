@@ -11,6 +11,7 @@ const seqn=(l,gap,d,v,type)=>l.forEach((x,i)=>tone(x,i*gap,d,v,type));
 const bell=(x,t,v=.18)=>{tone(x,t,.35,v,'sine');tone(x*2.76,t,.16,v*.4,'sine')};
 const S1={tap:()=>tone(520,0,.06,.16,'triangle',700),
  roll:()=>{for(let i=0;i<8;i++){hit(i*.075+Math.random()*.02,.05,.5-i*.03,1500+Math.random()*1600);tone(240+Math.random()*160,i*.075,.04,.1,'square')}},
+ /* เต๋ากระทบ x = [เวลา, แรง, 0 พื้น 1 ขอบ 2 ชนกัน] */dice:x=>{const v=.12+x[1]*.5;hit(0,.05,v,[1300,900,2900][x[2]]+Math.random()*400);tone([210,160,620][x[2]]*(1+Math.random()*.15),0,.05,v*.35,x[2]===2?'triangle':'square')},
  num0:()=>tone(520,0,.13,.3,'triangle',760),num1:()=>tone(660,0,.13,.3,'triangle',960),
  sum:()=>{seqn([784,1047,1319],.07,.22,.26);hit(0,.08,.25,3000)},double:()=>{seqn([784,1047,1319,1568,2093],.07,.25,.26);bell(2637,.38)},
  step:n=>{const s=[523,587,659,784,880,1047,1175,1319][n%8];tone(s,0,.09,.2,'triangle',s*1.25);hit(0,.03,.14,700)},
