@@ -227,7 +227,7 @@ let cnt=null;function count(i,n){if(!n){unpop(cnt);cnt=null;return}unpop(cnt);cn
 function drawFx(M,dist){fx.style.setProperty('--b',Math.max(20,Math.min(38,view.zoom*.55))+'px');pops.forEach(o=>{const p=o.at3();if(!p)return;const s=project(M,p);o.e.style.visibility=s?'':'hidden';if(s)o.e.style.transform=`translate(${s[0].toFixed(1)}px,${s[1].toFixed(1)}px) scale(${Math.max(.85,Math.min(1.2,dist/s[2])).toFixed(3)})`})}
 function turn(dx,dy){yaw-=dx*.0085;pitch=Math.max(.42,Math.min(1.15,pitch+dy*.005));back=false}
 function region(){const w=innerWidth,h=innerHeight;if(mode==='home'){const b=document.querySelector('.hero')?.offsetHeight||h;return[0,w<760?80:125,w,b]}
- const a=$('pl').getBoundingClientRect(),b=$('panel').getBoundingClientRect(),wide=w>=860;/* แผงคำสั่งสูงต่ำตามปุ่ม ใช้ค่าคงที่ไว้ก่อน ภาพรวมจะได้ไม่ขยับทุกครั้งที่แผงเปลี่ยน */return wide?[a.right,60,w,h-20]:[0,a.bottom,w,Math.min(h-150,b.top+70)]}
+ const a=$('pl').getBoundingClientRect(),b=$('panel').getBoundingClientRect(),wide=w>=860;/* แผงคำสั่งสูงต่ำตามปุ่ม ใช้ค่าคงที่ไว้ก่อน ภาพรวมจะได้ไม่ขยับทุกครั้งที่แผงเปลี่ยน */return wide?[0,20,w,h-20]:[0,a.bottom,w,Math.min(h-150,b.top+70)]}
 /* ---------- ผู้กำกับกล้อง ----------
    shot: home = ภาพรวมทั้งเกาะ, dice = ซูมลานทอย, walk = ตามตัวละคร  look(ช็อต, หน่วง) สั่งจาก game.js
    ทุกค่าวิ่งด้วยสปริงหน่วงพอดี (damp) มีความเร็วต่อเนื่อง เปลี่ยนเป้ากลางทางจึงไม่กระตุก */
@@ -236,11 +236,13 @@ const damp=(k,v,to,T,dt)=>{const o=2/T,x=o*dt,e=1/(1+x+.48*x*x+.235*x*x*x),c=v-t
 function look(s,ms=0){if(calm||s===shot&&!next)return;next={s,at:performance.now()+ms}}
 function cut(s){shot=s;next=null;user=null;vy=0;back=true}
 const nearYaw=()=>YAWH+Math.round((yaw-YAWH)/(2*Math.PI))*2*Math.PI;
-function aim(){const[x0,y0,x1,y1]=region(),w=innerWidth,h=innerHeight,rw=x1-x0,rh=Math.max(120,y1-y0),all=Math.min(rw/17.6,rh/13.2),k=toks[curT];
+function aim(){const[x0,y0,x1,y1]=region(),w=innerWidth,h=innerHeight,rw=x1-x0,rh=Math.max(120,y1-y0),k=toks[curT];let all=Math.min(rw/17.6,rh/12.8);
+ /* จอกว้าง: เกาะอยู่กลางจอเสมอ ย่อลงเท่าที่จำเป็นให้ขอบซ้ายของเกาะ (ลาดเฉียง) พ้นแผงผู้เล่น */
+ if(mode==='game'&&w>=860){const z=Math.min(...[$('pl'),$('pot')].map(e=>{const a=e.getBoundingClientRect();return(w/2-a.right-6+.89*Math.max(0,(y0+y1)/2-a.bottom))/9.03}));all=Math.min(all,Math.max(z,all*.7))}
  goal.ox=(x0+x1)/w-1;goal.oy=1-(y0+y1)/h;const s=mode==='game'&&follow&&!hits.length?shot:'home';
  if(s==='dice'){goal.zoom=Math.min(rw/6.4,rh/5.6);goal.x=goal.z=0;goal.y=.55}
  else if(s==='walk'&&k){goal.zoom=Math.min(all*(w<860?2.1:1.7),rh/4);goal.x=k.a[0]+(k.b[0]-k.a[0])*k.t;goal.z=k.a[1]+(k.b[1]-k.a[1])*k.t;goal.y=.7}
- else{goal.zoom=all;goal.x=goal.z=0;goal.y=-1.25/* ฝั่งใกล้ดูใหญ่กว่า จึงมองต่ำลงให้กระดานอยู่กลางกรอบ */}
+ else{goal.zoom=all;goal.x=goal.z=0;goal.y=-2/* ฝั่งใกล้ดูใหญ่กว่า จึงมองต่ำลงให้กระดานอยู่กลางกรอบ */}
  if(user){goal.zoom=user.z;goal.x=user.x;goal.z=user.y}return s}
 function moveCam(t,dt){if(next&&t>=next.at)cut(next.s);if(!pt.size&&Math.abs(vy)>.01){turn(vy,0);vy*=Math.exp(-dt*5)}
  const s=aim();if(calm||frame.snap){Object.assign(view,goal);for(const k in vl)vl[k]=0;if(back){yaw=YAWH;pitch=PIT0;back=false}frame.snap=0;return}
