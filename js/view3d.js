@@ -141,13 +141,15 @@ const lightM=(()=>{const r=[L[2],0,-L[0]],l=Math.hypot(...r);r.forEach((_,i)=>r[
 const mkP=(v,f)=>{const p=gl.createProgram();[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]].forEach(([t,s])=>{const h=gl.createShader(t);gl.shaderSource(h,'#version 300 es\nprecision highp float;precision highp sampler2DShadow;\n'+s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(h));gl.attachShader(p,h)});gl.linkProgram(p);const o={p};for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++){const n=gl.getActiveUniform(p,i).name;o[n]=gl.getUniformLocation(p,n)}return o};
 function init(){gl=cv.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'low-power'});if(!gl)return false;
  const inp='layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in vec3 h;layout(location=3)in vec3 c;layout(location=4)in vec2 t;uniform mat4 M;';
- const VS=`uniform mat4 VP,LM;uniform vec2 px;uniform float hull;out vec3 vn,vc,vs,wp,op;out vec2 vt;void main(){vec4 w=M*vec4(p,1.);op=p;vn=mat3(M)*n;wp=w.xyz;vc=c;vt=t;vs=(LM*vec4(w.xyz+normalize(vn)*.035,1.)).xyz*.5+.5;gl_Position=VP*w;if(hull>0.){vec4 e=VP*vec4(mat3(M)*h,0.);float k=gl_Position.w;vec2 d=(e.xy*k-gl_Position.xy*e.w)/px;float l=length(d);gl_Position.xy+=(l>1e-5?d/l:vec2(0))*hull*px*k;gl_Position.z+=${(.1*FAR*NEAR/(FAR-NEAR)).toFixed(5)}/max(k,1.);if(t.x>=0.)gl_Position=vec4(2.,2.,2.,1.);}}`,FS=`in vec3 vn,vc,vs,wp,op;in vec2 vt;uniform mat4 M;uniform sampler2D tx;uniform sampler2DShadow sh;uniform float hull,clay,glow,lift,gloss;uniform vec3 L,eye;out vec4 o;
+ const VS=`uniform mat4 VP,LM;uniform vec2 px;uniform float hull;out vec3 vn,vc,vs,wp,op;out vec2 vt;void main(){vec4 w=M*vec4(p,1.);op=p;vn=mat3(M)*n;wp=w.xyz;vc=c;vt=t;vs=(LM*vec4(w.xyz+normalize(vn)*.035,1.)).xyz*.5+.5;gl_Position=VP*w;if(hull>0.){vec4 e=VP*vec4(mat3(M)*h,0.);float k=gl_Position.w;vec2 d=(e.xy*k-gl_Position.xy*e.w)/px;float l=length(d);gl_Position.xy+=(l>1e-5?d/l:vec2(0))*hull*px*k;gl_Position.z+=${(.1*FAR*NEAR/(FAR-NEAR)).toFixed(5)}/max(k,1.);if(t.x>=0.)gl_Position=vec4(2.,2.,2.,1.);}}`,FS=`in vec3 vn,vc,vs,wp,op;in vec2 vt;uniform mat4 M;uniform sampler2D tx;uniform sampler2DShadow sh;uniform float hull,clay,glow,lift,gloss;uniform vec4 tint;uniform vec3 L,eye;out vec4 o;
  /* จุดแต้ม: คืนระยะจากจุดที่ใกล้สุดเป็นเวกเตอร์ในพิกัดเต๋า และรัศมีของจุด */
  vec4 pips(vec3 p){vec3 a=abs(p);int ax=a.x>a.y&&a.x>a.z?0:a.y>a.z?1:2;bool ps=p[ax]>0.;int v=ax==0?(ps?3:4):ax==1?(ps?1:6):(ps?2:5);vec2 u=ax==0?p.yz:ax==1?p.zx:p.xy,e=vec2(9.);const float g=.23;
   if(v>3)e=u-sign(u)*g;else if(v>1)e=u-vec2(sign(u.x+u.y)*g);if(v%2==1&&length(u)<length(e))e=u;if(v==6){vec2 k=u-vec2(sign(u.x)*g,0.);if(length(k)<length(e))e=k;}
   return vec4(ax==0?vec3(0.,e):ax==1?vec3(e.y,0.,e.x):vec3(e,0.),v==1?.13:.093);}
  void main(){if(hull>0.){o=vec4(vc*.16+vec3(.03,.03,.07),1.);return;}
- vec3 n=normalize(vn),E=normalize(eye-wp),b=vc;if(vt.x>=0.){vec4 q=texture(tx,vt);b=vc*(1.-q.a)+q.rgb;}b*=lift;b=mix(b,vec3(.8,.77,.75),vt.x>=0.?clay*.7:clay);
+ vec3 n=normalize(vn),E=normalize(eye-wp),b=vc;if(vt.x>=0.){vec4 q=texture(tx,vt);b=vc*(1.-q.a)+q.rgb;
+  /* tint = สีผู้เล่น: หินม่วงและเส้นฟ้าของโมเดลเปลี่ยนเป็นสีนั้น ส่วนทองกับขาวคงเดิม */
+  if(tint.a>0.){float lu=dot(b,vec3(.3,.5,.2)),st=smoothstep(.04,.16,b.b-b.g)*smoothstep(-.02,.1,b.b-b.r),cy=smoothstep(.12,.3,b.b-b.r)*smoothstep(-.05,.12,b.g-b.r);b=mix(b,tint.rgb*(.5+lu*1.35),st);b=mix(b,mix(tint.rgb,vec3(1.),.45)*(.45+lu),cy);}}b*=lift;b=mix(b,vec3(.8,.77,.75),vt.x>=0.?clay*.7:clay);
  float mt=clay>.5?0.:-vt.x,s=0.;if(all(lessThan(abs(vs.xy-.5),vec2(.49)))){for(int y=-1;y<2;y++)for(int x=-1;x<2;x++)s+=texture(sh,vec3(vs.xy+vec2(x,y)*.0011,vs.z-.0016));s/=9.;}else s=1.;
  float d=max(dot(n,L),0.),df=smoothstep(.0,.75,d)*s;vec3 H=normalize(L+E),am=mix(vec3(.46,.42,.56),vec3(.72,.72,.84),n.y*.5+.5);
  if(n.y<.6&&wp.y>.2)am*=mix(.72,1.,smoothstep(0.,.45,wp.y-.27));vec3 c=b*(am*.92+vec3(.5,.45,.36)*df);float sp=max(dot(n,H),0.);
@@ -246,7 +248,15 @@ const ground=(px,py,lim=1e6)=>{const c=camera(innerWidth,innerHeight),x=(px/inne
 const fx=$('fx'),pops=new Set(),bad={};
 const pop=(html,at3,cls,ms)=>{const e=document.createElement('div');e.className='fx';e.innerHTML=`<span class="${cls}">${html}</span>`;fx.append(e);const o={e,at3};pops.add(o);if(ms)setTimeout(()=>unpop(o),ms);return o},unpop=o=>{if(o){pops.delete(o);o.e.remove()}};
 const head=i=>()=>{const t=toks[i];return t?[t.m.m[12],t.m.m[13]+1.15,t.m.m[14]]:null};
-function badges(own,ps){for(let i=0;i<N;i++){const w=own[i],k=w&&ps[w.o].ch,b=bad[i];if(b&&b.k!==k){unpop(b.o);delete bad[i]}if(w&&!bad[i])bad[i]={k,o:pop(face(k),()=>[C[i].bx,Y+bad[i].h,C[i].bz],'own')};if(w){bad[i].h=.3;bad[i].o.e.firstChild.style.setProperty('--c',CH[k].c);bad[i].o.e.dataset.s='★'.repeat(w.l)}}}
+/* ถ้วยเจ้าของที่: จำนวนถ้วย = เลเวล (l 0–3 = 1–4 ถ้วย) สีตามผู้เล่น เรียงบนแถบสีฝั่งในของช่อง
+   ถ้วยใหม่หมุนพุ่งขึ้นจากช่องแล้วตั้งลง (born) ถ้วยเดิมเลื่อนไปที่ใหม่ */
+const CUP=[[.46,[[0,0]]],[.41,[[-.22,0],[.22,0]]],[.35,[[-.31,.03],[0,-.05],[.31,.03]]],[.3,[[-.355,.05],[-.12,-.06],[.12,.05],[.355,-.06]]]];
+function badges(own,ps){for(let i=0;i<N;i++){const w=own[i],k=w&&ps[w.o].ch,n=w?w.l+1:0,b=bad[i]??={k:null,c:[]};if(b.k!==k){b.c.forEach(q=>props.delete(q));b.c=[];b.k=k}
+  while(b.c.length>n)props.delete(b.c.pop());while(b.c.length<n){const q={o:'trophy',on:false,m:mat([0,0,0]),tint:hex(CH[k].c),born:performance.now()+(b.c.length*110),u:null,s:0};props.add(q);b.c.push(q)}}}
+function cups(dt){const now=performance.now(),e=1-Math.exp(-dt*9);for(let i=0;i<N;i++){const b=bad[i];if(!b||!b.c.length)continue;const c=C[i],[sz,at]=CUP[b.c.length-1],a=c.dir*Math.PI/2,co=Math.cos(a),si=Math.sin(a);
+  b.c.forEach((q,j)=>{const[x,z]=at[j];if(!q.u||calm){q.u=[x,z];q.s=sz}else{q.u[0]+=(x-q.u[0])*e;q.u[1]+=(z-q.u[1])*e;q.s+=(sz-q.s)*e}
+   const t=calm?1:Math.min(1,(now-q.born)/1150);q.on=t>0;if(!q.on)return;const inn=1-Math.pow(1-Math.min(1,t/.35),3),up=t<1?Math.sin(Math.PI*Math.min(1,t/.86))*.95:0,sq=t>.86&&t<1?1-Math.sin((t-.86)/.14*Math.PI)*.22:1,k=q.s*inn*(1+up*.95),spin=(1-t)*(1-t)*Math.PI*7;
+   q.m=mat([c.bx+q.u[0]*co+q.u[1]*si,Y+.004+up*.75+k*sq*.5,c.bz-q.u[0]*si+q.u[1]*co],[0,a+spin,0],[k*(2-sq),k*sq,k*(2-sq)]);q.glow=t<1?up*.5:0})}}
 const chain=[];function cash(i,n){const now=performance.now(),d=Math.max(0,(chain[i]||0)-now);chain[i]=now+d+550;setTimeout(()=>pop((n>0?'+':'−')+f(Math.abs(n)),head(i),n>0?'cash up':'cash dn',1700),d);return d}
 let VM=null;const screen=i=>{const p=head(i)(),s=p&&VM&&project(VM,p);if(!s)return[innerWidth/2,innerHeight/2];return[Math.max(20,Math.min(innerWidth-20,s[0])),Math.max(130,Math.min(innerHeight-160,s[1]))]};
 /* เลขแต้มเด้งเหนือเต๋าทันทีที่ลูกนั้นหยุด (said) แล้วค่อยขึ้นผลรวม แต้มคู่มีกำแพงแสงรอบลาน */
@@ -254,7 +264,7 @@ let said=[0,0];const say1=(v,i)=>{said[i]=1;SFX.play('num'+i);pop(v,()=>[dice[i]
 function total(d){const two=d[0]===d[1];let w=260;d.forEach((v,i)=>{if(!said[i]){setTimeout(()=>say1(v,i),i*130);w=560}});setTimeout(()=>{SFX.play(two?'double':'sum');if(two){beamT=performance.now();SFX.play('beam')}pop(`${d[0]+d[1]}${two?'<small>แต้มคู่!</small>':''}`,()=>[0,PY+DS+.6,0],'num sum',1000)},w)}
 let cnt=null;function count(i,n){if(!n){unpop(cnt);cnt=null;return}unpop(cnt);cnt=pop(n,head(i),'cnt')}
 /* ป้ายย่อขยายตามระยะเล็กน้อย ให้เข้ากับตึกที่มันเกาะ */
-function drawFx(M,dist){fx.style.setProperty('--b',Math.max(20,Math.min(38,view.zoom*.55))+'px');pops.forEach(o=>{const p=o.at3();if(!p)return;const s=project(M,p);o.e.style.visibility=s?'':'hidden';if(s)o.e.style.transform=`translate(${s[0].toFixed(1)}px,${s[1].toFixed(1)}px) scale(${Math.max(.85,Math.min(1.2,dist/s[2])).toFixed(3)})`})}
+function drawFx(M,dist){pops.forEach(o=>{const p=o.at3();if(!p)return;const s=project(M,p);o.e.style.visibility=s?'':'hidden';if(s)o.e.style.transform=`translate(${s[0].toFixed(1)}px,${s[1].toFixed(1)}px) scale(${Math.max(.85,Math.min(1.2,dist/s[2])).toFixed(3)})`})}
 function turn(dx,dy){yaw-=dx*.0085;pitch=Math.max(.42,Math.min(1.15,pitch+dy*.005));back=false}
 function region(){const w=innerWidth,h=innerHeight;if(mode==='home'){const b=document.querySelector('.hero')?.offsetHeight||h;return[0,w<760?80:125,w,b]}
  const a=$('pl').getBoundingClientRect(),b=$('panel').getBoundingClientRect(),wide=w>=860;/* แผงคำสั่งสูงต่ำตามปุ่ม ใช้ค่าคงที่ไว้ก่อน ภาพรวมจะได้ไม่ขยับทุกครั้งที่แผงเปลี่ยน */return wide?[0,20,w,h-20]:[0,a.bottom,w,Math.min(h-150,b.top+70)]}
@@ -280,7 +290,7 @@ function moveCam(t,dt){if(next&&t>=next.at)cut(next.s);if(!pt.size&&Math.abs(vy)
  if(back){const g=nearYaw();yaw=damp('yaw',yaw,g,.6,dt);pitch=damp('pit',pitch,PIT0,.6,dt);if(Math.abs(g-yaw)+Math.abs(PIT0-pitch)+Math.abs(vl.yaw)+Math.abs(vl.pit)<.001){yaw=YAWH;pitch=PIT0;back=false}}else vl.yaw=vl.pit=0}
 function frame(t){requestAnimationFrame(frame);if(document.hidden||!gl||gl.isContextLost())return;if(mode==='off')return;const dt=Math.min(.1,(t-last)/1000);last=t;
  const q=Math.min(2,devicePixelRatio||1),w=Math.round(innerWidth*q),h=Math.round(innerHeight*q);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
- moveCam(t,dt);prep(t);
+ moveCam(t,dt);prep(t);cups(dt);
  let cp=null;toks.forEach((k,i)=>{k.t=Math.min(1,k.t+dt/k.dur);const u=k.t,x=k.a[0]+(k.b[0]-k.a[0])*u,z=k.a[1]+(k.b[1]-k.a[1])*u,far=Math.hypot(k.b[0]-k.a[0],k.b[1]-k.a[1])>.3,on=i===curT&&mode==='game',mv=far&&u<1;if(mv)k.go=t;const go=!calm&&(mv||far&&t-(k.go||-999)<90&&k.m.st!=='warp');
   if(mv){let d=Math.atan2(k.b[0]-k.a[0],k.b[1]-k.a[1])-k.r;d=Math.atan2(Math.sin(d),Math.cos(d));k.r+=d*Math.min(1,dt*16)}else if(!go){let d=yaw-k.r;d=Math.atan2(Math.sin(d),Math.cos(d));k.r+=d*Math.min(1,dt*7)}
   k.m.on=!k.out;if(k.out)return;k.m.pose(x,Y+.02,z,k.r,go,mv?u:0,t,dt,on?1.12:1,on);if(on)cp=[x,k.m.m[13],z]});
@@ -288,13 +298,13 @@ function frame(t){requestAnimationFrame(frame);if(document.hidden||!gl||gl.isCon
  if(rolling){const T=(t-rolling.t0)/1000,p=DICE.at(rolling,T);dice.forEach((d,i)=>{d.on=mode==='game';d.m=DICE.matrix(p[i])});while(rolling.hits[0]?.[0]<=T){const h=rolling.hits.shift();if(mode==='game')SFX.play('dice',h)}rolling.stop.forEach((e,i)=>{if(!said[i]&&T>=e&&mode==='game')say1(rolling.v[i],i)});if(T>=rolling.dur){lie=rolling.end.map((p,i)=>({v:rolling.v[i],p}));rolling=null;setDice()}}
  dice.forEach(d=>{const r=!!models.die?.ready;d.prop.on=d.on&&r;d.prop.m=mul(d.m,mat([0,0,0],[0,0,0],[DS,DS,DS]));/* โหลดแล้วย่อ body เป็นไส้ในอุดรอยแยกของโมเดล */d.body.on=d.on;d.body.m=r?mul(d.m,mat([0,0,0],[0,0,0],[.94,.94,.94])):d.m});
  if(hits.length&&!calm){const o=.07+Math.sin(t/200)*.05;land.m[13]=0;hot.on=true;hot.m[13]=o}else hot.on=hits.length>0;
- const eachM=(PP,set)=>props.forEach(q=>{const o=models[q.o];if(!q.on||!o?.ready||!o.v)return;const P=PP[o.J?1:0];gl.useProgram(P.p);set(P);gl.uniformMatrix4fv(P.M,false,q.m);gl.uniform4f(P.lo,...o.lo,o.sc);if(o.J)gl.uniform4fv(P['B[0]'],q.bones);if(P.glow){gl.uniform1f(P.glow,q.glow||0);gl.uniform1f(P.gloss,q.gloss||0);gl.uniform1f(P.lift,o.J?1.45:1)}if(P.tx){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,o.t)}gl.bindVertexArray(o.v);gl.drawElements(gl.TRIANGLES,o.I.length,gl.UNSIGNED_SHORT,0)});
+ let hullNow=0;const eachM=(PP,set)=>props.forEach(q=>{const o=models[q.o];if(!q.on||!o?.ready||!o.v)return;const P=PP[o.J?1:0];gl.useProgram(P.p);set(P);gl.uniformMatrix4fv(P.M,false,q.m);gl.uniform4f(P.lo,...o.lo,o.sc);if(o.J)gl.uniform4fv(P['B[0]'],q.bones);if(P.glow){gl.uniform1f(P.glow,q.glow||0);gl.uniform1f(P.gloss,q.gloss||0);gl.uniform4f(P.tint,...(q.tint||[0,0,0]),q.tint?1:0);gl.uniform1f(P.lift,o.J?1.45:q.tint?1.3:1)}if(q.tint&&P.hull)gl.uniform1f(P.hull,hullNow*.5);if(P.tx){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,o.t)}gl.bindVertexArray(o.v);gl.drawElements(gl.TRIANGLES,o.I.length,gl.UNSIGNED_SHORT,0)});
  const each=(P,f)=>batches.forEach(b=>{if(!b.on||!b.n)return;gl.uniformMatrix4fv(P.M,false,b.m);gl.bindVertexArray(b.v);gl.drawArrays(gl.TRIANGLES,0,b.n)});
  gl.bindFramebuffer(gl.FRAMEBUFFER,sfb);gl.viewport(0,0,SM,SM);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(dep.p);gl.cullFace(gl.BACK);gl.uniformMatrix4fv(dep.LM,false,lightM);each(dep);eachM(mdep,P=>gl.uniformMatrix4fv(P.LM,false,lightM));
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);const bg=hex(SKY);gl.clearColor(...bg,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(prog.p);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,smap);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,atlas);
  const cam=camera(innerWidth,innerHeight),VPm=vp(cam);VM=VPm;drawFx(VPm,cam.dist);const hw=[0,1.1,2,3.2][line]*q*Math.min(1.25,Math.max(.6,view.zoom/48));
  const set=hull=>P=>{gl.uniform1i(P.tx,0);gl.uniform1i(P.sh,1);gl.uniform1f(P.clay,clay);gl.uniform3fv(P.L,L);gl.uniform3fv(P.eye,cam.eye);gl.uniformMatrix4fv(P.VP,false,VPm);gl.uniformMatrix4fv(P.LM,false,lightM);gl.uniform2f(P.px,2/w,2/h);gl.uniform1f(P.hull,hull)};
- const pass=hull=>{gl.useProgram(prog.p);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,atlas);set(hull)(prog);gl.uniform1f(prog.glow,0);gl.uniform1f(prog.lift,1);each(prog);eachM(mprog,set(hull*.55))};
+ const pass=hull=>{hullNow=hull*.55;gl.useProgram(prog.p);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,atlas);set(hull)(prog);gl.uniform1f(prog.glow,0);gl.uniform4f(prog.tint,0,0,0,0);gl.uniform1f(prog.lift,1);each(prog);eachM(mprog,set(hull*.55))};
  pass(0);if(line){gl.cullFace(gl.FRONT);pass(hw);gl.cullFace(gl.BACK)}drawSky(cam,VPm,t,h)}
 const hot=new Mesh();let key='';
 const PAPER='#e9e5dc';

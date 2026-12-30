@@ -16,9 +16,6 @@ button:active{transform:translateY(2px)}button:disabled{opacity:.45;cursor:defau
 #fx{position:fixed;inset:0;overflow:hidden;pointer-events:none}.fx{position:absolute;left:0;top:0;width:0;height:0}
 .fx span{position:absolute;left:0;bottom:0;translate:-50% 0;white-space:nowrap;font-weight:600;line-height:1;-webkit-text-stroke:7px #1b1c2b;paint-order:stroke fill;transform-origin:50% 100%}
 .fx:has(.cash),.fx:has(.num),.fx:has(.cnt){z-index:3}
-.fx .own{width:var(--b);height:var(--b);border-radius:50% 50% 50% 0;rotate:-45deg;transform-origin:50% 50%;background:#fff;border:3px solid var(--c);box-shadow:0 0 0 2.5px #1b1c2b;overflow:hidden;animation:drop .6s cubic-bezier(.3,1.7,.5,1)}
-.fx[data-s]::after{content:attr(data-s);position:absolute;left:0;bottom:-15px;translate:-50% 0;white-space:nowrap;font-size:13px;line-height:1;color:var(--sun);-webkit-text-stroke:4px #1b1c2b;paint-order:stroke fill}
-.fx .own svg{width:100%;height:100%;rotate:45deg;border-radius:50%}
 @keyframes drop{from{transform:translate(60px,-60px) scale(1.8);opacity:0}}
 .cash{font-size:30px;animation:rise 1.7s both}.cash.up{color:#7dff9b}.cash.dn{color:#ff9aa8}
 @keyframes rise{0%{transform:scale(0)}14%{transform:translateY(-8px) scale(1.3,.85)}24%{transform:translateY(-16px) scale(.95,1.1)}32%,70%{transform:translateY(-20px)}100%{transform:translateY(-64px);opacity:0}}

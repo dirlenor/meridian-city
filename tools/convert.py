@@ -3,6 +3,7 @@
    python3 tools/convert.py island=island.glb@2048         กำหนดขนาด texture
    python3 tools/convert.py zig=hero.glb                   มีกระดูก ต้องมีท่า Walking, Running
    python3 tools/convert.py shop=shop.fbx,shop.png         FBX พร้อมภาพ
+   ของชิ้นเล็กที่วางซ้ำเยอะ ลดสามเหลี่ยมด้วย tools/slim.mjs ก่อน
    python3 tools/convert.py -shop                          ลบออก"""
 import sys,json,struct,io,base64,os,numpy as np
 sys.path.insert(0,os.path.dirname(__file__))
@@ -38,6 +39,7 @@ def glbm(glb,tx):
   img=image(j['textures'][j['materials'][q['material']]['pbrMetallicRoughness']['baseColorTexture']['index']]['source'])
   assert len(A['POSITION'])<65536,'จุดเกิน 65535 ลด polygon ใน Meshy ก่อน'
   if j.get('skins'):return hero(j,acc,A,I,img,tx)
+  use,I=np.unique(I,return_inverse=True);I=I.reshape(-1,3);A={k:v[use] for k,v in A.items()}
   print('verts',len(A['POSITION']),'tris',len(I),'min',A['POSITION'].min(0),'max',A['POSITION'].max(0));return pack(A['POSITION'],A['NORMAL'],A['TEXCOORD_0'],I,dict(tex=webp(img,tx)))
 def hero(j,acc,A,I,img,tx):
   from scipy.spatial.transform import Rotation as Ro, Slerp
