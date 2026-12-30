@@ -36,7 +36,10 @@ function sim(s,R,fy,g){
  fr.push(B.map(b=>[...b.p,...b.q]));return{fr,hits,clash,dt:4*dt,ok:still>10}}
 /* v = แต้มสองลูก, from = ท่าเดิม [[x,y,z,qx,qy,qz,qw], ...] ถ้ามี จะยกขึ้นมือก่อนโยน
    คืน {dt, fr, hits, dur, end} เวลาเป็นวินาที hits = [เวลา, แรง 0–1, 0 พื้น 1 ขอบ 2 ชนกัน] */
-function roll(v,{s,R,fy,from,rnd=Math.random}){let r,best=null;for(let k=0;k<40;k++){r=sim(s,R,fy,rnd);const T=r.fr.length*r.dt,sc=(r.ok?0:9)+(r.clash?0:3)+Math.max(0,T-1.75)*4+Math.max(0,.9-T)*2;if(!best||sc<best.sc)best={...r,sc};if(!sc)break}
+const score=r=>{const T=r.fr.length*r.dt;return(r.ok?0:9)+(r.clash?0:3)+Math.max(0,T-1.75)*4+Math.max(0,.9-T)*2};
+/* ลองหนึ่งครั้ง คืนผลเมื่อใช้ได้ ส่งต่อให้ roll ผ่าน ready (ใช้ได้ครั้งเดียว) */
+const attempt=({s,R,fy,rnd=Math.random})=>{const r=sim(s,R,fy,rnd);return score(r)?null:r};
+function roll(v,{s,R,fy,from,ready,rnd=Math.random}){let r,best=ready;for(let k=0;k<40&&!ready;k++){r=sim(s,R,fy,rnd);r.sc=score(r);if(!best||r.sc<best.sc)best=r;if(!r.sc)break}
  r=best;const L=r.fr[r.fr.length-1];
  L.forEach((e,i)=>{const q=e.slice(3),[ax]=top(q),lay=arc(UP[v[i]],ax),flat=qm(arc(qv(q,ax),[0,1,0]),q),n=r.fr.length,m=Math.min(9,n);
   r.fr.forEach((f,k)=>{const u=Math.max(0,(k-(n-1-m))/m),w=u*u*(3-2*u),p=f[i].slice(0,3),Q=mix(f[i].slice(3),flat,w);p[1]+=(fy+s/2-p[1])*w;f[i]=[...p,...qm(Q,lay)]})});
@@ -45,5 +48,5 @@ function roll(v,{s,R,fy,from,rnd=Math.random}){let r,best=null;for(let k=0;k<40;
 /* ท่าวางนิ่ง และท่าที่เวลา t */
 const rest=(v,x,y,z)=>[x,y,z,...arc(UP[v],[0,1,0])],at=(r,t)=>{const x=Math.max(0,Math.min(r.fr.length-1.001,t/r.dt)),k=x|0,u=x-k,a=r.fr[k],b=r.fr[k+1];return a.map((e,i)=>[0,1,2].map(j=>e[j]+(b[i][j]-e[j])*u).concat(mix(e.slice(3),b[i].slice(3),u)))};
 const matrix=p=>{const q=p.slice(3);return[...qv(q,[1,0,0]),0,...qv(q,[0,1,0]),0,...qv(q,[0,0,1]),0,p[0],p[1],p[2],1]};
-return{roll,rest,at,matrix,UP}})();
+return{roll,attempt,rest,at,matrix,UP}})();
 if(typeof module!=='undefined')module.exports=DICE;

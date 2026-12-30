@@ -30,7 +30,8 @@ class Mesh{constructor(){this.d=[];this.m=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];this
 /* ตำแหน่งช่อง */
 const ex=[0,...Array.from({length:8},(_,i)=>D+i),D*2+7].map(v=>v-D-3.5),ez=ex;
 /* yaw/pitch = มุมกล้อง ของบนกระดานไม่ขึ้นกับมุมกล้องเลย */
-const YAW0=Math.PI/4,PIT0=Math.asin(1/Math.sqrt(3));let yaw=YAW0,pitch=PIT0,vy=0,back=false;
+/* YAWH = มุมภาพรวมที่กล้องกลับมาเสมอ, YAW0 = แนวทแยงของกระดาน ใช้วางดาวเคราะห์ */
+const YAW0=Math.PI/4,YAWH=36.5*Math.PI/180,PIT0=Math.asin(1/Math.sqrt(3));let yaw=YAWH,pitch=PIT0,vy=0,back=false;
 /* sx, sz = ทิศออกนอกกระดานของช่องนั้น ตึกอยู่ฝั่งในและหันหน้าออก ชื่อช่องอยู่ฝั่งนอก เหมือนกันทั้งสี่ด้าน
    dir = ทิศตัวหนังสือ ฐานหันออกนอกกระดาน ช่องมุมหันตามแถวหน้า (0, 8) และแถวหลัง (16, 24) */
 const cell=i=>{const[c,r]=at(i),x0=ex[c],x1=ex[c+1],z0=ez[r],z1=ez[r+1],cor=x1-x0>1.2&&z1-z0>1.2,side=!cor&&(c===0||c===8),mx=(x0+x1)/2,mz=(z0+z1)/2,sx=mx<0?-1:1,sz=mz<0?-1:1,hx=(x1-x0)/2,hz=(z1-z0)/2;
@@ -100,7 +101,7 @@ const ISL=13.5,FY=.06;
 function decor(){const X=D+3.5;
  props.add({o:'island',on:true,m:mat([0,FY-.145*ISL,0],[0,0,0],[ISL,ISL,ISL])});
  /* ลานชั่วคราวระหว่างรอโหลดโมเดล */base.rb('#2f3052',[0,FY-.3,0],[X*2+.6,.6,X*2+.6],.2).up();
- const disc=(r,y,h,c,mt=-1)=>pad.add(cyl(1,48),c,[0,y-h/2,0],[r*2,h,r*2],undefined,mt);
+ const disc=(r,y,h,c,mt=-1)=>pad.add(cyl(1,96),c,[0,y-h/2,0],[r*2,h,r*2],undefined,mt);
  disc(PR+.28,.15,.12,'#8f88b8');disc(PR+.12,.19,.1,'#f2b632',GOLD);disc(PR+.04,.2,.1,'#23253a');disc(PR-.34,PY+.006,.1,'#5cdcff',GLOW);disc(PR-.41,PY+.012,.1,'#1c1e36');disc(1.02,PY+.016,.1,'#f2b632',GOLD);disc(.98,PY+.02,.1,'#262947');
  /* ขอบกั้นโค้งสี่ช่วง เว้นช่องตรงแนวกลางของแต่ละด้าน */
  for(let q=0;q<4;q++)for(let k=0;k<5;k++){const a=q*Math.PI/2+Math.PI/4+(k-2)*.235,p=(r,y)=>[Math.sin(a)*r,y,Math.cos(a)*r],end=k===0||k===4;pad.rb(end?'#c3bce6':'#a59dce',p(PR,.3),[end?.4:.55,end?.42:.3,.26],.05,[0,a,0]);if(!end)pad.rb('#5cdcff',p(PR-.135,.33),[.44,.05,.02],.008,[0,a,0],GLOW)}
@@ -226,20 +227,33 @@ let cnt=null;function count(i,n){if(!n){unpop(cnt);cnt=null;return}unpop(cnt);cn
 function drawFx(M,dist){fx.style.setProperty('--b',Math.max(20,Math.min(38,view.zoom*.55))+'px');pops.forEach(o=>{const p=o.at3();if(!p)return;const s=project(M,p);o.e.style.visibility=s?'':'hidden';if(s)o.e.style.transform=`translate(${s[0].toFixed(1)}px,${s[1].toFixed(1)}px) scale(${Math.max(.85,Math.min(1.2,dist/s[2])).toFixed(3)})`})}
 function turn(dx,dy){yaw-=dx*.0085;pitch=Math.max(.42,Math.min(1.15,pitch+dy*.005));back=false}
 function region(){const w=innerWidth,h=innerHeight;if(mode==='home'){const b=document.querySelector('.hero')?.offsetHeight||h;return[0,w<760?80:125,w,b]}
- const a=$('pl').getBoundingClientRect(),b=$('panel').getBoundingClientRect(),wide=w>=860;return wide?[a.right,60,w,h-20]:[0,a.bottom,w,b.top]}
-function aim(){const[x0,y0,x1,y1]=region(),w=innerWidth,h=innerHeight,rw=x1-x0,rh=Math.max(120,y1-y0),all=Math.min(rw/17.6,rh/13.2);
- goal.ox=(x0+x1)/w-1;goal.oy=1-(y0+y1)/h;const t=performance.now()<shakeEnd+1550?[0,0]:toks[curT]?.b;if(mode==='game'&&follow&&t&&!hits.length){goal.zoom=Math.min(all*(w<860?2.25:1.75),rh/4);goal.x=t[0];goal.z=t[1];goal.y=.7}else{goal.zoom=all;goal.x=goal.z=0;goal.y=-1.25/* ฝั่งใกล้ดูใหญ่กว่า จึงมองต่ำลงให้กระดานอยู่กลางกรอบ */}
- if(user){goal.zoom=user.z;goal.x=user.x;goal.z=user.y}}
+ const a=$('pl').getBoundingClientRect(),b=$('panel').getBoundingClientRect(),wide=w>=860;/* แผงคำสั่งสูงต่ำตามปุ่ม ใช้ค่าคงที่ไว้ก่อน ภาพรวมจะได้ไม่ขยับทุกครั้งที่แผงเปลี่ยน */return wide?[a.right,60,w,h-20]:[0,a.bottom,w,Math.min(h-150,b.top+70)]}
+/* ---------- ผู้กำกับกล้อง ----------
+   shot: home = ภาพรวมทั้งเกาะ, dice = ซูมลานทอย, walk = ตามตัวละคร  look(ช็อต, หน่วง) สั่งจาก game.js
+   ทุกค่าวิ่งด้วยสปริงหน่วงพอดี (damp) มีความเร็วต่อเนื่อง เปลี่ยนเป้ากลางทางจึงไม่กระตุก */
+let shot='home',next=null;const vl={x:0,y:0,z:0,ox:0,oy:0,zoom:0,yaw:0,pit:0};
+const damp=(k,v,to,T,dt)=>{const o=2/T,x=o*dt,e=1/(1+x+.48*x*x+.235*x*x*x),c=v-to,q=(vl[k]+o*c)*dt;vl[k]=(vl[k]-o*q)*e;return to+(c+q)*e};
+function look(s,ms=0){if(calm||s===shot&&!next)return;next={s,at:performance.now()+ms}}
+function cut(s){shot=s;next=null;user=null;vy=0;back=true}
+const nearYaw=()=>YAWH+Math.round((yaw-YAWH)/(2*Math.PI))*2*Math.PI;
+function aim(){const[x0,y0,x1,y1]=region(),w=innerWidth,h=innerHeight,rw=x1-x0,rh=Math.max(120,y1-y0),all=Math.min(rw/17.6,rh/13.2),k=toks[curT];
+ goal.ox=(x0+x1)/w-1;goal.oy=1-(y0+y1)/h;const s=mode==='game'&&follow&&!hits.length?shot:'home';
+ if(s==='dice'){goal.zoom=Math.min(rw/6.4,rh/5.6);goal.x=goal.z=0;goal.y=.55}
+ else if(s==='walk'&&k){goal.zoom=Math.min(all*(w<860?2.1:1.7),rh/4);goal.x=k.a[0]+(k.b[0]-k.a[0])*k.t;goal.z=k.a[1]+(k.b[1]-k.a[1])*k.t;goal.y=.7}
+ else{goal.zoom=all;goal.x=goal.z=0;goal.y=-1.25/* ฝั่งใกล้ดูใหญ่กว่า จึงมองต่ำลงให้กระดานอยู่กลางกรอบ */}
+ if(user){goal.zoom=user.z;goal.x=user.x;goal.z=user.y}return s}
+function moveCam(t,dt){if(next&&t>=next.at)cut(next.s);if(!pt.size&&Math.abs(vy)>.01){turn(vy,0);vy*=Math.exp(-dt*5)}
+ const s=aim();if(calm||frame.snap){Object.assign(view,goal);for(const k in vl)vl[k]=0;if(back){yaw=YAWH;pitch=PIT0;back=false}frame.snap=0;return}
+ const T=user?.07:s==='dice'?.42:s==='walk'?.36:.62;for(const k of['x','y','z','ox','oy'])view[k]=damp(k,view[k],goal[k],T,dt);view.zoom=Math.exp(damp('zoom',Math.log(view.zoom),Math.log(goal.zoom),T,dt));
+ if(back){const g=nearYaw();yaw=damp('yaw',yaw,g,.6,dt);pitch=damp('pit',pitch,PIT0,.6,dt);if(Math.abs(g-yaw)+Math.abs(PIT0-pitch)+Math.abs(vl.yaw)+Math.abs(vl.pit)<.001){yaw=YAWH;pitch=PIT0;back=false}}else vl.yaw=vl.pit=0}
 function frame(t){requestAnimationFrame(frame);if(document.hidden||!gl||gl.isContextLost())return;if(mode==='off')return;const dt=Math.min(.1,(t-last)/1000);last=t;
  const q=Math.min(2,devicePixelRatio||1),w=Math.round(innerWidth*q),h=Math.round(innerHeight*q);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
- if(!pt.size&&Math.abs(vy)>.01){turn(vy,0);vy*=Math.exp(-dt*5)}if(back){const g=YAW0+Math.round((yaw-YAW0)/(2*Math.PI))*2*Math.PI,m=calm?1:1-Math.exp(-dt*7);yaw+=(g-yaw)*m;pitch+=(PIT0-pitch)*m;if(Math.abs(g-yaw)+Math.abs(PIT0-pitch)<.002){yaw=YAW0;pitch=PIT0;back=false}}
- aim();const e=calm||frame.snap?1:1-Math.exp(-dt*(user?18:5));frame.snap=0;for(const k in view)view[k]+=(goal[k]-view[k])*e;
- 
+ moveCam(t,dt);prep(t);
  let cp=null;toks.forEach((k,i)=>{k.t=Math.min(1,k.t+dt/k.dur);const u=k.t,x=k.a[0]+(k.b[0]-k.a[0])*u,z=k.a[1]+(k.b[1]-k.a[1])*u,far=Math.hypot(k.b[0]-k.a[0],k.b[1]-k.a[1])>.3,on=i===curT&&mode==='game',mv=far&&u<1;if(mv)k.go=t;const go=!calm&&(mv||far&&t-(k.go||-999)<90&&k.m.st!=='warp');
   if(mv){let d=Math.atan2(k.b[0]-k.a[0],k.b[1]-k.a[1])-k.r;d=Math.atan2(Math.sin(d),Math.cos(d));k.r+=d*Math.min(1,dt*16)}else if(!go){let d=yaw-k.r;d=Math.atan2(Math.sin(d),Math.cos(d));k.r+=d*Math.min(1,dt*7)}
   k.m.on=!k.out;if(k.out)return;k.m.pose(x,Y+.02,z,k.r,go,mv?u:0,t,dt,on?1.12:1,on);if(on)cp=[x,k.m.m[13],z]});
  arrow.on=!!cp;if(cp)arrow.set(cp[0],cp[1]+1.45+Math.sin(t/220)*.07,cp[2],t/700);
- if(rolling){const T=(performance.now()-rolling.t0)/1000,p=DICE.at(rolling,T);dice.forEach((d,i)=>{d.on=mode==='game';d.m=DICE.matrix(p[i])});while(rolling.hits[0]?.[0]<=T){const h=rolling.hits.shift();if(mode==='game')SFX.play('dice',h)}if(T>=rolling.dur){lie=rolling.end.map((p,i)=>({v:rolling.v[i],p}));rolling=null;setDice()}}
+ if(rolling){const T=(t-rolling.t0)/1000,p=DICE.at(rolling,T);dice.forEach((d,i)=>{d.on=mode==='game';d.m=DICE.matrix(p[i])});while(rolling.hits[0]?.[0]<=T){const h=rolling.hits.shift();if(mode==='game')SFX.play('dice',h)}if(T>=rolling.dur){lie=rolling.end.map((p,i)=>({v:rolling.v[i],p}));rolling=null;setDice()}}
  dice.forEach(d=>{const r=!!models.die?.ready;d.prop.on=d.on&&r;d.prop.m=mul(d.m,mat([0,0,0],[0,0,0],[DS,DS,DS]));/* โหลดแล้วย่อ body เป็นไส้ในอุดรอยแยกของโมเดล */d.body.on=d.on;d.body.m=r?mul(d.m,mat([0,0,0],[0,0,0],[.94,.94,.94])):d.m});
  if(hits.length&&!calm){const o=.07+Math.sin(t/200)*.05;land.m[13]=0;hot.on=true;hot.m[13]=o}else hot.on=hits.length>0;
  const eachM=(PP,set)=>props.forEach(q=>{const o=models[q.o];if(!q.on||!o?.ready||!o.v)return;const P=PP[o.J?1:0];gl.useProgram(P.p);set(P);gl.uniformMatrix4fv(P.M,false,q.m);gl.uniform4f(P.lo,...o.lo,o.sc);if(o.J)gl.uniform4fv(P['B[0]'],q.bones);if(P.glow){gl.uniform1f(P.glow,q.glow||0);gl.uniform1f(P.gloss,q.gloss||0);gl.uniform1f(P.lift,o.J?1.45:1)}if(P.tx){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,o.t)}gl.bindVertexArray(o.v);gl.drawElements(gl.TRIANGLES,o.I.length,gl.UNSIGNED_SHORT,0)});
@@ -260,10 +274,12 @@ function place(pos,cur,out=[]){curT=cur;const by={};pos.forEach((p,i)=>{toks[i].
 /* ป้ายเกราะบนช่องที่จอง และสถานะแปลงร่าง */
 const rv={};function reserve(P){P.forEach((p,i)=>{if(toks[i])toks[i].m.vold=p.vold;const o=rv[i],t=p.rsv;if(o&&(!t||o.t!==t.t)){unpop(o.o);delete rv[i]}if(t&&!rv[i])rv[i]={t:t.t,o:pop('',()=>[C[t.t].lx,Y+.25,C[t.t].lz],'rsv')};if(t)rv[i].o.e.firstChild.innerHTML=face(p.ch)+`<b>จอง ${Math.min(3,t.left)}</b>`})}
 /* lie = ที่ที่เต๋าหยุดหลังทอยครั้งล่าสุด ถ้าแต้มตรงกันจะคงไว้ตรงนั้น */
-let dv=[3,5],shakeEnd=0,rolling=null,lie=[];const RY=PY+.02,spot=i=>lie[i]?.v===dv[i]?lie[i].p:DICE.rest(dv[i]||1,DX(i),RY+DS/2,DZ(i));
+let dv=[3,5],rolling=null,lie=[],pool=[],prepT=0;const RY=PY+.02,spot=i=>lie[i]?.v===dv[i]?lie[i].p:DICE.rest(dv[i]||1,DX(i),RY+DS/2,DZ(i));
 function setDice(v){if(v)dv=v;if(rolling)return;dice.forEach((d,i)=>{d.on=mode==='game'&&dv[i]>0;if(d.on)d.m=DICE.matrix(spot(i))})}
+/* จำลองการกลิ้งเก็บไว้ล่วงหน้าทีละครั้งตอนกล้องนิ่ง กดทอยแล้วจึงไม่ต้องคำนวณจนภาพสะดุด */
+const DO={s:DS,R:PR-.17,fy:RY};function prep(t){if(calm||mode!=='game'||rolling||pool.length>1||shot!=='home'||pt.size||t-prepT<110||Math.abs(vl.x)+Math.abs(vl.z)>.02)return;prepT=t;const r=DICE.attempt(DO);if(r)pool.push(r)}
 /* คืนเวลาที่ใช้กลิ้งเป็นมิลลิวินาที */
-function roll(v){if(calm||!dice.length)return 0;user=null;const from=dice.every(d=>d.on)&&!rolling?dv.map((_,i)=>spot(i)):null;rolling={...DICE.roll(v,{s:DS,R:PR-.17,fy:RY,from}),v:[...v],t0:performance.now()};dv=v;shakeEnd=rolling.t0+rolling.dur*1000;return rolling.dur*1000}
+function roll(v){if(calm||!dice.length)return 0;const from=dice.every(d=>d.on)&&!rolling?dv.map((_,i)=>spot(i)):null;rolling={...DICE.roll(v,{...DO,from,ready:pool.pop()}),v:[...v],t0:performance.now()};dv=v;cut('dice');return rolling.dur*1000}
 /* แตะ ลาก ซูม */
 const pt=new Map();let moved=0,pd=0;
 const grab=()=>user??={x:view.x,y:view.z,z:view.zoom};
@@ -277,6 +293,6 @@ const end=e=>{if(pt.delete(e.pointerId)&&moved<=8&&e.type==='pointerup'&&!pt.siz
 const zoom=k=>{const u=grab();u.z=Math.max(18,Math.min(170,u.z*k))};cv.addEventListener('wheel',e=>{if(mode==='game'){e.preventDefault();zoom(Math.exp(-e.deltaY*.0015))}},{passive:false});
 cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListener('webglcontextrestored',init);
 const ok=init();if(ok){decor();dice=[mkDie(),mkDie()];requestAnimationFrame(frame)}
-return{ok,model,reserve,board,people,place,cash,screen,total,count,reset(){back=true;vy=0;user=null},roll,setDice,fast:b=>place.fast=b,run(i,n){if(toks[i])toks[i].m.far=n},mode(m){if(m!==mode)frame.snap=1;mode=m;user=null;vy=0;if(m!=='home')clearInterval(this.iv);fx.hidden=m==='off';if(m==='home')back=true;setDice()},free(){user=null},
+return{ok,model,reserve,board,people,place,cash,screen,total,count,reset(){back=true;vy=0;user=null},roll,setDice,fast:b=>place.fast=b,run(i,n){if(toks[i])toks[i].m.far=n;look('walk')},look,mode(m){if(m!==mode)frame.snap=1;mode=m;cut('home');if(m!=='home')clearInterval(this.iv);fx.hidden=m==='off';setDice()},free(){user=null},
  home(){this.mode('home');count();reserve([]);for(const i in rv){unpop(rv[i].o);delete rv[i]}people(CK);const p=[1,2,4,30,29,6,27,9,0];place(p,-1);board({5:{o:4,l:1},10:{o:0,l:0},14:{o:1,l:3},17:{o:2,l:2},20:{o:3,l:1},23:{o:5,l:0},26:{o:6,l:2},31:{o:7,l:1}},CK.map(ch=>({ch})),[]);clearInterval(this.iv);this.iv=setInterval(()=>{if(mode!=='home'||document.hidden||calm)return;const i=R(CK.length),free=(p[i]+1)%N;p[i]=free;place(p,-1)},420)},
  clay(){clay=1-clay;return clay},line(){return line=(line+1)%4},follow(){follow=!follow;user=null;return follow}}})();

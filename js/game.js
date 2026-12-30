@@ -1,4 +1,4 @@
-$('vF').onclick=()=>$('vF').textContent=V.follow()?'ทั้งกระดาน':'ตามตัว';
+$('vF').onclick=()=>$('vF').textContent=V.follow()?'กล้อง: ตามเกม':'กล้อง: นิ่ง';
 $('vR').onclick=()=>V.reset();
 $('vC').onclick=()=>$('vC').textContent=V.clay()?'ลงสี':'ดินปั้น';
 $('vL').onclick=()=>$('vL').textContent='เส้น: '+['ไม่มี','บาง','กลาง','หนา'][V.line()];
@@ -9,9 +9,11 @@ async function sync(){clearTimeout(timer);clearTimeout(helpT);help=0;if(busy){ag
   if(S.rollId!==seen.roll){seen.roll=S.rollId;panel(true);if(S.dice[1]){const ms=V.roll(S.dice);if(!ms)SFX.play('roll');V.setDice(S.dice);if(ms)await wait(ms+60);if(!S||S.gid!==g)break;V.total(S.dice);await wait(calm?500:1500)}}
   if(!S||S.gid!==g)break;V.setDice(S.dice);
   if(S.mv&&S.mv.id!==seen.mv){seen.mv=S.mv.id;panel(true);const k=S.P.findIndex(p=>p.id===S.mv.pid),path=S.mv.path;toks();if(!calm){await wait(200);V.fast(path.length>12);V.run(k,path.length);let left=path.length;for(const x of path){if(!S)break;shown[k]=x;toks();SFX.play('step',path.length-left);V.count(k,left--);await wait(path.length>12?105:265)}V.count();}}
+  /* ย้ายที่โดยไม่ได้เดิน เช่น หลุดมิติ สลับที่ ให้กล้องตามไปดูก่อน */
+  if(S&&!calm&&S.P.some((p,i)=>!p.out&&p.pos!==shown[i])){S.P.forEach((p,i)=>shown[i]=p.pos);V.run(S.turn,1);toks();await wait(750);if(!S||S.gid!==g)break}
   if(S)S.P.forEach((p,i)=>shown[i]=p.pos)
  }while(again&&S);
- busy=false;if(!S)return;paint();
+ busy=false;V.look('home',420);if(!S)return;paint();
  if(S.phase==='over'){if(!seen.over){seen.over=1;result()}return}
  if(cur().bot&&runsBots())timer=setTimeout(()=>{if(S&&!$('game').hidden&&cur().bot&&!busy){botMove();commit()}},S.phase==='end'?1100:850);
  else if(mode==='online'&&cur().id!==me)helpT=setTimeout(()=>{help=1;paint()},25000)}
