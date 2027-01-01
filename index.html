@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <title>Dice Heroes</title>
-<meta name="claude:search" content="A Thai turn-based 3D property board game set in a superhero city. Two to four players or bots pick one of six original chibi heroes with energy skills and ultimates, race around a 32 tile board for 20 minutes, buy and upgrade property, play mission cards and react to world events. Play on one device or in online rooms with a four digit code. The board sits on a rock island floating in deep black space among planets, stars and clouds, with colourful tiles. Also known as เกมเศรษฐี, a tycoon board game.">
+<meta name="claude:search" content="A Thai turn-based 3D property board game set in a superhero city. Two to four players or bots pick one of six original chibi heroes each with a signature hero card, race around a 32 tile board for 20 minutes, buy and upgrade property, chain prank cards and react to world events. Play on one device or in online rooms with a four digit code. The board sits on a rock island floating in deep black space among planets, stars and clouds, with colourful tiles. Also known as เกมเศรษฐี, a tycoon board game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Kanit:ital,wght@1,800&family=Mitr:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/cards.css">
 </head>
 <body>
 <canvas id="cv" aria-label="กระดานเกมสามมิติ"></canvas>
@@ -14,7 +15,7 @@
 <main id="menu"></main>
 <button class="mus" id="mMus" aria-label="เปิดปิดเพลง"></button>
 <main id="game" hidden>
-<div class="top"><b>DICE HEROES</b><button class="ghost mus" aria-label="เปิดปิดเพลง"></button><button class="ghost" id="bSnd" aria-label="เปิดปิดเสียงทั้งหมด"></button><button class="ghost" id="bRule">กติกา</button><button class="ghost" id="bExit">ออก</button></div>
+<div class="top"><b>DICE HEROES</b><button class="ghost mus" aria-label="เปิดปิดเพลง"></button><button class="ghost" id="bSnd" aria-label="เปิดปิดเสียงทั้งหมด"></button><button class="ghost" id="bLog" aria-label="ประวัติเกม"></button><button class="ghost" id="bRule">กติกา</button><button class="ghost" id="bExit">ออก</button></div>
 <div id="pl"></div>
 <div id="info"><span id="tm"></span><span id="rd"></span><span id="pot"></span></div>
 <div id="news"><div id="ev" aria-live="assertive" hidden></div><div id="log" aria-live="polite" hidden></div></div>
@@ -27,7 +28,9 @@
 <script src="js/config.js"></script>
 <script src="js/data.js"></script>
 <script src="js/rules.js"></script>
+<script src="js/cards.js"></script>
 <script src="js/bot.js"></script>
+<script src="js/cardart.js"></script>
 <script src="js/online.js"></script>
 <script src="js/menu.js"></script>
 <script src="js/sound.js"></script>
@@ -36,6 +39,7 @@
 <script src="js/dice.js"></script>
 <script src="js/view3d.js"></script>
 <script src="js/cutin.js"></script>
+<script src="js/hand.js"></script>
 <script src="js/story.js"></script>
 <script src="js/game.js"></script>
 <script src="js/models.js" async></script>

@@ -4,6 +4,6 @@
   "private": true,
   "scripts": {
     "start": "node server.js",
-    "test": "node tests/rules.js && node tests/run.js 2000 && node tests/dice.js && node tests/server.js"
+    "test": "node tests/rules.js && node tests/cards.js && node tests/run.js 2000 && node tests/dice.js && node tests/server.js"
   }
 }

@@ -3,7 +3,7 @@
    ภาพอยู่ใน art/ (ฮีโร่-s สกิล 640x640, ฮีโร่-u ไม้ตาย 8 เฟรม 420x480 เรียง 4x2) เรนเดอร์จากโมเดลใน models.js
    play() คืน Promise ที่จบเมื่อฉากจบ แตะจอเพื่อข้ามได้ อ่านอย่างเดียว ไม่แตะ S */
 const CUTIN=(()=>{
-const D={s:1500,u:2900},src=(k,x)=>`art/${k}-${x}.webp`,keep={},load=l=>l.forEach(k=>['s','u'].forEach(x=>{if(!keep[k+x]){keep[k+x]=new Image();keep[k+x].src=src(k,x)}}));
+const D={s:1500,u:2900},src=(k,x)=>`art/${k}-${x}.webp`,keep={},load=l=>l.forEach(k=>['u'].forEach(x=>{if(!keep[k+x]){keep[k+x]=new Image();keep[k+x].src=src(k,x)}}));
 const T2=Math.PI*2,rn=(a,b)=>a+Math.random()*(b-a);
 /* พลังประจำตัว: mk สร้างอนุภาค, dr วาดหนึ่งตัว (x = canvas 2D, q = อนุภาค, t = อายุ 0–1, c = สี) */
 const poly=(x,n,r,r2=r)=>{x.beginPath();const m=r2===r?n:n*2;for(let i=0;i<m;i++){const a=i/m*T2-Math.PI/2,k=i%2&&r2!==r?r2:r;x.lineTo(Math.cos(a)*k,Math.sin(a)*k)}x.closePath()};
@@ -16,10 +16,10 @@ const FXS={
  /* ฝนเหรียญทอง */lux:{n:44,mk:(W,H)=>({x:rn(0,W),y:-30,vx:rn(-30,30),vy:rn(H*.5,H*1.15),g:H*.5,s:rn(13,25),r:rn(0,6),w:rn(2,9)}),dr(x,q,t){x.rotate(-q.r);x.scale(Math.cos(q.r*1.7)*.9+.1||.1,1);x.fillStyle='#b87700';poly(x,20,q.s);x.fill();x.fillStyle='#ffd43b';poly(x,20,q.s*.82);x.fill();x.fillStyle='#b87700';x.font=`700 ${q.s*1.1}px Mitr,sans-serif`;x.textAlign='center';x.fillText('฿',0,q.s*.4)}},
  /* ไพ่กับลูกเต๋าหมุนวนออก */hex:{n:24,mk:(W,H)=>{const a=rn(0,T2),v=rn(.5,1.2)*Math.max(W,H);return{x:W*.42,y:H*.5,vx:Math.cos(a)*v,vy:Math.sin(a)*v,g:0,s:rn(17,31),r:rn(0,6),w:rn(-9,9),d:Math.random()<.5}},dr(x,q,t,c){x.fillStyle='#fff';x.strokeStyle='#1b1c2b';x.lineWidth=3;const h=q.d?q.s:q.s*1.45;x.beginPath();x.roundRect(-q.s/2,-h/2,q.s,h,q.s*.2);x.fill();x.stroke();x.fillStyle=q.d?'#7a3fe0':c;if(q.d)for(const[a,b]of[[-1,-1],[1,1],[0,0]]){x.beginPath();x.arc(a*q.s*.25,b*q.s*.25,q.s*.1,0,7);x.fill()}else{poly(x,4,q.s*.32);x.fill()}}}};
 let e,stop;
-function play(k,n,o={}){const h=CH[k];if(!h?.a||!FXS[k]||document.hidden)return Promise.resolve();stop?.();const u=n===2,m=moveOf(k,n),ms=calm?1100:D[u?'u':'s'];
+function play(k,o={}){const h=CH[k];if(!h?.u||!FXS[k]||document.hidden)return Promise.resolve();stop?.();const u=true,m=moveOf(k),ms=calm?1100:D.u;
  e??=(()=>{const d=document.createElement('div');d.id='cut';d.setAttribute('aria-live','assertive');$('game').append(d);return d})();
  e.className=(u?'ult ':'skl ')+k;e.style.setProperty('--c',h.c);e.style.setProperty('--d',ms+'ms');e.hidden=false;
- e.innerHTML=`<div class="bg"><i class="rays"></i></div>${u?'<canvas></canvas>':''}<div class="who"><i style="background-image:url(${src(k,u?'u':'s')})"></i></div><div class="tx"><small>${u?'ท่าไม้ตาย':'สกิล'} · ${esc(o.name||h.n)}</small><b>${[...new Intl.Segmenter('th',{granularity:'grapheme'}).segment(m[0])].map((g,i)=>`<span style="--i:${i}">${g.segment===' '?'&nbsp;':esc(g.segment)}</span>`).join('')}</b>${u?`<q>${h.cry}</q>`:''}${o.to?`<em>เป้าหมาย: ${esc(o.to)}</em>`:''}</div>${u?'<i class="fl"></i>':''}`;
+ e.innerHTML=`<div class="bg"><i class="rays"></i></div>${u?'<canvas></canvas>':''}<div class="who"><i style="background-image:url(${src(k,u?'u':'s')})"></i></div><div class="tx"><small>การ์ดฮีโร่ · ${esc(o.name||h.n)}</small><b>${[...new Intl.Segmenter('th',{granularity:'grapheme'}).segment(m[0])].map((g,i)=>`<span style="--i:${i}">${g.segment===' '?'&nbsp;':esc(g.segment)}</span>`).join('')}</b>${u?`<q>${h.cry}</q>`:''}${o.to?`<em>เป้าหมาย: ${esc(o.to)}</em>`:''}</div>${u?'<i class="fl"></i>':''}`;
  SFX.play(u?'ultimate':'cutin');
  return new Promise(done=>{let raf=0;const t0=performance.now(),end=()=>{if(stop!==end)return;stop=null;cancelAnimationFrame(raf);clearTimeout(to);e.hidden=true;e.innerHTML='';done()},to=setTimeout(end,ms);stop=end;e.onclick=()=>{if(performance.now()-t0>250)end()};
   if(u&&!calm)particles(e.querySelector('canvas'),k,h.c,t0,ms,()=>stop===end,r=>raf=r)})}
