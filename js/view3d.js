@@ -364,7 +364,7 @@ const nearYaw=()=>YAWH+Math.round((yaw-YAWH)/(2*Math.PI))*2*Math.PI;
 function aim(){const[x0,y0,x1,y1]=region(),w=innerWidth,h=innerHeight,rw=x1-x0,rh=Math.max(120,y1-y0),k=toks[curT];let all=Math.min(rw/17.6,rh/(bossOn()?17:12.8));
  /* จอกว้าง: เกาะอยู่กลางจอเสมอ ย่อลงเท่าที่จำเป็นให้ขอบซ้ายของเกาะ (ลาดเฉียง) พ้นแผงผู้เล่น */
  if(mode==='game'&&w>=860){const z=Math.min(...[$('pl'),$('pot')].map(e=>{const a=e.getBoundingClientRect();return(w/2-a.right-6+.89*Math.max(0,(y0+y1)/2-a.bottom))/9.03}));all=Math.min(all,Math.max(z,all*.7))}
- goal.ox=(x0+x1)/w-1;goal.oy=1-(y0+y1)/h;if(mode==='hero'){goal.zoom=Math.min(rw/4.3,(y1-y0)/4.35);goal.x=goal.z=0;goal.y=1.95;return'home'}const s=mode==='game'&&follow&&!hits.length?shot:'home';
+ goal.ox=(x0+x1)/w-1;goal.oy=1-(y0+y1)/h;if(mode==='hero'){goal.zoom=Math.min(rw/(w<760?2.5:4.3),(y1-y0)/4.35)/* มือถือ: ช่องตัวละครแคบ ให้ตัวเต็มช่อง ลานเลยออกไปหลังการ์ดได้ */;goal.x=goal.z=0;goal.y=1.95;return'home'}const s=mode==='game'&&follow&&!hits.length?shot:'home';
  if(s==='dice'){goal.zoom=Math.min(rw/5.6,rh/4.9);goal.x=goal.z=0;goal.y=PY+.35}
  else if(s==='boss'){goal.zoom=Math.min(rw/9,rh/9.5);goal.x=-Math.sin(YAWH)*BD*.72;goal.z=-Math.cos(YAWH)*BD*.72;goal.y=1.1}
  else if(s==='arena'){goal.zoom=Math.min(rw/7.6,rh/5.4);goal.x=goal.z=0;goal.y=.4}
