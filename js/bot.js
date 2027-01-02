@@ -1,5 +1,5 @@
 /* ---------- บอท ---------- เลือกหนึ่งการกระทำต่อครั้งแล้วส่งผ่าน act() เหมือนคนเล่น */
-const botMove=(()=>{
+const botMove=(()=>{const HOLD=3000;
 const top=(l,fn)=>l.reduce((b,x)=>b==null||fn(x)>fn(b)?x:b,null);
 /* ค่าของการหยุดช่องนี้ คิดเป็นเงินโดยประมาณ */
 const val=t=>val0(t)+(ev('rain')?.r[t]||0);
@@ -18,7 +18,9 @@ const risk=pos=>{let m=0;for(let n=2;n<13;n++){const t=dest(pos,n),w=S.own[t];if
 const lead=j=>1+.5*Math.max(0,Math.min(1,(net(j)-net(S.turn))/60000)),own1=t=>S.own[t].o,pickBest=(l,fn,key)=>{const x=top(l||[],fn);return x==null?[0]:[fn(x),{[key]:x}]},mid=r=>(r.min+r.max)/2,vals=r=>{const l=[];for(let v=r.min;v<=r.max;v+=r.step)l.push(v);return l},avg=(l,fn)=>l.reduce((a,x)=>a+fn(x),0)/l.length;
 /* โอกาสคร่าว ๆ ที่คู่แข่งของเจ้าของตึกจะมาหยุดในหนึ่งรอบ */
 const odd=(j,t)=>{const d=((t-S.P[j].pos)*dir(j)+N)%N;return S.P[j].lost?.02:d>=2&&d<=12?(6-Math.abs(d-7))/36:.04},hits=t=>S.P.reduce((a,q,j)=>a+(q.out||j===own1(t)?0:odd(j,t)),0);
-/* คอมโบขั้นถัดไปคุ้มเท่าไร */const chain=p=>{const n=p.combo+1,u=growable(p).map(gain);return n<2?3500:n===2?6000+Math.max(0,...u)*.7:[30000,45000,120000][Math.min(2,marksOf(S.turn).length)]};
+/* HIT ถัดไปคุ้มเท่าไร รวมโอกาสต่อไปถึงขั้นรางวัลด้วยการ์ดที่เหลือในมือ */
+const prize=(p,n)=>n<2?1500:n>=CB.draw&&n<CB.steal?4500:n===CB.steal?7000+Math.max(0,...growable(p).map(gain))*.7:CB.seize.includes(n)?[30000,45000,120000][Math.min(2,marksOf(S.turn).length)]:5000;
+const fuel=p=>usable(p).filter(id=>hits1(id==='hero'?HCARD[p.ch]:CARD[id])).length,chain=p=>{let v=0;for(let k=1,w=1,m=fuel(p);k<=m;k++,w*=.75)v+=prize(p,p.combo+k)*w;return v};
 const fee=(p,j)=>chain(p)+(S.P[j].combo>1?3000:0)+(ev('bounty')?.o===j&&S.ev.at!==S.tn?EVT('bounty').v:0);
 /* คู่แข่ง j ไปหยุดช่อง t เสียหายเท่าไร รวมที่เข้ากระเป๋าเรา */
 const doom=(j,t)=>{const q=S.P[j],w=S.own[t],x=T[t],tr=caught(t,j)?5000:0;if(x.k==='lost')return 7000;if(!w)return tr+(x.k==='stage'?-S.pot:x.k==='card'?-2500:x.k==='fix'||x.k==='bolt'?5000:0);return tr+(w.o===j?0:Math.min(q.cash,rentOf(t,q))*(w.o===S.turn?1.8:.8))};
@@ -46,7 +48,9 @@ const CS={
 const rate1=(p,id)=>{const c=id==='hero'?HCARD[p.ch]:CARD[id];return CS[c.hero?c.effectType:id](p,targets(p,c),c)};
 /* ใช้เมื่อคุ้ม: การ์ดฮีโร่ต้องคุ้มกว่า เพราะใช้พลังทั้งหลอด มือเต็มยอมใช้ง่ายขึ้น */
 const need=(p,id)=>id==='hero'?9000:CARD[id].category==='legend'?8000:p.hand.length>=CFG.card.hand?1500:3200;
-function bestCard(p){let b=null;for(const id of usable(p)){const[v,x]=rate1(p,id);if(v>need(p,id)&&(!b||v>b[0]))b=[v,{id,...x}]}return b&&['use',b[1]]}
+/* ต่อคอมโบได้ ลงใบเบาก่อน เก็บใบที่ตัวคูณช่วยมากไว้ท้าย มีใบเดียวและยังไม่เริ่มคอมโบ รอให้มีคู่ก่อนถ้าไม่คุ้มพอ */
+function bestCard(p){const l=[];let m=boost(p);for(const id of usable(p)){const c=id==='hero'?HCARD[p.ch]:CARD[id];let[v,x]=rate1(p,id);if(scales(c)&&m>1)v*=1+(m-1)*.5;if(pairOf(c.id)>=0)v+=CB.pair;if(v>need(p,id)+(hits1(c)&&!p.combo&&fuel(p)<2&&p.hand.length<CFG.card.hand&&id!=='hero'?HOLD:0))l.push([v,{id,...x},scales(c)?1:0])}
+ if(!l.length)return null;const h=l.filter(x=>hits1(x[1].id==='hero'?HCARD[p.ch]:CARD[x[1].id]));return['use',(h.length>1?h.sort((a,b)=>a[2]-b[2]||a[0]-b[0])[0]:l.sort((a,b)=>b[0]-a[0])[0])[1]]}
 /* ตอบโต้: ใช้การ์ดเมื่อความเสียหายที่กำลังจะโดนมากพอ */
 function reply(){const r=S.react,q=S.P[r.o],has=k=>r.opts.includes(k);if(r.kind==='rent')return r.amt>=5000||r.amt>q.cash*.5?['counter','vip']:['pass'];
  if(r.kind==='trap')return r.n==='bomb'||r.n==='net'&&q.en>=70||q.hand.length>=CFG.card.hand?['counter','shield']:['pass'];

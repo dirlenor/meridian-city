@@ -21,7 +21,7 @@ function draw(p,n=1){for(let i=0;i<n;i++)p.hand.push(drawId(p));fx('draw',{n});f
 /* ---------- ตรวจเป้าหมาย ---------- */
 const rivalTiles=()=>Object.keys(S.own).map(Number).filter(t=>S.own[t].o!==S.turn&&!S.P[S.own[t].o].out);
 /* ใส่คนเดิมได้ไม่เกินกี่ครั้งต่อรอบ (นับใหม่เมื่อถึงตาของเขา) */
-const hittable=j=>S.P[j].atk<CFG.card.perTarget,foes=fn=>({players:rivals().filter(j=>hittable(j)&&fn(S.P[j],j))}),lots=fn=>({tiles:rivalTiles().filter(t=>hittable(S.own[t].o)&&fn(S.own[t],t))});
+/* เหลือคู่แข่งคนเดียวใส่ได้มากขึ้น ไม่อย่างนั้นต่อคอมโบไม่ได้ */const perTarget=()=>rivals().length>1?CFG.card.perTarget:CFG.card.duelTarget,hittable=j=>S.P[j].atk<perTarget(),foes=fn=>({players:rivals().filter(j=>hittable(j)&&fn(S.P[j],j))}),lots=fn=>({tiles:rivalTiles().filter(t=>hittable(S.own[t].o)&&fn(S.own[t],t))});
 const myTraps=i=>Object.keys(S.trap).filter(t=>S.trap[t].by===i).length,trapSpots=()=>({tiles:T.map((_,t)=>t).filter(t=>t%8&&!S.trap[t])});
 const soft=w=>w.l<TOP;
 /* ผลของการ์ดแต่ละแบบ: tg เป้าที่เลือกได้ no ข้อความเมื่อไม่มีเป้า run ทำผล (x = {by คนใช้, o คนโดน, t ช่อง, v ค่าที่สุ่มได้}) */
@@ -40,15 +40,15 @@ const EFF={
  empire:{tg:(p,c)=>({tiles:rivalTiles().filter(t=>rivalLot(p,t)&&p.cash>=Math.round(worth(t)*c.randomRange.max/100))}),no:'เงินไม่พอซื้อตึกคู่แข่งหลังไหนเลย',run(x){const p=S.P[x.by];hitOn(S.own[x.t].o);seize(p,x.t,Math.round(worth(x.t)*x.v/100),1)}},
  hope:{ok:()=>isLast(S.turn),no:'ใช้ได้เฉพาะคนที่ทรัพย์สินน้อยที่สุด',run(x){const p=S.P[x.by],e=charge(p,x.e);p.cash+=x.v;fx('hope',{p:x.by,v:x.v,e});say(`${p.name} ได้พลังแห่งความหวัง ${f(x.v)} และพลัง ${e}`)}},
  /* การ์ดฮีโร่ */
- smash:{tg:()=>lots(soft),no:'ยังไม่มีตึกคู่แข่งให้ทุบ',run(x){const w=S.own[x.t],h=HERO.zig,p=S.P[x.by];if(!w||!soft(w))return miss(x);p.vold=1;const shut=!w.l;if(shut)shutFor(x.t,h.rounds);else w.l-=Math.min(w.l,h.down);const u=growable(p).sort((a,b)=>S.own[b].l-S.own[a].l||worth(b)-worth(a))[0];if(u!=null)S.own[u].l+=h.up;fx('smash',{p:x.by,t:x.t,o:w.o,l:w.l,shut:shut?h.rounds:0,u,ul:u!=null?S.own[u].l:0});say(`${p.name} ทุบ${T[x.t].n}${u!=null?` แล้ว${T[u].n}เป็น${LV[S.own[u].l]}`:''}`)}},
- bill:{ok:p=>mine(S.P.indexOf(p)).some(t=>rentOf(t)>0),tg:()=>foes(q=>q.cash>0),no:'ต้องมีตึกที่เก็บค่าเช่าได้ก่อน',run(x){const t=dearest(x.by),q=S.P[x.o];if(t==null)return miss(x);const v=Math.min(q.cash,HERO.aegis.max,rentOf(t));q.cash-=v;S.P[x.by].cash+=v;fx('billed',{p:x.by,o:x.o,t,v});say(`${q.name} โดนโยนบิล จ่ายค่าเช่า${T[t].n}ให้ ${S.P[x.by].name} ${f(v)}`)}},
- raid:{tg:p=>({tiles:rivalTiles().filter(t=>hittable(S.own[t].o)&&rivalLot(p,t)&&p.cash>=raidCost(t))}),no:'เงินไม่พอซื้อตึกคู่แข่งหลังไหนเลย',run(x){const p=S.P[x.by];if(!S.own[x.t]||p.cash<raidCost(x.t))return miss(x);seize(p,x.t,raidCost(x.t));const w=S.own[x.t];if(HERO.vex.up&&w.l<TOP){w.l+=HERO.vex.up;fx('up',{p:x.by,t:x.t,l:w.l,v:0,n:1})}}},
+ smash:{tg:()=>lots(soft),no:'ยังไม่มีตึกคู่แข่งให้ทุบ',run(x){const w=S.own[x.t],h=HERO.zig,p=S.P[x.by];if(!w||!soft(w))return miss(x);p.vold=1;const shut=!w.l;if(shut)shutFor(x.t,h.rounds);else w.l-=Math.min(w.l,Math.floor(h.down*(x.m||1)));const u=growable(p).sort((a,b)=>S.own[b].l-S.own[a].l||worth(b)-worth(a))[0];if(u!=null)S.own[u].l+=h.up;fx('smash',{p:x.by,t:x.t,o:w.o,l:w.l,shut:shut?h.rounds:0,u,ul:u!=null?S.own[u].l:0});say(`${p.name} ทุบ${T[x.t].n}${u!=null?` แล้ว${T[u].n}เป็น${LV[S.own[u].l]}`:''}`)}},
+ bill:{ok:p=>mine(S.P.indexOf(p)).some(t=>rentOf(t)>0),tg:()=>foes(q=>q.cash>0),no:'ต้องมีตึกที่เก็บค่าเช่าได้ก่อน',run(x){const t=dearest(x.by),q=S.P[x.o];if(t==null)return miss(x);const v=Math.min(q.cash,Math.round(Math.min(HERO.aegis.max,rentOf(t))*(x.m||1)));q.cash-=v;S.P[x.by].cash+=v;fx('billed',{p:x.by,o:x.o,t,v});say(`${q.name} โดนโยนบิล จ่ายค่าเช่า${T[t].n}ให้ ${S.P[x.by].name} ${f(v)}`)}},
+ raid:{tg:p=>({tiles:rivalTiles().filter(t=>hittable(S.own[t].o)&&rivalLot(p,t)&&p.cash>=raidCost(t))}),no:'เงินไม่พอซื้อตึกคู่แข่งหลังไหนเลย',run(x){const p=S.P[x.by];if(!S.own[x.t]||p.cash<raidCost(x.t))return miss(x);seize(p,x.t,raidCost(x.t));const w=S.own[x.t];if(HERO.vex.up&&w.l<TOP){const n=Math.min(TOP-w.l,HERO.vex.up);w.l+=n;fx('up',{p:x.by,t:x.t,l:w.l,v:0,n})}}},
  send:{tg:()=>({...foes(q=>!q.lost),dest:T.map((_,t)=>t).filter(t=>t!==LOST)}),no:'ไม่มีคู่แข่งที่ส่งไปได้ตอนนี้',run(x){const q=S.P[x.o];if(q.lost)return miss(x);q.pos=x.to;fx('sent',{p:x.by,o:x.o,t:x.to,n:x.id});say(`${S.P[x.by].name} พา ${q.name} ไปทิ้งที่${T[x.to].n}`);enq({k:'arr',o:x.o,hop:1,auto:1})}},
- tax:{ok:()=>rivals().some(j=>S.P[j].cash>0&&hittable(j)),no:'คู่แข่งไม่มีเงินให้เก็บ',run(x){const q=S.P[x.o],v=Math.min(HERO.lux.max,Math.round(q.cash*x.v/100));q.cash-=v;S.P[x.by].cash+=v;fx('tax',{p:x.by,o:x.o,v});say(`${q.name} จ่ายภาษีให้ ${S.P[x.by].name} ${f(v)}`)}},
+ tax:{ok:()=>rivals().some(j=>S.P[j].cash>0&&hittable(j)),no:'คู่แข่งไม่มีเงินให้เก็บ',run(x){const q=S.P[x.o],v=Math.min(Math.round(HERO.lux.max*(x.m||1)),Math.round(q.cash*Math.min(100,x.v)/100));q.cash-=v;S.P[x.by].cash+=v;fx('tax',{p:x.by,o:x.o,v});say(`${q.name} จ่ายภาษีให้ ${S.P[x.by].name} ${f(v)}`)}},
  /* ทอยคนละสองลูก เสมอ = คนท้าชนะ */
  duel:{ok:p=>p.cash>=HERO.hex.v,tg:p=>({tiles:rivalTiles().filter(t=>hittable(S.own[t].o)&&rivalLot(p,t))}),no:`ต้องมีเงิน ${f(HERO.hex.v)} และมีตึกคู่แข่งให้ท้าชิง`,run(x){const w=S.own[x.t],p=S.P[x.by],q=S.P[x.o];if(!w)return miss(x);const me=[1+R(6),1+R(6)],you=[1+R(6),1+R(6)],win=me[0]+me[1]>=you[0]+you[1],v=win?0:Math.min(p.cash,HERO.hex.v);S.duel={id:(S.duel?.id||0)+1,p:x.by,o:x.o,t:x.t,me,you,win};if(win)claim(x.t);else{p.cash-=v;q.cash+=v}fx('duel',{p:x.by,t:x.t,o:x.o,win,v});say(win?`${p.name} ชนะดวล ได้${T[x.t].n}ไปฟรี`:`${p.name} แพ้ดวล จ่าย ${q.name} ${f(v)}`)}}};
 const miss=x=>{fx('miss',{p:x.by,o:x.o});say('ไม่มีผล')},shutFor=(t,n)=>S.own[t].off=Math.max(S.own[t].off||0,S.tn+n*roundsOn());
-const raidCost=t=>Math.round(worth(t)*HERO.vex.v),dearest=i=>mine(i).filter(t=>rentOf(t)>0).sort((a,b)=>rentOf(b)-rentOf(a))[0];
+/* คอมโบทำให้ VEX ซื้อถูกลง: หารด้วยตัวคูณ */const raidCost=t=>Math.round(worth(t)*HERO.vex.v/boost(S.P[S.turn])),dearest=i=>mine(i).filter(t=>rentOf(t)>0).sort((a,b)=>rentOf(b)-rentOf(a))[0];
 /* ผลร้ายที่ติดตัว ล้างได้ด้วยกู้คืนระบบ */
 const sick=p=>[bv(p,'legs')&&'ขาสั่น',bv(p,'net')&&'ตาข่าย',mine(S.P.indexOf(p)).some(isOff)&&'ตึกที่ถูกปิด'].filter(Boolean);
 /* เป้าที่เลือกได้: null = ไม่ต้องเลือก, {players}, {tiles}, {players, dest} */
@@ -64,10 +64,12 @@ function whyNot(p,id,ph=S.phase){const hero=id==='hero',c=hero?HCARD[p.ch]:CARD[
  if(!(c.when||TURN).includes(ph))return c.when?.[0]==='roll'?'ใช้ได้ก่อนทอยเต๋า':'รอจังหวะนี้จบก่อน';
  const e=EFF[c.effectType];if(e.ok&&!e.ok(p))return e.no;
  if(c.targetType==='tile'&&myTraps(i)>=CFG.card.traps)return`วางกับดักได้พร้อมกัน ${CFG.card.traps} อัน`;
- const a=targets(p,c);if(a&&!(a.tiles||a.players).length)return rivals().length&&rivals().every(j=>!hittable(j))&&c.targetType!=='tile'?`โจมตีคนเดิมได้ ${CFG.card.perTarget} ครั้งต่อรอบ`:e.no||'ไม่มีเป้าหมาย';return''}
+ const a=targets(p,c);if(a&&!(a.tiles||a.players).length)return rivals().length&&rivals().every(j=>!hittable(j))&&c.targetType!=='tile'?`โจมตีคนเดิมได้ ${perTarget()} ครั้งต่อรอบ`:e.no||'ไม่มีเป้าหมาย';return''}
 const cardOk=(p,id,ph)=>!whyNot(p,id,ph),usable=p=>['hero',...new Set(p.hand)].filter(id=>cardOk(p,id));
 
 /* ---------- ใช้การ์ด ---------- */
+/* การ์ดที่นับเป็น HIT และการ์ดที่ตัวคูณคอมโบมีผล */
+const hits1=c=>['move','attack','hero'].includes(c.category),scales=c=>hits1(c)&&(!!c.randomRange||['smash','bill'].includes(c.effectType));
 const spendCard=(p,id)=>{p.hand.splice(p.hand.indexOf(id),1);p.uses[id]=(p.uses[id]||0)+1};
 /* v = {id, o คู่แข่ง, t ช่อง, to ช่องปลายทาง} คืน false ถ้าใช้ไม่ได้ ไม่หักอะไร */
 function playCard(p,v){const id=v?.id;if(!id||!cardOk(p,id))return false;const hero=id==='hero',c=hero?HCARD[p.ch]:CARD[id],a=targets(p,c);let{o,t,to}=v;
@@ -78,8 +80,8 @@ function playCard(p,v){const id=v?.id;if(!id||!cardOk(p,id))return false;const h
  if(hero)p.en-=heroCost();else spendCard(p,id);if(c.category==='legend')p.leg++;p.used++;
  const x={k:'hit',id:c.id,by:S.turn};if(o!=null)x.o=o;if(t!=null&&a?.tiles)x.t=t;if(to!=null&&a?.dest)x.to=to;
  const trap=EFF[c.effectType].trap;/* สุ่มครั้งเดียวที่นี่ กับดักสุ่มตอนมีคนเหยียบ */
- if(c.randomRange&&!trap)x.v=rollR(c.randomRange);if(c.energy)x.e=rollR(c.energy);if(c.dir!=null)x.dir=c.dir||(R(2)?1:-1);
- fx('use',{n:c.id,o:x.o,t:x.t,to:x.to,v:x.v,e:x.e,dir:x.dir});say(`${p.name} ใช้การ์ด${c.nameTh}`);
+ if(c.randomRange&&!trap)x.v=rollR(c.randomRange);/* คอมโบคูณเฉพาะการ์ดที่ใส่คู่แข่ง b = ค่าที่สุ่มได้ก่อนคูณ */if(scales(c)){x.m=boost(p);if(x.v!=null){x.b=x.v;x.v=Math.round(x.v*x.m)}}if(c.energy)x.e=rollR(c.energy);if(c.dir!=null)x.dir=c.dir||(R(2)?1:-1);
+ fx('use',{n:c.id,o:x.o,t:x.t,to:x.to,v:x.v,b:x.b,m:x.m>1?x.m:undefined,h:hits1(c)?p.combo+1:undefined,e:x.e,dir:x.dir});say(`${p.name} ใช้การ์ด${c.nameTh}`);
  if(trap){S.trap[t]={n:c.id,by:S.turn,till:S.tn+CFG.card.trapRounds*roundsOn()};say(`${p.name} วาง${c.nameTh}ที่${T[t].n}`)}
  else if(c.targetType==='all')for(const j of rivals()){if(hittable(j)&&S.P[j].cash>0){S.P[j].atk++;enq({...x,o:j})}}
  else{if(o!=null&&['move','attack','hero'].includes(c.category))S.P[o].atk++;enq(x)}
@@ -98,7 +100,7 @@ const STEP={
  arr(x){const q=S.P[x.o],t=q.pos,tr=S.trap[t];if(caught(t,x.o)&&!(x.hop>=CFG.card.chain&&MOVER.includes(CARD[tr.n].effectType))){if(q.hand.includes('shield'))return react('trap',{...x,t,n:tr.n,by:tr.by},['shield'],`เหยียบ${CARD[tr.n].nameTh}ของ ${S.P[tr.by].name}`);return spring(x)}enq1({k:'tile',o:x.o,auto:x.auto})},
  tile(x){x.auto?visit(x.o):land(S.P[x.o])}};
 const enq1=x=>S.q.unshift(x),MOVER=['trapSlide','trapWarp'];
-function land1(x){const c=spec(x.id);EFF[c.effectType].run(x,c);if(x.o!=null&&!x.refl&&x.by===S.turn&&c.category!=='legend'){hitOn(x.o);headhunt(S.P[x.by],x.o)}}
+function land1(x){const c=spec(x.id);EFF[c.effectType].run(x,c);if(x.o!=null&&!x.refl&&x.by===S.turn&&c.category!=='legend'){hitOn(x.o,x.id);headhunt(S.P[x.by],x.o)}}
 /* ย้ายคนด้วยการ์ดหรือกับดัก ไม่ได้เงินจุดเริ่ม hop = ย้ายต่อเนื่องมากี่ทอดแล้ว */
 function shove(o,n,dir,hop,why,auto=1){const q=S.P[o],l=[];for(let i=0;i<n;i++){q.pos=(q.pos+dir+N)%N;l.push(q.pos)}fx('shove',{o,l,n:why,dir});say(`${q.name} ${dir<0?'ถอยหลัง':'ไปข้างหน้า'} ${n} ช่อง ไปหยุดที่${T[q.pos].n}`);enq1({k:'arr',o,hop,auto})}
 /* กับดักทำงาน แล้วหายไป */
@@ -129,8 +131,8 @@ function answer(id){const r=S.react,x=r.x,q=S.P[x.o];if(id&&!(r.opts.includes(id
   if(x.auto)payAuto({...x,amt});else if(amt>0)pay(q,amt,x.by,'rent');else{spend(q,'cut');bid(q,`${q.name} ไม่ต้องจ่ายค่าเช่า${T[x.t].n}`)}return true}
  if(r.kind==='trap'){if(!id){spring({k:'arr',o:x.o,hop:x.hop,auto:x.auto});return true}delete S.trap[x.t];fx('block',{p:x.o,o:x.by,n:x.n,trap:1});say(`${q.name} ใช้โล่จักรวาลกัน${CARD[x.n].nameTh}`);enq1({k:'tile',o:x.o,auto:x.auto});return true}
  const c=spec(x.id);if(!id)land1(x);
- else if(id==='shield'){fx('block',{p:x.o,o:x.by,n:x.id});say(`${q.name} ใช้โล่จักรวาลกัน${c.nameTh}`)}
- else{/* สะท้อน: ค่าที่สุ่มได้ค่าเดิม ใส่ตึกก็โดนตึกแพงสุดของคนใช้ สะท้อนซ้ำไม่ได้ */const y={...x,o:x.by,by:x.o,refl:1};fx('reflect',{p:x.o,o:x.by,n:x.id,v:x.v});say(`${q.name} สะท้อน${c.nameTh}กลับไปหา ${S.P[x.by].name}`);
+ else if(id==='shield'){fx('block',{p:x.o,o:x.by,n:x.id});say(`${q.name} ใช้โล่จักรวาลกัน${c.nameTh}`);breakCombo(x.by,x.o)}
+ else{/* สะท้อน: ค่าที่สุ่มได้ค่าเดิม ใส่ตึกก็โดนตึกแพงสุดของคนใช้ สะท้อนซ้ำไม่ได้ */const y={...x,o:x.by,by:x.o,refl:1};fx('reflect',{p:x.o,o:x.by,n:x.id,v:x.v});say(`${q.name} สะท้อน${c.nameTh}กลับไปหา ${S.P[x.by].name}`);breakCombo(x.by,x.o);
   if(c.targetType==='building'){y.t=mine(x.by).filter(t=>EFF[c.effectType].pick(S.own[t],t)).sort((a,b)=>worth(b)-worth(a))[0];if(y.t==null){miss(y);return true}}land1(y)}
  return true}
 

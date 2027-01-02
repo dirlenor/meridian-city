@@ -2,7 +2,7 @@
    ทุกค่าเป็นค่าทดลองจาก GDD V2 ยังไม่ผ่านการเล่นทดสอบจริง (เงินเป็นบาท เวลาเป็นมิลลิวินาที) */
 const MIN=60000;
 const CFG={
- version:8,
+ version:9,
  players:{min:2,max:4},
  music:{src:'music/daydream.mp3',volume:1},
  money:{start:100000,startOptions:[80000,100000,150000],salary:20000,pot:8000,bail:8000},
@@ -21,10 +21,10 @@ const CFG={
  energy:{start:100,max:100,turn:20,rentPaid:10,comeback:5,comebackAt:.25,hero:100},
  /* ระบบการ์ด: hand ถือได้กี่ใบ, start ได้การ์ดแกล้งตอนเริ่มกี่ใบ (สุ่มจากหมวด startFrom), react วินาทีที่ให้กดตอบโต้นอกเทิร์น,
     traps กับดักต่อคน, trapRounds กับดักอยู่กี่รอบ, perTarget โจมตีคนเดิมได้กี่ครั้งต่อรอบ, chain ย้ายต่อเนื่องได้กี่ทอดต่อเหตุการณ์, legendary ใช้การ์ดตำนานได้กี่ใบต่อเกม */
- card:{hand:3,start:1,startFrom:['move','attack','trap'],react:5,traps:2,trapRounds:3,perTarget:2,chain:2,legendary:1},
+ card:{hand:3,start:1,startFrom:['move','attack','trap'],react:5,traps:2,trapRounds:3,perTarget:3,duelTarget:4,chain:2,legendary:1},
  station:{fee:10000,plus:15000,charge:40},
  /* เวลาเล่าแต่ละเรื่องหลังผลเกิด (มิลลิวินาที): light เรื่องเล็ก, heavy เรื่องสำคัญ, event เปิดตัวเหตุการณ์ แตะข้ามได้ */
- show:{light:1300,heavy:2200,event:6000},
+ show:{hit:800,act:1200,light:1300,heavy:2200,event:6000},
  events:{every:6,turns:{2:2,3:1,4:1},gap:2},/* เริ่มห่างกัน every เทิร์น (นับรวมทุกคน) เว้นหลังจบอย่างน้อย gap เทิร์น turns = คนละกี่เทิร์นตามจำนวนคน ลากเวลาไม่มีผล */
  /* สนามกลางโตตามเงินที่เข้ากองกลางทั้งเกม (S.fund): ถึงค่าไหนได้ขั้นนั้น (ขั้น 0 คือลานเดิม) */
  arena:[8000,18000,28000,38000],
@@ -32,10 +32,12 @@ const CFG={
  arenaUp:.1,
  /* ชนะทันที: มีแลนด์มาร์กครบ landmarks แห่ง หรือครองที่ดินทุกช่องในด้านเดียวกันของกระดาน (line) */
  win:{landmarks:3,line:true},
- /* คอมโบแกล้ง: การ์ดที่ใส่คู่แข่งสำเร็จทุกใบ หรือซื้อต่อตึก = +1 ลงกี่ใบก็ได้ในเทิร์นเดียว
-    ×2 ขโมยขั้นตึก (ไม่มีให้ขโมยก็ปล้นเงิน cash)  ×3 ยึดตึกมาเป็นแลนด์มาร์กของตัวเองทันที แล้วเริ่มนับใหม่
-    คนที่โดนแกล้งได้การ์ดแค้น 1 ใบ (ถ้ามือยังไม่เต็ม) ไม่ได้แกล้งใครเกิน keep เทิร์นของตัวเอง คอมโบหาย */
- combo:{cash:8000,keep:3},
+ /* คอมโบแกล้ง: การ์ดที่โดนคู่แข่ง หรือซื้อต่อตึก = 1 HIT นับเฉพาะในเทิร์นเดียวกัน จบเทิร์นเริ่มใหม่
+    mult = ตัวคูณความแรงของการ์ดใบที่จะเป็น HIT ที่ 1, 2, 3, 4 ขึ้นไป (คูณตัวเลขที่สุ่มได้)  names = คำที่ขึ้นจอ
+    ทุก HIT ตั้งแต่ draw จั่วเพิ่ม 1 ใบ, HIT ที่ steal ขโมยขั้นตึก, HIT ใน seize ยึดตึกมาเป็นแลนด์มาร์ก HIT อื่นหลังจากนั้น หรือไม่มีตึกให้เอา ปล้นเงิน cash
+    pair = เงินที่ปล้นเพิ่มเมื่อลงคู่ลับใน PAIRS ครบสองใบในเทิร์นเดียว
+    คนที่โดนได้การ์ดแค้น 1 ใบ (ถ้ามือยังไม่เต็ม) ใช้โล่หรือสะท้อนกลับ = COMBO BREAK คอมโบขาด */
+ combo:{mult:[1,1.5,2,3],names:['HIT!','DOUBLE!','TRIPLE!','ULTRA COMBO!'],draw:1,steal:2,seize:[3,5],cash:8000,pair:6000},
  /* true = เพิ่มฮีโร่ชุดเดิม 8 ตัวกลับมาให้เลือก (มีแต่หน้าตา ไม่มีพลังใน V2) */
  legacyHeroes:false};
 
@@ -73,10 +75,10 @@ const SPECIAL={0:['start','เริ่ม'],3:['card','กล่องสมบ
    send ส่งคู่แข่งไปช่องไหนก็ได้, tax เก็บเงินสดคู่แข่งทุกคน r% ไม่เกินคนละ max, duel ทอยแข่งชิงตึก แพ้จ่าย v */
 const HERO={
  zig:{k:'smash',down:1,up:1,rounds:1},
- aegis:{k:'bill',max:30000},
- vex:{k:'raid',v:.6,up:1},
+ aegis:{k:'bill',max:20000},
+ vex:{k:'raid',v:.7,up:2},
  nova:{k:'send'},
- lux:{k:'tax',r:{min:10,max:25,step:1},max:16000},
+ lux:{k:'tax',r:{min:10,max:25,step:1},max:13000},
  hex:{k:'duel',v:10000}};
 
 /* หมวดการ์ด: สุ่มหมวดตาม rate (%) ก่อน แล้วสุ่มการ์ดในหมวดเท่ากันทุกใบ */
@@ -112,6 +114,9 @@ const CARDS=[
  {id:'destiny',no:18,name:'DESTINY DICE',nameTh:'ควบคุมโชคชะตา',category:'legend',description:'ทอยเต๋า 3 ชุด เลือก 1 ชุดไว้เดิน',targetType:'self',effectType:'destiny',sets:3,when:['roll'],canBeCountered:false,maxUsesPerGame:1,iconAsset:'destiny',effectAsset:'gold'},
  {id:'empire',no:19,name:'EMPIRE TAKEOVER',nameTh:'ยึดอาณาจักร',category:'legend',description:'ซื้อตึกคู่แข่งหลังไหนก็ได้ ราคา {v} ของมูลค่าตึก ได้ทั้งขั้นเดิม (ยกเว้นแลนด์มาร์ก)',targetType:'building',effectType:'empire',randomRange:{min:100,max:130,step:5},unit:'%',low:1,canBeCountered:false,maxUsesPerGame:1,iconAsset:'empire',effectAsset:'gold'},
  {id:'hope',no:20,name:'HOPE POWER',nameTh:'พลังแห่งความหวัง',category:'legend',description:'เฉพาะคนที่ทรัพย์สินน้อยที่สุด: รับ {v} และพลัง {e}',targetType:'self',effectType:'hope',randomRange:{min:10000,max:30000,step:1000},energy:{min:20,max:40,step:5},unit:'฿',canBeCountered:false,maxUsesPerGame:1,iconAsset:'hope',effectAsset:'gold'}];
+
+/* คู่ลับ: การ์ดสองใบที่โดนคู่แข่งในเทิร์นเดียวกัน ลำดับไหนก็ได้ */
+const PAIRS=[['drain','thief','ปล้นเกลี้ยง'],['reverse','hole','หมุนติ้ว'],['crash','shut','รื้อทั้งตึก'],['legs','reverse','ขาพันกัน'],['swap','thief','วิ่งราวข้ามมิติ'],['legs','drain','หมดแรงข้าวต้ม']];
 
 /* บอสบุกเมือง: ทุกคนช่วยกันตี แต้มเต๋าทุกครั้งที่ทอยเดินคือดาเมจ
    hp = เลือดบอสต่อหนึ่งเทิร์นที่มีให้ตี, cost = พลังที่ใช้โจมตีเสริม (ทอยอีกชุด ไม่เดิน เทิร์นละครั้ง)

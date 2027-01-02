@@ -22,10 +22,10 @@ sect('แจกและจั่ว');
  {const[p]=game();p.hand=['legs','bomb','shut'];roll(1,2);eq([S.phase,p.hand.length],['discard',4],'ใบที่ 4 ต้องทิ้ง');ok(act('drop','hope')===false||p.hand.length===3,'ทิ้งใบที่ไม่มีไม่ได้');if(S.phase==='discard')act('drop','legs');eq([S.phase,p.hand.length],['end',3],'เหลือ 3')}}
 
 sect('ใช้กี่ใบก็ได้ ทุกช่วงของเทิร์น');
-{const[p,q]=game();own(5,1,1);p.hand=['thief','drain','legs','thief'];S.P[1].atk=-9;ok(['thief','drain','legs','thief'].every(k=>go1(k,{o:1})),'ลง 4 ใบติด');eq([p.hand.length,S.phase],[0,'roll'],'ยังทอยต่อได้');
+{const[p,q]=game();own(5,1,1);p.hand=['thief','drain','legs','thief'];S.P[1].atk=-9;ok(['thief','drain','legs','thief'].every(k=>go1(k,{o:1})),'ลง 4 ใบติด');eq([p.hand.length,S.phase,p.combo],[CFG.card.hand,'roll',4],'ยังทอยต่อได้ และ HIT จั่วเติมมือ');
  for(const ph of['lost','roll','buy','own','take','station','wheel','end']){const[p,q]=game();own(5,ph==='own'?0:1,0);at(0,5);S.phase=ph;if(ph==='lost')p.lost=1;S.note='เดิม';p.hand=['thief'];ok(use('thief',{o:1}),'ใช้ในช่วง '+ph);eq(S.phase,ph,'กลับมาช่วงเดิม '+ph)}
  {const[p,q]=game();p.hand=['thief'];ok(use('thief',{o:0})===false&&use('thief',{o:7})===false&&use('thief')===false&&use('bomb',{t:5})===false&&act('use')===false&&act('use',{id:'__proto__'})===false,'เป้าผิดหรือไม่มีการ์ด');eq([p.hand.length,p.cash],[1,100000],'ไม่หักอะไร');ok(use('thief',{o:1}),'ครั้งแรก');ok(use('thief',{o:1})===false,'กดซ้ำไม่ได้ผลซ้ำ');eq(S.fxs.filter(x=>x.k==='use').length,1,'สุ่มครั้งเดียว')}
- {const[p,q]=game();p.hand=['thief','drain','legs'];go1('thief',{o:1});go1('drain',{o:1});ok(!cardOk(p,'legs')&&/2 ครั้ง/.test(whyNot(p,'legs')),'โจมตีคนเดิมเกิน 2 ครั้งต่อรอบไม่ได้');nx();nx();ok(cardOk(p,'legs'),'รอบใหม่นับใหม่')}
+ {const[p,q]=game();const k=perTarget();eq(k,rivals().length>1?CFG.card.perTarget:CFG.card.duelTarget,'ลิมิตตามจำนวนคน');for(let i=0;i<k;i++){p.hand=['thief'];ok(go1('thief',{o:1}),'ยังใส่ได้')}p.hand=['legs'];ok(rivals().length>1||!cardOk(p,'legs')&&whyNot(p,'legs').includes(k+' ครั้ง'),'เกินลิมิตไม่ได้');ok(act('use',{id:'legs',o:1})===false,'โจมตีคนเดิมเกินลิมิตไม่ได้');S.P.slice(1).forEach(()=>nx());nx();ok(cardOk(p,'legs'),'รอบใหม่นับใหม่')}
  {const[p,q]=game();q.hand=['thief'];ok(whyNot(q,'thief')&&S.turn===0,'ไม่ใช่ตาตัวเองใช้ไม่ได้')}}
 
 sect('เคลื่อนที่');
@@ -92,7 +92,7 @@ sect('การ์ดฮีโร่');
  {const[r,p,q]=H('zig',{t:5},()=>{own(5,1,2);own(9,0,1);own(10,0)});eq([r,S.own[5].l,S.own[9].l,S.own[10].l,p.en,p.cash],[true,1,2,0,0,100000],'ZIG ทุบแล้วตึกเราขึ้น');ok(/พลัง 100/.test(whyNot(p,'hero')),'พลังหมด บอกเหตุผล')}
  {const[r]=H('zig',{t:5},()=>own(5,1));ok(r&&S.own[5].l===0&&isOff(5),'LV1 ปิด 1 รอบ');const[x]=H('zig',{t:5},()=>own(5,1,3));ok(!x,'แลนด์มาร์กไม่โดน')}
  {const[r,p,q]=H('aegis',{o:1},()=>{own(5,0,1);own(6,0)});eq([p.cash,q.cash],[108800,91200],'AEGIS เก็บค่าเช่าตึกแพงสุด');const[x]=H('aegis',{o:1});ok(!x,'ไม่มีตึกใช้ไม่ได้')}
- {const[r,p,q]=H('vex',{t:5},()=>own(5,1,1));eq([S.own[5].o,S.own[5].l,p.cash],[0,2,100000-Math.round(16800*HERO.vex.v)],'VEX ซื้อแล้วเพิ่มขั้น')}
+ {const[r,p,q]=H('vex',{t:5},()=>own(5,1,1));eq([S.own[5].o,S.own[5].l,p.cash],[0,1+HERO.vex.up,100000-Math.round(16800*HERO.vex.v)],'VEX ซื้อแล้วเพิ่มขั้น')}
  {const[r,p,q]=H('nova',{o:1,to:5},()=>own(5,0,2));eq([q.pos,p.cash,q.cash],[5,118000,82000],'NOVA ส่งไปจ่ายค่าเช่า');const[x]=H('nova',{o:1});ok(!x,'ต้องเลือกช่อง')}
  {const[r,p,a,b]=H('lux',{},null,[.99]);eq([p.cash,a.cash,b.cash],[100000+2*HERO.lux.max,100000-HERO.lux.max,100000-HERO.lux.max],'LUX เก็บทุกคน ไม่เกินเพดาน');const P=game(['lux','zig','vex']);P[0].en=100;P[1].hand=['shield'];rig([0],()=>use('hero'));eq(S.react.o,1,'คนมีโล่ตอบโต้ได้');act('counter','shield');eq([P[1].cash,P[2].cash,S.phase],[100000,90000,'roll'],'กันเฉพาะคนที่ใช้โล่')}
  {const[r,p,q]=H('hex',{t:5},()=>own(5,1,1),[.4,.4,.2,.5]);eq([S.own[5].o,S.duel.win],[0,true],'HEX ดวลชนะหรือเสมอได้ตึก')}
