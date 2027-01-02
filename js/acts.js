@@ -5,14 +5,14 @@
 const SYM={reverse:['⏪','ดันถอยหลัง'],swap:['🔄','สลับที่','สุ่มคน'],legs:['🦵','ทอยได้น้อยลง'],hole:['🌀','ดูดไปที่อื่น'],thief:['💰','ขโมยเงิน'],crash:['☄️','ลดขั้นตึก'],shut:['⛔','ปิดตึก'],drain:['⚡','ดูดพลัง'],
  bomb:['💣','เหยียบแล้วเสียเงิน'],ice:['🧊','เหยียบแล้วลื่น'],portal:['🚪','เหยียบแล้ววาร์ป','สุ่มช่อง'],net:['🕸️','เหยียบแล้วห้ามใช้ฮีโร่'],shield:['🛡️','กันการ์ด','กัน 1 ครั้ง'],reflect:['🪞','สะท้อนใส่คนใช้','คืนเท่าเดิม'],vip:['🎫','ลดค่าเช่า'],recover:['💚','ล้างผลร้าย','ล้างหมด'],
  time:['⏳','เล่นต่อทันที'],destiny:['🎲','เลือกแต้มเอง','เลือก 1 ใน 3'],empire:['🚩','ซื้อตึกใครก็ได้'],hope:['🎁','คนท้ายรับเงิน'],
- zig:['🔨','ทุบตึกเขา เพิ่มตึกเรา','1 ขั้น'],aegis:['🧾','เก็บค่าเช่าทันที','ตึกแพงสุด'],vex:['🚩','ซื้อตึกราคาถูก',Math.round(HERO.vex.v*100)+'%'],nova:['🛸','พาไปทิ้ง','ช่องไหนก็ได้'],lux:['👑','เก็บภาษีทุกคน'],hex:['⚔️','ทอยดวลชิงตึก','ชนะได้ฟรี']};
+ zig:['🔨','ทุบตึกเขา เพิ่มตึกเรา','+'+HERO.zig.up+' ขั้น'],aegis:['🧾','เก็บค่าเช่าทันที','ตึกแพงสุด'],vex:['🚩','ซื้อตึกราคาถูก',Math.round(HERO.vex.v*100)+'%'],nova:['🛸','พาไปทิ้ง','ช่องไหนก็ได้'],lux:['👑','เก็บภาษีทุกคน'],hex:['⚔️','ทอยดวลชิงตึก','ชนะได้ฟรี']};
 /* ตัวเลขใหญ่บนการ์ด s = แบบย่อสำหรับใบเล็ก */
 const statOf=(c,s)=>{const r=c.randomRange;if(!r)return SYM[c.id]?.[2]||'';if(s&&c.unit==='฿')return`${r.min/1e3}–${r.max/1e3}K`;const t=c.unit==='฿'?`${r.min.toLocaleString()}–${r.max.toLocaleString()}`:rng(r,c.unit),pre={legs:'−',crash:'−',vip:'−',time:'+'}[c.id]||'';return pre+t+(c.unit&&c.unit!=='฿'&&c.unit!=='%'&&!s?' '+c.unit:'')};
 const ACTS=(()=>{
 const bub=(i,m,ms=1500)=>V.bub({i},m,ms);
 /* h = {a คนทำ, nap, c สีฉาก}  cast = ลอยขึ้นกลางอากาศ วงเวทสีประจำตัวใต้เท้า ดูดพลังเข้าตัว แล้วปล่อยพลังพุ่งไปลงที่เป้า q (คนหรือตึก) ลอยค้างจนจบฉาก (V.rest() พาลงพื้น) */
 const hue=i=>CH[S.P[i].ch].c;
-const cast=async(h,q,o={})=>{const i=o.by??h.a,c=hue(i),w=o.fast||h.n>1?400:760;/* รัวคอมโบ: HIT ที่ 2 ขึ้นไปร่ายเร็ว */V.focus([{i}]);V.face(i,q);V.mo(i,'float',520,1);V.item('circle',{a:{i},hold:1,floor:1,ms:2600,c});V.burst('charge',{i},c,900);V.item('circle',{a:q,hold:1,floor:1,ms:1900,wait:420,c});SFX.play('cast');await h.nap(w);V.act(i,'cheer',1);V.focus([q]);if(o.quiet)return;SFX.play('shoot');for(let k=0;k<7;k++)V.item(k<2?'shotw':'shot',{a:{i},b:q,ms:460,wait:k*42,h:.25,c,size:1.35-k*.13});await h.nap(460)};
+const cast=async(h,q,o={})=>{const i=o.by??h.a,c=hue(i),w=o.fast||h.fast?400:760;/* รัวคอมโบ: HIT ที่ 2 ขึ้นไปร่ายเร็ว */V.focus([{i}]);V.face(i,q);V.mo(i,'float',520,1);V.item('circle',{a:{i},hold:1,floor:1,ms:2600,c});V.burst('charge',{i},c,900);V.item('circle',{a:q,hold:1,floor:1,ms:1900,wait:420,c});SFX.play('cast');await h.nap(w);V.act(i,'cheer',1);V.focus([q]);if(o.quiet)return;SFX.play('shoot');for(let k=0;k<7;k++)V.item(k<2?'shotw':'shot',{a:{i},b:q,ms:460,wait:k*42,h:.25,c,size:1.35-k*.13});await h.nap(460)};
 const fly=async(h,k,a,b,ms=520,o={})=>{V.item(k,{a,b,ms,...o});await h.nap(ms)};
 const many=async(h,k,a,b,n,gap=90,ms=620,o={})=>{for(let i=0;i<n;i++){V.item(k,{a,b,ms,side:(i%3-1)*.35,...o});if(i<n-1)await h.nap(gap)}await h.nap(ms*.55)};
 const PLAY={
@@ -48,9 +48,8 @@ const PLAY={
  bounty:async(x,h)=>{await cast(h,{i:x.o});bub(x.o,'🎯');await many(h,'coin',{i:x.o},{i:h.a},4,80,520)},
  deed:async(x,h)=>{await fly(h,'bill',{i:x.f},{i:x.o},620,{h:1.5,spin:5})},
  /* รางวัลคอมโบ */
- combo:async(x,h)=>{if(x.t!=null){await cast(h,{t:x.t},{fast:1});V.item('flag',{a:{t:x.t},hold:1,drop:1,far:2.4,ms:2200,c:CH[S.P[h.a].ch].c});bub(x.o,'😭');await h.nap(420)}
-  else if(x.up!=null){await cast(h,{t:x.dn},{fast:1});bub(x.o,'😡');SFX.play('hop');await fly(h,'cup',{t:x.dn},{t:x.up},900,{h:2.4,spin:7})}
-  else if(x.v||x.pv){await cast(h,{i:x.o},{fast:1});V.mo(x.o,'launch',900);bub(x.o,'😵');V.item('bag',{a:{i:x.o},b:{i:h.a},ms:420,h:.9});await h.nap(400)}}};
+ combo:async(x,h)=>{if(x.t!=null){await cast(h,{t:x.t},{fast:1});V.item('flag',{a:{t:x.t},hold:1,drop:1,far:2.4,ms:900,c:CH[S.P[h.a].ch].c});await h.nap(420)}
+  else{await cast(h,{i:x.o},{fast:1});V.mo(x.o,'launch',900);bub(x.o,'😵');V.item('bag',{a:{i:x.o},b:{i:h.a},ms:420,h:.9});await h.nap(400)}}};
 /* หลังผลเกิด: ถือของกลับบ้าน โผล่จากหลุม */
 const AFTER={
  thief:async(x,h)=>{V.item('bag',{a:{i:h.a},hold:1,ms:1300});await h.nap(700)},

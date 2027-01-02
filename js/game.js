@@ -12,7 +12,7 @@ async function sync(){clearTimeout(timer);clearTimeout(helpT);help=0;if(busy){ag
  }while(again&&S);
  busy=false;V.look('home',420);HIT.sync();if(!S)return;paint();
  if(S.phase==='over'){if(!seen.over){seen.over=1;(S.win||[]).forEach(i=>V.act(i,'cheer'));result()}return}
- if(S.P[actor()].bot&&runsBots())timer=setTimeout(()=>{if(S&&!$('game').hidden&&S.P[actor()].bot&&!busy)bot()},(S.phase==='react'?1100:cur().combo&&['roll','end'].includes(S.phase)?380:S.phase==='roll'?800:['rolled','ask','sets'].includes(S.phase)?1300:seen.told===S.seq&&S.phase==='end'?700:Math.max(S.phase==='end'?1500:1100,READ-(now()-seen.midAt)))+V.morphing());
+ if(S.P[actor()].bot&&runsBots())timer=setTimeout(()=>{if(S&&!$('game').hidden&&S.P[actor()].bot&&!busy)bot()},(S.phase==='react'?1100:cur().used&&['roll','end'].includes(S.phase)?380:S.phase==='roll'?800:['rolled','ask','sets'].includes(S.phase)?1300:seen.told===S.seq&&S.phase==='end'?700:Math.max(S.phase==='end'?1500:1100,READ-(now()-seen.midAt)))+V.morphing());
  else if(mode==='online'&&S.P[actor()].id!==me)helpT=setTimeout(()=>{help=1;paint()},S.phase==='react'?12000:Math.max(22,S.prompt+10)*1000)}
 /* ช่องที่แตะเลือกได้ตอนนี้ */
 const canTap=i=>canAct()&&(S.phase==='wheel'?i!==FLY:S.phase==='debt'?S.own[i]?.o===S.turn:S.phase==='ask'&&!!S.ask.tiles?.includes(i));
@@ -26,7 +26,7 @@ const tally=i=>{let c=0,l=0;for(const t in seen.own){const w=seen.own[t];if(w.o=
 /* seen.own เปลี่ยนแล้ว: อัปเดตตัวเลข และเด้งเฉพาะใบที่เปลี่ยน */
 const tallies=()=>S.P.forEach((p,i)=>{const e=cardOf(i)?.querySelector('.cp'),h=tally(i);if(!e||e.dataset.h===h)return;e.dataset.h=h;e.innerHTML=h;if(!calm)e.animate([{scale:1},{scale:1.25},{scale:1}],{duration:380})});
 const evChip=i=>(almost().some(x=>x.i===i)?'<i>🚨 ใกล้ชนะ</i>':'')+evChip1(i),evChip1=i=>ev('bomb')?.o===i?'<i>💣 ถือระเบิด</i>':ev('bounty')?.o===i?'<i>🎯 โดนล่า</i>':'';
-const left=(i,b)=>b.till-S.P[i].tc+(i===S.turn?1:0),chips=i=>(S.P[i].combo?`<i class="cb">🔥${S.P[i].combo} HIT</i>`:'')+Object.entries(S.P[i].buff).filter(([k,b])=>CHIP[k]&&alive(b,S.P[i])).map(([k,b])=>{const c=CHIP[k](b,left(i,b));return`<i class="${c[1]?'good':''}">${c[0]}</i>`}).join('');
+const left=(i,b)=>b.till-S.P[i].tc+(i===S.turn?1:0),chips=i=>(S.P[i].combo?`<i class="cb">🔥${S.P[i].combo}/${FULL}</i>`:'')+Object.entries(S.P[i].buff).filter(([k,b])=>CHIP[k]&&alive(b,S.P[i])).map(([k,b])=>{const c=CHIP[k](b,left(i,b));return`<i class="${c[1]?'good':''}">${c[0]}</i>`}).join('');
 /* ดวลของ HEX: ทอยคนละรอบกลางลาน */
 async function duelShow(d,g){panel(true);V.calmBoard();for(const[i,v]of[[d.p,d.me],[d.o,d.you]]){ban(`${esc(S.P[i].name)} ทอย`,`ชิง${T[d.t].n}`,CH[S.P[i].ch].c,1);const ms=V.roll(v);if(!ms)V.setDice(v);await wait(ms+60);if(!S||S.gid!==g)return;V.total(v,false);await wait(calm?700:1500);if(!S||S.gid!==g)return}
  const w=d.win?d.p:d.o;ban(`${esc(S.P[w].name)} ชนะดวล!`,d.win?`ได้${T[d.t].n}ไปฟรี`:`รับเงิน ${f(HERO.hex.v)}`,CH[S.P[w].ch].c,1);V.look('home',200);V.act(w,'cheer',1.6);await wait(1200)}

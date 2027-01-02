@@ -38,7 +38,7 @@ const rentOf=(t,p)=>{const w=S.own[t],o=S.P[w.o];if(isOff(t))return 0;
 /* ---------- เริ่มเกม ---------- */
 function newGame(seats,mins=CFG.time.minutes,cash=CFG.money.start,prompt=CFG.time.prompt,debug=false){
  S={v:CFG.version,gid:Date.now()+'-'+R(1e6),seq:0,mins,prompt,t:0,evn:0,evAt:CFG.events.every,ev:null,P:seats.slice(0,CFG.players.max).map(x=>({id:x.id,name:x.name,ch:x.ch,bot:!!x.bot,cash,pos:0,en:E.start,hand:[],buff:{},tc:0,lost:0,used:0,vold:0,combo:0,leg:0,uses:{},atk:0,out:false})),
-  own:{},turn:0,round:1,tn:0,pot:CFG.money.pot,fund:0,phase:'roll',dice:[3,5],rollId:0,dbl:0,again:false,log:[],note:'',mv:null,fx:null,fxs:[],trap:{},q:[],react:null,ret:null,extra:0,xt:0,sets:null,hits:[],hid:null,cids:[],duel:null,ask:null,debt:null,...debug?{debug:1}:{}};
+  own:{},turn:0,round:1,tn:0,pot:CFG.money.pot,fund:0,phase:'roll',dice:[3,5],rollId:0,dbl:0,again:false,log:[],note:'',mv:null,fx:null,fxs:[],trap:{},q:[],react:null,ret:null,extra:0,xt:0,sets:null,hits:[],duel:null,ask:null,debt:null,...debug?{debug:1}:{}};
  S.turn=S.first=R(S.P.length);for(let k=0;k<CFG.card.start;k++)for(const p of S.P)p.hand.push(drawId(p,CFG.card.startFrom));cur().tc=1;say(`${cur().name} ได้เริ่มก่อน`)}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=R(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
 /* fx = เหตุการณ์ล่าสุดให้ฉากกับเสียงเล่นตาม t ช่อง, p ผู้เล่น */
@@ -157,25 +157,17 @@ const roundsOn=()=>S.P.filter(x=>!x.out).length;
 function claim(t,i=S.turn){S.own[t]={o:i,l:S.own[t].l}}
 function seize(p,t,c,b){const o=S.P[S.own[t].o];p.cash-=c;o.cash+=c;const j=S.own[t].o;claim(t);fx('take',{t,o:j,v:c,b});say(`${p.name} ${b?'ซื้อต่อ':'ยึด'}${T[t].n}จาก ${o.name} จ่าย ${f(c)}`)}
 
-/* ---------- คอมโบแกล้ง ----------
-   การ์ดที่โดนจริงและการซื้อต่อจดคนที่โดนไว้ใน S.hits แล้ว act() เรียก comboUp() ครั้งเดียวหลังผลของท่าเกิดครบ รางวัลเลือกตึกให้เอง ไม่ต้องถามใคร */
-const CB=CFG.combo,comboName=n=>CB.names[Math.min(n,CB.names.length)-1];
-/* ตัวคูณของการ์ดใบถัดไปที่จะโดน */const boost=p=>CB.mult[Math.min(p.combo,CB.mult.length-1)];
+/* ---------- เกจคอมโบ ----------
+   การ์ดที่โดนจริงและการซื้อต่อจดคนที่โดนไว้ใน S.hits แล้ว act() เรียก comboUp() ครั้งเดียวหลังผลของท่าเกิดครบ เกจ p.combo เก็บข้ามเทิร์น */
+const CB=CFG.combo,FULL=CB.mult.length,comboName=n=>CB.names[n-1];
+/* ตัวคูณของการ์ดใบถัดไปที่จะโดน */const boost=p=>CB.mult[p.combo];
 const breakCombo=(i,by)=>{const p=S.P[i];if(i!==S.turn||!p.combo)return;fx('breaker',{p:by,o:i,n:p.combo});p.combo=0};
-const hitOn=(j,id)=>{if(!S.hits.includes(j))S.hits.push(j);if(id)S.hid=id};
-/* การ์ดใบนี้เข้าคู่ลับกับใบที่ลงไปแล้วในเทิร์นนี้ไหม คืนลำดับใน PAIRS หรือ -1 */
-const pairOf=(id,l=S.cids)=>PAIRS.findIndex(([a,b])=>a===id&&l.includes(b)||b===id&&l.includes(a));
-/* ตึกที่คอมโบแตะได้ เรียงจากแพงสุด ไม่รวมแลนด์มาร์ก */
-const loot=j=>mine(j).filter(t=>S.own[t].l<TOP).sort((a,b)=>worth(b)-worth(a));
-function comboUp(p){const l=S.hits.filter(j=>!S.P[j].out);S.hits=[];if(!l.length||p.out)return;const o=l.reduce((a,b)=>net(b)>net(a)?b:a),q=S.P[o],n=++p.combo;
- const x={o,n,g:[]};for(const j of l){const r=S.P[j];if(r.hand.length<CFG.card.hand){r.hand.push(drawId(r));x.g.push(j)}}
- const id=S.hid,k=id?pairOf(id):-1;S.hid=null;if(k>=0){const v=Math.min(q.cash,CB.pair);q.cash-=v;p.cash+=v;x.pr=k;x.pv=v}if(id)S.cids.push(id);
- const mineUp=growable(p).sort((a,b)=>S.own[b].l-S.own[a].l||worth(b)-worth(a))[0];let m='';
- if(n>=CB.draw&&p.hand.length<CFG.card.hand){p.hand.push(drawId(p));x.d=1}
- if(CB.seize.includes(n)){const t=loot(o)[0];if(t!=null){claim(t);S.own[t].l=TOP;x.t=t;m=`ยึด${T[t].n}เป็นแลนด์มาร์ก`}}
- if(n===CB.steal||CB.seize.includes(n)&&!m){const t=loot(o).filter(t=>S.own[t].l>0).sort((a,b)=>S.own[b].l-S.own[a].l)[0];if(t!=null&&mineUp!=null){S.own[t].l--;x.dn=t;S.own[mineUp].l++;x.up=mineUp;m=`ขโมยขั้นจาก${T[t].n}มาเพิ่ม${T[mineUp].n}เป็น${LV[S.own[mineUp].l]}`}}
- if(n>=CB.steal&&!m){const v=Math.min(q.cash,CB.cash);q.cash-=v;p.cash+=v;x.v=v;m=`ปล้น ${f(v)}`}
- fx('combo',x);if(n>1)news(`${p.name} ${n} HIT ${comboName(n)}${m?' '+m:''}`)}
+const hitOn=j=>{if(!S.hits.includes(j))S.hits.push(j)};
+/* ตึกที่จะเป็นแลนด์มาร์กเมื่อเกจเต็ม: หลังแพงสุดของตัวเองที่ยังไม่เป็น */
+const crown=p=>growable(p).sort((a,b)=>worth(b)-worth(a))[0];
+function comboUp(p){const l=S.hits.filter(j=>!S.P[j].out);S.hits=[];if(!l.length||p.out)return;const o=l.reduce((a,b)=>net(b)>net(a)?b:a),q=S.P[o],n=++p.combo,x={o,n,r:p.used>1?1:0};
+ if(n>=FULL){p.combo=0;const t=crown(p);if(t!=null){S.own[t].l=TOP;x.t=t;say(`${p.name} คอมโบเต็ม ${T[t].n}เป็นแลนด์มาร์ก`)}else{const v=Math.min(q.cash,CB.cash);q.cash-=v;p.cash+=v;x.v=v;say(`${p.name} คอมโบเต็ม รับ ${f(v)} จาก ${q.name}`)}}
+ fx('combo',x)}
 
 /* ---------- จบเกม ---------- */
 /* ชนะก่อนหมดเวลา: แลนด์มาร์กครบ หรือครองที่ดินทั้งด้าน ด้าน s = ช่อง s*8 ถึง s*8+7 */
@@ -193,7 +185,7 @@ const isLast=i=>{const l=S.P.map((_,k)=>k).filter(k=>!S.P[k].out);return l.lengt
 function next(){const q=cur();if(!q.out){const late=S.mins?part(E.comebackAt):S.t>=5*MIN;charge(q,E.turn+(late&&isLast(S.turn)?E.comeback:0))}
  /* เทิร์นพิเศษจากการ์ดควบคุมเวลา: คนเดิมเล่นต่อ ไม่นับเป็นเทิร์นของเหตุการณ์ */const x=S.extra>0&&!q.out&&!isUp();if(x){S.extra--;S.xt=1}else{S.extra=S.xt=0;evPass();if(checkWin())return;if(isUp())return over();
  do{S.turn=(S.turn+1)%S.P.length;if(S.turn===S.first)S.round++}while(cur().out)}S.tn++;
- const p=cur();S.P.forEach(o=>{o.vold=0;o.combo=0});S.cids=[];p.tc++;p.used=0;if(!x)p.atk=0;for(const k in p.buff)if(!alive(p.buff[k],p))delete p.buff[k];mine(S.turn).forEach(t=>{const w=S.own[t];if(w.boost&&!alive(w.boost,p))delete w.boost});for(const t in S.own)if(S.own[t].off<=S.tn)delete S.own[t].off;for(const t in S.trap)if(S.trap[t].till<=S.tn||S.P[S.trap[t].by].out)delete S.trap[t];
+ const p=cur();S.P.forEach(o=>{o.vold=0});for(let k=0;k<CFG.card.turn&&p.hand.length<CFG.card.hand;k++)p.hand.push(drawId(p));p.tc++;p.used=0;if(!x)p.atk=0;for(const k in p.buff)if(!alive(p.buff[k],p))delete p.buff[k];mine(S.turn).forEach(t=>{const w=S.own[t];if(w.boost&&!alive(w.boost,p))delete w.boost});for(const t in S.own)if(S.own[t].off<=S.tn)delete S.own[t].off;for(const t in S.trap)if(S.trap[t].till<=S.tn||S.P[S.trap[t].by].out)delete S.trap[t];
  S.dbl=0;S.again=false;S.flew=0;S.phase=p.lost?'lost':'roll';S.note=p.lost?'ยังติดอยู่ในมิติ จะรอหรือจ่ายค่าเปิดประตู':`${x?'เทิร์นพิเศษ':'ตา'}ของ ${p.name}`;evStart()}
 
 /* ---------- อัปเกรดและพลังพื้นที่ (ระบบการ์ดอยู่ใน cards.js) ---------- */

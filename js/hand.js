@@ -7,7 +7,7 @@ const resText=(c,v,x={})=>v==null?'':c.unit==='฿'?f(v):c.unit==='%'?v+'%':c.ef
 const HAND=(()=>{
 let pick=null;/* {id, c, a เป้าที่เลือกได้, o, t, to} */
 const faceOf=i=>`<i class="fc">${face(S.P[i].ch)}</i>`,me1=()=>{const v=viewer();return v!=null&&v===S.turn&&canAct()};
-function row(){const v=viewer();if(v==null||S.phase==='over'||S.phase==='discard'&&me1())return'';const p=S.P[v],mine1=me1(),c=heroCost(),H=(id,x)=>{const k=id==='hero'?p.ch:id,ok=mine1&&cardOk(p,id);const c1=spec(k),pr=ok&&CARD[k]&&(pairOf(k)>=0||pairOf(k,p.hand.filter(y=>y!==k&&cardOk(p,y)))>=0),mx=ok&&scales(c1)&&p.combo?`<em class="mx">×${boost(p)}</em>`:'';return cardMini(k,`data-h="${id}" aria-label="${spec(k).nameTh}${ok?' ใช้ได้':''}"`,(ok?'ok':'no')+(seen.newc?.[0]===S.seq&&seen.newc[1].includes(id)?' new':'')+(pr?' pair':''),'button',x+mx+(pr?'<em class="pr">✨คู่ลับ</em>':''))};
+function row(){const v=viewer();if(v==null||S.phase==='over'||S.phase==='discard'&&me1())return'';const p=S.P[v],mine1=me1(),c=heroCost(),H=(id,x)=>{const k=id==='hero'?p.ch:id,ok=mine1&&cardOk(p,id);const c1=spec(k),mx=ok&&scales(c1)&&p.combo?`<em class="mx">×${boost(p)}</em>`:'';return cardMini(k,`data-h="${id}" aria-label="${spec(k).nameTh}${ok?' ใช้ได้':''}"`,(ok?'ok':'no')+(seen.newc?.[0]===S.seq&&seen.newc[1].includes(id)?' new':''),'button',x+mx)};
  return`<div class="hand">${H('hero',`<span class="pw"><i style="width:${Math.min(100,p.en/c*100)}%"></i><u>${p.en>=c?'พร้อมใช้':p.en+'/'+c}</u></span>`)}${p.hand.map(id=>H(id,'')).join('')}${Array.from({length:Math.max(0,CFG.card.hand-p.hand.length)},()=>'<span class="cm slot">ว่าง</span>').join('')}</div>`}
 const bind=e=>e.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>open(b.dataset.h));
 /* ดูการ์ดใบใหญ่ พร้อมบอกว่าใช้ได้ไหม เพราะอะไร */
@@ -43,8 +43,8 @@ function draw(){const{c,a,o,t,to,id}=pick,e=$('aim')||(()=>{const d=document.cre
 function tap(i){if(!pick)return false;if(!spots().includes(i)){SFX.play('no');return true}const{a}=pick;if(a.tiles)pick.t=i;else if(a.dest&&pick.o!=null)pick.to=i;else pick.o=a.players.find(j=>S.P[j].pos===i);SFX.play('tap');draw();return true}
 /* การ์ดใหม่ที่เพิ่งได้ ให้เจ้าของเห็นคนเดียว */
 async function fresh(){const v=viewer(),now1=S.P.map(p=>[...p.hand]),old=seen.hand;seen.hand=now1;if(v==null||S.P[v].bot||!old&&!S.log.length)return;const had=[...(old?.[v]||[])],add=now1[v].filter(id=>{const k=had.indexOf(id);if(k<0)return true;had.splice(k,1);return false});if(!add.length||S.phase==='discard'||S.debug&&seen.dbg){seen.dbg=0;return}
- /* ระหว่างคอมโบ ใบที่จั่วเด้งเข้ามือเลย ไม่ขัดจังหวะ */if(old&&v===S.turn&&cur().combo){seen.newc=[S.seq,add];return}
- const first=!old;await REVEAL.show(`<h3>${first?'การ์ดเริ่มต้นของคุณ':'ได้การ์ดใหม่!'}</h3><div class="many">${(first?[S.P[v].ch,...add]:add).slice(0,2).map(k=>cardFace(k)).join('')}</div><div class="rg">${first?'การ์ดฮีโร่ใช้ได้ทุกครั้งที่พลังเต็ม':'เห็นแค่คุณคนเดียว'} · แตะเพื่อไปต่อ</div>`,'got',first?9000:3200)}
+ /* ใบที่จั่วระหว่างเกมเด้งเข้ามือเลย ไม่ขัดจังหวะ */if(old){seen.newc=[S.seq,add];SFX.play('card');return}
+ await REVEAL.show(`<h3>การ์ดเริ่มต้นของคุณ</h3><div class="many">${[S.P[v].ch,...add].slice(0,2).map(k=>cardFace(k)).join('')}</div><div class="rg">การ์ดฮีโร่ใช้ได้ทุกครั้งที่พลังเต็ม · แตะเพื่อไปต่อ</div>`,'got',9000)}
 /* โหมดทดสอบ: หยิบการ์ดใบไหนก็ได้ทั้ง 20 ใบ */
 function debug(){const d=dialog(`<h2>โหมดทดสอบการ์ด</h2><p>แตะใบที่อยากได้ ใบเก่าสุดจะถูกแทนถ้ามือเต็ม พลังกลับมาเต็มด้วย</p><div class="cgrid">${CARDS.map(c=>cardFace(c.id,{tag:'button',attr:`data-k="${c.id}"`})).join('')}</div>`,'wide');d.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{d.close();seen.dbg=1;play('debug',b.dataset.k)})}
 const history=()=>dialog(`<h2>ประวัติเกม</h2><ul class="hist">${S.log.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`);

@@ -22,7 +22,7 @@ sect('แจกและจั่ว');
  {const[p]=game();p.hand=['legs','bomb','shut'];roll(1,2);eq([S.phase,p.hand.length],['discard',4],'ใบที่ 4 ต้องทิ้ง');ok(act('drop','hope')===false||p.hand.length===3,'ทิ้งใบที่ไม่มีไม่ได้');if(S.phase==='discard')act('drop','legs');eq([S.phase,p.hand.length],['end',3],'เหลือ 3')}}
 
 sect('ใช้กี่ใบก็ได้ ทุกช่วงของเทิร์น');
-{const[p,q]=game();own(5,1,1);p.hand=['thief','drain','legs','thief'];S.P[1].atk=-9;ok(['thief','drain','legs','thief'].every(k=>go1(k,{o:1})),'ลง 4 ใบติด');eq([p.hand.length,S.phase,p.combo],[CFG.card.hand,'roll',4],'ยังทอยต่อได้ และ HIT จั่วเติมมือ');
+{const[p,q]=game();own(5,1,1);p.hand=['thief','drain','legs','thief'];S.P[1].atk=-9;ok(['thief','drain','legs','thief'].every(k=>go1(k,{o:1})),'ลง 4 ใบติด');eq([p.hand.length,S.phase,p.combo],[0,'roll',0],'ยังทอยต่อได้ ครบ 4 เกจเริ่มใหม่');
  for(const ph of['lost','roll','buy','own','take','station','wheel','end']){const[p,q]=game();own(5,ph==='own'?0:1,0);at(0,5);S.phase=ph;if(ph==='lost')p.lost=1;S.note='เดิม';p.hand=['thief'];ok(use('thief',{o:1}),'ใช้ในช่วง '+ph);eq(S.phase,ph,'กลับมาช่วงเดิม '+ph)}
  {const[p,q]=game();p.hand=['thief'];ok(use('thief',{o:0})===false&&use('thief',{o:7})===false&&use('thief')===false&&use('bomb',{t:5})===false&&act('use')===false&&act('use',{id:'__proto__'})===false,'เป้าผิดหรือไม่มีการ์ด');eq([p.hand.length,p.cash],[1,100000],'ไม่หักอะไร');ok(use('thief',{o:1}),'ครั้งแรก');ok(use('thief',{o:1})===false,'กดซ้ำไม่ได้ผลซ้ำ');eq(S.fxs.filter(x=>x.k==='use').length,1,'สุ่มครั้งเดียว')}
  {const[p,q]=game();const k=perTarget();eq(k,rivals().length>1?CFG.card.perTarget:CFG.card.duelTarget,'ลิมิตตามจำนวนคน');for(let i=0;i<k;i++){p.hand=['thief'];ok(go1('thief',{o:1}),'ยังใส่ได้')}p.hand=['legs'];ok(rivals().length>1||!cardOk(p,'legs')&&whyNot(p,'legs').includes(k+' ครั้ง'),'เกินลิมิตไม่ได้');ok(act('use',{id:'legs',o:1})===false,'โจมตีคนเดิมเกินลิมิตไม่ได้');S.P.slice(1).forEach(()=>nx());nx();ok(cardOk(p,'legs'),'รอบใหม่นับใหม่')}
@@ -38,7 +38,7 @@ sect('เคลื่อนที่');
  for(const[d,z]of[[1,.9],[-1,.1]])for(let v=4;v<=8;v++){const[p,q]=game();at(1,12);p.hand=['hole'];rig([nth(v-4,5),z],()=>use('hole',{o:1}));eq(q.pos===LOST&&q.lost?LOST:q.pos,12+d*v,'หลุมดำ '+d*v)}
  {const[p,q]=game();at(1,12);p.hand=['reverse'];rig([nth(3,6)],()=>use('reverse',{o:1}));eq([q.pos,q.lost],[8,1],'ตกหลุดมิติ');ok(!cardOk(p,'reverse'),'คนหลุดมิติย้ายไม่ได้')}
  {const[p,q]=game();at(1,19);S.pot=30000;p.hand=['reverse'];rig([nth(2,6)],()=>use('reverse',{o:1}));eq([q.cash,S.pot],[130000,8000],'พาไปหอรางวัล เขาได้เงิน')}
- {const[p,q]=game();at(1,12);p.hand=['reverse'];rig([nth(0,6)],()=>use('reverse',{o:1}));eq(q.hand.length,2,'กล่องสมบัติให้การ์ดเขา 1 ใบ กับการ์ดแค้น 1 ใบ')}
+ {const[p,q]=game();at(1,12);p.hand=['reverse'];rig([nth(0,6)],()=>use('reverse',{o:1}));eq(q.hand.length,1,'กล่องสมบัติให้การ์ดเขา 1 ใบ')}
  {const[p,q]=game();own(5,0,3);q.cash=1000;at(1,6);p.hand=['reverse'];rig([.01],()=>use('reverse',{o:1}));eq([q.cash,q.out,S.phase],[0,false,'roll'],'จ่ายเท่าที่มี ไม่ล้มละลายนอกเทิร์น')}}
 
 sect('โจมตี');
@@ -66,7 +66,7 @@ sect('กับดัก');
 sect('ตอบโต้');
 {const A=(id,x,h,z=[.99])=>{const P=game();own(5,1,2);own(9,0,2);P[0].hand=[id];P[1].hand=h;rig(z,()=>use(id,x));return P};
  {const[p,q]=A('thief',{o:1},['shield']);eq([S.phase,actor(),S.react.v,q.cash,p.hand.length],['react',1,15000,100000,0],'ถามคนโดนก่อน ผลยังไม่เกิด');ok(act('roll')===false&&use('thief',{o:1})===false&&act('counter','reflect')===false&&act('counter','vip')===false,'ทำอย่างอื่นไม่ได้');ok(act('counter','shield'),'โล่');eq([q.cash,q.hand.length,S.phase,S.turn,p.combo],[100000,0,'roll',0,0],'กันได้ การ์ดหาย กลับมาตาเดิม ไม่นับคอมโบ');ok(act('counter','shield')===false,'กดซ้ำไม่ได้')}
- {const[p,q]=A('thief',{o:1},['shield']);S=JSON.parse(JSON.stringify(S));act('timeout');eq([S.P[1].cash,S.P[1].hand[0],S.phase],[85000,'shield','roll'],'หมดเวลา = ไม่ใช้ โดนตามปกติ');eq(S.P[1].hand.length,2,'ได้การ์ดแค้น')}
+ {const[p,q]=A('thief',{o:1},['shield']);S=JSON.parse(JSON.stringify(S));act('timeout');eq([S.P[1].cash,S.P[1].hand[0],S.phase],[85000,'shield','roll'],'หมดเวลา = ไม่ใช้ โดนตามปกติ');eq(S.P[1].hand.length,1,'ไม่ได้การ์ดเพิ่ม')}
  {const[p,q]=A('thief',{o:1},['reflect']);act('counter','reflect');eq([p.cash,q.cash],[85000,115000],'สะท้อนด้วยผลสุ่มเดียวกัน')}
  {const P=game();P[0].hand=['thief','reflect','shield'];P[1].hand=['reflect'];rig([0],()=>use('thief',{o:1}));act('counter','reflect');eq([S.phase,P[0].cash,P[0].hand.length],['roll',97000,2],'สะท้อนซ้ำไม่ได้')}
  {const[p,q]=A('crash',{t:5},['reflect']);act('counter','reflect');eq([S.own[5].l,S.own[9].l],[2,0],'ใส่ตึก สะท้อนไปตึกแพงสุดของคนใช้')}
@@ -89,7 +89,7 @@ sect('ตำนาน');
 
 sect('การ์ดฮีโร่');
 {const H=(ch,x,pre,z=[.5])=>{const P=game([ch,'lux','vex']);P[0].en=100;pre?.(P);const r=rig(z,()=>use('hero',x));return[r,...P]};
- {const[r,p,q]=H('zig',{t:5},()=>{own(5,1,2);own(9,0,1);own(10,0)});eq([r,S.own[5].l,S.own[9].l,S.own[10].l,p.en,p.cash],[true,1,2,0,0,100000],'ZIG ทุบแล้วตึกเราขึ้น');ok(/พลัง 100/.test(whyNot(p,'hero')),'พลังหมด บอกเหตุผล')}
+ {const[r,p,q]=H('zig',{t:5},()=>{own(5,1,2);own(9,0,1);own(10,0)});eq([r,S.own[5].l,S.own[9].l,S.own[10].l,p.en,p.cash],[true,1,1+HERO.zig.up,0,0,100000],'ZIG ทุบแล้วตึกเราขึ้น');ok(/พลัง 100/.test(whyNot(p,'hero')),'พลังหมด บอกเหตุผล')}
  {const[r]=H('zig',{t:5},()=>own(5,1));ok(r&&S.own[5].l===0&&isOff(5),'LV1 ปิด 1 รอบ');const[x]=H('zig',{t:5},()=>own(5,1,3));ok(!x,'แลนด์มาร์กไม่โดน')}
  {const[r,p,q]=H('aegis',{o:1},()=>{own(5,0,1);own(6,0)});eq([p.cash,q.cash],[108800,91200],'AEGIS เก็บค่าเช่าตึกแพงสุด');const[x]=H('aegis',{o:1});ok(!x,'ไม่มีตึกใช้ไม่ได้')}
  {const[r,p,q]=H('vex',{t:5},()=>own(5,1,1));eq([S.own[5].o,S.own[5].l,p.cash],[0,1+HERO.vex.up,100000-Math.round(16800*HERO.vex.v)],'VEX ซื้อแล้วเพิ่มขั้น')}

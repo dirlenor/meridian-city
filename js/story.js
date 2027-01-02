@@ -44,9 +44,7 @@ const SC={
  sent:x=>({h:'ถูกพาไปทิ้ง!',s:`${nm(x.p)} พา ${nm(x.o)} ไปที่ ${tn(x.t)}`,o:x.o,c:'#3fc4ff',l:'วูบ!',z:'swap',hit:1,to:[[x.o,x.t]],fx:'zap'}),
  tax:x=>({h:'เก็บภาษีเศรษฐี!',s:`${nm(x.o)} จ่ายภาษีให้ ${nm(x.p)}`,o:x.o,m:[[x.o,-x.v],[x.p,x.v]],c:GOLD,l:'โดนเก็บภาษี!',z:'pay',hit:1,fx:'coins'}),
  duel:x=>({duel:1,h:x.win?'ชนะดวล!':'แพ้ดวล!',s:x.win?`${tn(x.t)} ของ ${nm(x.o)} เป็นของ ${nm(x.p)} ฟรี ๆ`:`${nm(x.p)} จ่ายเงินเดิมพันให้ ${nm(x.o)}`,t:x.t,o:x.o,m:x.win?[]:[[x.p,-x.v],[x.o,x.v]],c:'#8ccf1d',l:x.win?'เปลี่ยนเจ้าของ!':'รอดไป!',z:x.win?'take':'pay',own:1,hit:x.win}),
- combo:x=>{const w=rev(x),pr=x.pr!=null?PAIRS[x.pr][2]:'',sum=(x.v||0)+(x.pv||0);if(x.t==null&&x.dn==null&&x.up==null&&!sum)return null;
-  const s=x.t!=null?`${tn(x.t)} ของ ${nm(x.o)} กลายเป็นแลนด์มาร์กของ ${nm(x.p)}!`:x.v!=null?`ปล้นเงิน ${nm(x.o)}`:[x.dn!=null?`${tn(x.dn)} ของ ${nm(x.o)} ลด 1 ขั้น`:'',x.up!=null?`${tn(x.up)} ของ ${nm(x.p)} ขึ้นเป็น ${LV[S.own[x.up]?.l]}`:''].filter(Boolean).join(' · ');
-  return{h:(pr?`✨ คู่ลับ ${pr}! `:'')+(x.t!=null?'ยึดเป็นแลนด์มาร์ก!':x.up!=null?'ขโมยขั้นตึก!':pr?'':'ปล้นเงิน!'),s:s+w,o:x.o,ts:[x.t,x.dn,x.up].filter(t=>t!=null),m:sum?[[x.o,-sum],[x.p,sum]]:[],own:x.t!=null||x.up!=null,hit:1,c:'#ff7a1a',l:x.t!=null?'🚩 ยึดแล้ว!':x.up!=null?'🏆 ขโมย!':'💰 ปล้น!',z:x.t!=null&&!calm?'max':'take'}},
+ combo:x=>x.n<FULL?null:x.t!=null?{h:'คอมโบเต็ม!',s:`${tn(x.t)} ของ ${nm(x.p)} เป็นแลนด์มาร์ก`,ts:[x.t],own:1,hit:1,c:'#ff7a1a',l:'🏰 แลนด์มาร์ก!',z:calm?'take':'max'}:{h:'คอมโบเต็ม!',s:`${nm(x.p)} ยังไม่มีตึกให้เปลี่ยน จึงรับเงินจาก ${nm(x.o)}`,o:x.o,m:[[x.o,-x.v],[x.p,x.v]],hit:1,c:'#ff7a1a',l:'💰 ปล้น!',z:'take'},
  breaker:x=>({brk:x.p}),
  abil:x=>({h:'ใช้พลังพื้นที่',s:`${tn(x.t)}: ${x.m||'จั่วการ์ด'}`,t:x.t,m:x.v?[[x.p,x.v]]:[],c:T[x.t].g?G[T[x.t].g]:GOLD,z:'abil',q:1}),
  arena:x=>({h:'สนามอัปเกรด!',s:`${ARN[x.n]} ที่ดินทั้งเมืองแพงขึ้น ราคาซื้อและค่าเช่า <b>+${pcOf(x.n*CFG.arenaUp)}</b> จากราคาเริ่มต้น`,c:GOLD,arena:x.n}),
@@ -61,7 +59,6 @@ const SC={
  rain:x=>({h:'เก็บเงินฝน!',s:`${nm(x.p)} ผ่าน ${x.ts.map(tn).join(', ')}`,ts:x.ts,m:[[x.p,x.v]],c:GOLD,z:'coin',q:1}),
  keep:x=>({h:'เก็บตึกไว้',s:`${nm(x.p)} จ่ายเงินเข้ากองกลาง ${tn(x.t)} จะไม่ถูกส่งต่อ`,t:x.t,m:[[x.p,-x.v]],c:'#0b9a6b',l:'ไม่ส่งต่อ!',z:'armor'}),
  deed:x=>({h:'สลับโฉนด!',s:`${tn(x.t)} ของ ${nm(x.f)} กลายเป็นของ ${nm(x.o)}`,a:x.f,o:x.o,t:x.t,c:'#0b9a6b',l:'เจ้าของใหม่!',z:'take',own:1})};
-const rev=x=>x.g.length?` · ${x.g.map(nm).join(' และ ')} ได้การ์ดแค้น 1 ใบ`:'';
 /* ชื่อช่องที่วิ่งสลับระหว่างลุ้นปลายทาง */function shuffleNames(t){return[3,11,20,29,t,6,14,25].map(k=>T[k].n)}
 /* รวมรายการชนิดเดียวกันที่ติดกัน และแยกโฉนดเป็นทีละหลัง */
 function list(l){const o=[];for(const x of l){const p=o.at(-1);if(x.k==='deeds')x.l.forEach(([t,f,j])=>o.push({k:'deed',p:x.p,t,f,o:j}));else if(x.k==='rain'||x.k==='sell'){if(p?.k===x.k&&p.p===x.p){p.v+=x.v;p.ts.push(x.t)}else o.push({...x,ts:[x.t]})}else if(SC[x.k])o.push(x)}return o}
@@ -71,7 +68,7 @@ let skip=null;
 async function run(to=S.fx?.id||0){const g=S.gid,ok=()=>S&&S.gid===g,l=(S.fxs||[]).filter(x=>x.id>seen.tell&&x.id<=to);seen.tell=Math.max(seen.tell,to);const q=list(l).map(x=>({...x}));let any=false;
  for(const[k,x]of q.entries()){let s;try{s=SC[x.k](x);
   /* HIT ขึ้นตรงจังหวะที่โดน: ฉากผลของการ์ดใบนั้น = อันแรกหลัง use ที่ตามด้วย combo ในชุดเดียวกัน */
-   if(s?.h&&x.k!=='combo'&&!x.hitDone){const m=q.slice(k+1).findIndex(y=>y.k==='combo'||y.k==='use');const n=m>=0&&q[k+1+m];if(n?.k==='combo'&&!n.shown){n.shown=1;s.n=n.n}}else if(x.k==='combo'&&!x.shown){if(s)s.n=x.n;else s={n:x.n}}}catch(e){}/* เครื่องที่ตามไม่ทัน สถานะอาจเลยไปแล้ว ข้ามได้ */if(!s)continue;if(!any){any=true;panel(true);V.calmBoard();$('game').classList.add('telling')}if(s.ev)await intro(s.ev);else if(s.brk!=null){HIT.broke(s.brk);await wait(calm?500:900)}else{if(s.cut||s.rev||s.duel){box().hidden=true;if(s.cut){await CUTIN.play(s.cut[0],{name:S.P[x.p].name,to:s.cut[1]});if(!ok())break}if(s.rev){await REVEAL.play(s.rev);if(!ok())break}if(s.duel){await duelShow(S.duel,g);if(!ok())break}}if(s.pop)await laid(s.pop);else if(s.h)await one(x,s,ok);else if(s.n){HIT.add(s.n,x.p);await wait(calm?300:650)}}if(!ok())break}
+   if(s?.h&&x.k!=='combo'&&!x.hitDone){const m=q.slice(k+1).findIndex(y=>y.k==='combo'||y.k==='use');const n=m>=0&&q[k+1+m];if(n?.k==='combo'&&!n.shown){n.shown=1;s.n=n.n;s.r=n.r}}else if(x.k==='combo'&&!x.shown){if(s)s.n=x.n;else s={n:x.n}}}catch(e){}/* เครื่องที่ตามไม่ทัน สถานะอาจเลยไปแล้ว ข้ามได้ */if(!s)continue;if(!any){any=true;panel(true);V.calmBoard();$('game').classList.add('telling')}if(s.ev)await intro(s.ev);else if(s.brk!=null){HIT.broke(s.brk);await wait(calm?500:900)}else{if(s.cut||s.rev||s.duel){box().hidden=true;if(s.cut){await CUTIN.play(s.cut[0],{name:S.P[x.p].name,to:s.cut[1]});if(!ok())break}if(s.rev){await REVEAL.play(s.rev);if(!ok())break}if(s.duel){await duelShow(S.duel,g);if(!ok())break}}if(s.pop)await laid(s.pop);else if(s.h)await one(x,s,ok);else if(s.n){HIT.add(s.n,x.p);await wait(calm?300:650)}}if(!ok())break}
  box().hidden=true;V.rest();$('game').classList.remove('telling');if(any&&ok())seen.told=S.seq;return any}
 function timer(){let done=false,w=null;skip=()=>{done=true;w?.()};return ms=>done?null:new Promise(r=>{const t=setTimeout(r,ms);w=()=>{clearTimeout(t);r()}})}
 /* วางกับดัก: กล้องไปที่ช่อง กับดักตกลงมา */
@@ -83,7 +80,7 @@ async function one(x,s,ok){const nap=timer(),a=s.a??x.p,ts=s.ts||(s.t!=null?[s.t
  const ib=e.querySelector('[data-inf]');if(ib)ib.dataset.more=`<p class="now">${s.s}</p>`;const ch=e.querySelector('[data-ch]');if(ch)ch.onclick=v=>{v.stopPropagation();HIT.help()};
  e.hidden=false;e.onclick=()=>skip?.();
  if(s.arena!=null){seen.arena=s.arena;if(!V.stage(s.arena))SFX.play('stage')}else V.focus(s.hit||play?[{i:a},...aim]:[...aim,...ts.length&&!s.own?[{i:a}]:[]]);
- if(play){await nap(60);if(!ok())return;await ACTS.play(x,{a,nap,c,n:s.n});if(!ok())return}
+ if(play){await nap(60);if(!ok())return;await ACTS.play(x,{a,nap,c,fast:s.r});if(!ok())return}
  else{if(s.v)V.act(a,s.v,1.4);if(s.hit){await nap(450);if(!ok())return;V.act(a,'cheer',.9);await orb({i:a},aim[0],c,nap);if(!ok())return;V.focus(aim)}else await nap(450)}
  if(!ok())return;
  /* จังหวะที่ผลเกิด */
@@ -94,7 +91,7 @@ async function one(x,s,ok){const nap=timer(),a=s.a??x.p,ts=s.ts||(s.t!=null?[s.t
  if(s.go){const[i,l]=s.go;if(play&&x.n==='hole'){shown[i]=l.at(-1);toks();V.focus([{i}])}else{V.fast(l.length>6);V.run(i,l.length);for(const[k,t]of l.entries()){const w=nap(l.length>6?150:240);if(!w)break;shown[i]=t;toks();SFX.play('step',k);await w}V.fast(false);shown[i]=l.at(-1);toks();V.focus([{i}])}}
  if(s.to){if(!play)await nap(200);for(const[i,t]of s.to)shown[i]=t;toks();V.focus(s.to.map(a=>({i:a[0]})))}
  if(play){await nap(s.to||s.go?120:0);await ACTS.after(x,{a,nap,c})}
- await nap(Math.max(V.morphing(),s.q?CFG.show.light:acted?x.k==='rent'||s.n>1||x.k==='combo'?CFG.show.hit:CFG.show.act:CFG.show.heavy));await held();V.rest()}
+ await nap(Math.max(V.morphing(),s.q?CFG.show.light:acted?x.k==='rent'||s.r||x.k==='combo'?CFG.show.hit:CFG.show.act:CFG.show.heavy));await held();V.rest()}
 /* ลูกพลังพุ่งจากคนทำไปหาเป้า */
 async function orb(a,b,c,nap){if(calm)return;const p=V.at(a),q=V.at(b),e=document.createElement('i');e.className='orb';e.style.setProperty('--c',c);$('fly').append(e);const y=Math.min(p[1],q[1])-70;
  e.animate([{transform:`translate(${p[0]}px,${p[1]}px) scale(.3)`},{transform:`translate(${(p[0]+q[0])/2}px,${y}px) scale(1.3)`,offset:.5},{transform:`translate(${q[0]}px,${q[1]}px) scale(.9)`}],{duration:520,easing:'ease-in',fill:'both'});await nap(500);e.remove()}

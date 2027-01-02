@@ -40,7 +40,7 @@ const EFF={
  empire:{tg:(p,c)=>({tiles:rivalTiles().filter(t=>rivalLot(p,t)&&p.cash>=Math.round(worth(t)*c.randomRange.max/100))}),no:'เงินไม่พอซื้อตึกคู่แข่งหลังไหนเลย',run(x){const p=S.P[x.by];hitOn(S.own[x.t].o);seize(p,x.t,Math.round(worth(x.t)*x.v/100),1)}},
  hope:{ok:()=>isLast(S.turn),no:'ใช้ได้เฉพาะคนที่ทรัพย์สินน้อยที่สุด',run(x){const p=S.P[x.by],e=charge(p,x.e);p.cash+=x.v;fx('hope',{p:x.by,v:x.v,e});say(`${p.name} ได้พลังแห่งความหวัง ${f(x.v)} และพลัง ${e}`)}},
  /* การ์ดฮีโร่ */
- smash:{tg:()=>lots(soft),no:'ยังไม่มีตึกคู่แข่งให้ทุบ',run(x){const w=S.own[x.t],h=HERO.zig,p=S.P[x.by];if(!w||!soft(w))return miss(x);p.vold=1;const shut=!w.l;if(shut)shutFor(x.t,h.rounds);else w.l-=Math.min(w.l,Math.floor(h.down*(x.m||1)));const u=growable(p).sort((a,b)=>S.own[b].l-S.own[a].l||worth(b)-worth(a))[0];if(u!=null)S.own[u].l+=h.up;fx('smash',{p:x.by,t:x.t,o:w.o,l:w.l,shut:shut?h.rounds:0,u,ul:u!=null?S.own[u].l:0});say(`${p.name} ทุบ${T[x.t].n}${u!=null?` แล้ว${T[u].n}เป็น${LV[S.own[u].l]}`:''}`)}},
+ smash:{tg:()=>lots(soft),no:'ยังไม่มีตึกคู่แข่งให้ทุบ',run(x){const w=S.own[x.t],h=HERO.zig,p=S.P[x.by];if(!w||!soft(w))return miss(x);p.vold=1;const shut=!w.l;if(shut)shutFor(x.t,h.rounds);else w.l-=Math.min(w.l,Math.floor(h.down*(x.m||1)));const u=growable(p).sort((a,b)=>S.own[b].l-S.own[a].l||worth(b)-worth(a))[0];if(u!=null)S.own[u].l=Math.min(TOP,S.own[u].l+h.up);fx('smash',{p:x.by,t:x.t,o:w.o,l:w.l,shut:shut?h.rounds:0,u,ul:u!=null?S.own[u].l:0});say(`${p.name} ทุบ${T[x.t].n}${u!=null?` แล้ว${T[u].n}เป็น${LV[S.own[u].l]}`:''}`)}},
  bill:{ok:p=>mine(S.P.indexOf(p)).some(t=>rentOf(t)>0),tg:()=>foes(q=>q.cash>0),no:'ต้องมีตึกที่เก็บค่าเช่าได้ก่อน',run(x){const t=dearest(x.by),q=S.P[x.o];if(t==null)return miss(x);const v=Math.min(q.cash,Math.round(Math.min(HERO.aegis.max,rentOf(t))*(x.m||1)));q.cash-=v;S.P[x.by].cash+=v;fx('billed',{p:x.by,o:x.o,t,v});say(`${q.name} โดนโยนบิล จ่ายค่าเช่า${T[t].n}ให้ ${S.P[x.by].name} ${f(v)}`)}},
  raid:{tg:p=>({tiles:rivalTiles().filter(t=>hittable(S.own[t].o)&&rivalLot(p,t)&&p.cash>=raidCost(t))}),no:'เงินไม่พอซื้อตึกคู่แข่งหลังไหนเลย',run(x){const p=S.P[x.by];if(!S.own[x.t]||p.cash<raidCost(x.t))return miss(x);seize(p,x.t,raidCost(x.t));const w=S.own[x.t];if(HERO.vex.up&&w.l<TOP){const n=Math.min(TOP-w.l,HERO.vex.up);w.l+=n;fx('up',{p:x.by,t:x.t,l:w.l,v:0,n})}}},
  send:{tg:()=>({...foes(q=>!q.lost),dest:T.map((_,t)=>t).filter(t=>t!==LOST)}),no:'ไม่มีคู่แข่งที่ส่งไปได้ตอนนี้',run(x){const q=S.P[x.o];if(q.lost)return miss(x);q.pos=x.to;fx('sent',{p:x.by,o:x.o,t:x.to,n:x.id});say(`${S.P[x.by].name} พา ${q.name} ไปทิ้งที่${T[x.to].n}`);enq({k:'arr',o:x.o,hop:1,auto:1})}},
@@ -48,7 +48,7 @@ const EFF={
  /* ทอยคนละสองลูก เสมอ = คนท้าชนะ */
  duel:{ok:p=>p.cash>=HERO.hex.v,tg:p=>({tiles:rivalTiles().filter(t=>hittable(S.own[t].o)&&rivalLot(p,t))}),no:`ต้องมีเงิน ${f(HERO.hex.v)} และมีตึกคู่แข่งให้ท้าชิง`,run(x){const w=S.own[x.t],p=S.P[x.by],q=S.P[x.o];if(!w)return miss(x);const me=[1+R(6),1+R(6)],you=[1+R(6),1+R(6)],win=me[0]+me[1]>=you[0]+you[1],v=win?0:Math.min(p.cash,HERO.hex.v);S.duel={id:(S.duel?.id||0)+1,p:x.by,o:x.o,t:x.t,me,you,win};if(win)claim(x.t);else{p.cash-=v;q.cash+=v}fx('duel',{p:x.by,t:x.t,o:x.o,win,v});say(win?`${p.name} ชนะดวล ได้${T[x.t].n}ไปฟรี`:`${p.name} แพ้ดวล จ่าย ${q.name} ${f(v)}`)}}};
 const miss=x=>{fx('miss',{p:x.by,o:x.o});say('ไม่มีผล')},shutFor=(t,n)=>S.own[t].off=Math.max(S.own[t].off||0,S.tn+n*roundsOn());
-/* คอมโบทำให้ VEX ซื้อถูกลง: หารด้วยตัวคูณ */const raidCost=t=>Math.round(worth(t)*HERO.vex.v/boost(S.P[S.turn])),dearest=i=>mine(i).filter(t=>rentOf(t)>0).sort((a,b)=>rentOf(b)-rentOf(a))[0];
+const raidCost=t=>Math.round(worth(t)*HERO.vex.v),dearest=i=>mine(i).filter(t=>rentOf(t)>0).sort((a,b)=>rentOf(b)-rentOf(a))[0];
 /* ผลร้ายที่ติดตัว ล้างได้ด้วยกู้คืนระบบ */
 const sick=p=>[bv(p,'legs')&&'ขาสั่น',bv(p,'net')&&'ตาข่าย',mine(S.P.indexOf(p)).some(isOff)&&'ตึกที่ถูกปิด'].filter(Boolean);
 /* เป้าที่เลือกได้: null = ไม่ต้องเลือก, {players}, {tiles}, {players, dest} */
@@ -100,7 +100,7 @@ const STEP={
  arr(x){const q=S.P[x.o],t=q.pos,tr=S.trap[t];if(caught(t,x.o)&&!(x.hop>=CFG.card.chain&&MOVER.includes(CARD[tr.n].effectType))){if(q.hand.includes('shield'))return react('trap',{...x,t,n:tr.n,by:tr.by},['shield'],`เหยียบ${CARD[tr.n].nameTh}ของ ${S.P[tr.by].name}`);return spring(x)}enq1({k:'tile',o:x.o,auto:x.auto})},
  tile(x){x.auto?visit(x.o):land(S.P[x.o])}};
 const enq1=x=>S.q.unshift(x),MOVER=['trapSlide','trapWarp'];
-function land1(x){const c=spec(x.id);EFF[c.effectType].run(x,c);if(x.o!=null&&!x.refl&&x.by===S.turn&&c.category!=='legend'){hitOn(x.o,x.id);headhunt(S.P[x.by],x.o)}}
+function land1(x){const c=spec(x.id);EFF[c.effectType].run(x,c);if(x.o!=null&&!x.refl&&x.by===S.turn&&c.category!=='legend'){hitOn(x.o);headhunt(S.P[x.by],x.o)}}
 /* ย้ายคนด้วยการ์ดหรือกับดัก ไม่ได้เงินจุดเริ่ม hop = ย้ายต่อเนื่องมากี่ทอดแล้ว */
 function shove(o,n,dir,hop,why,auto=1){const q=S.P[o],l=[];for(let i=0;i<n;i++){q.pos=(q.pos+dir+N)%N;l.push(q.pos)}fx('shove',{o,l,n:why,dir});say(`${q.name} ${dir<0?'ถอยหลัง':'ไปข้างหน้า'} ${n} ช่อง ไปหยุดที่${T[q.pos].n}`);enq1({k:'arr',o,hop,auto})}
 /* กับดักทำงาน แล้วหายไป */
